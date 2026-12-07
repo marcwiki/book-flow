@@ -1,0 +1,391 @@
+/* =========================================================
+   book.css – Web- & HTML-Stylesheet (abgeleitet aus EPUB)
+   ========================================================= */
+
+:root {
+  --font-body: "PT Serif", Georgia, "Times New Roman", serif;
+  --font-marks: "Marck Script", "Caveat", cursive;
+
+  --line-height-medium: 1.45;
+  --line-height-small: 1.15;
+  --line-height-x-small: 1.05;
+
+  /* Schriftgrößen */
+  --font-size-giant: 2.333rem;
+  --font-size-xxx-large: 1.917rem;
+  --font-size-xx-large: 1.667rem;
+  --font-size-x-large: 1.417rem;
+  --font-size-mx-large: 1.167rem;
+  --font-size-large: 1.000rem;
+  --font-size-medium: 0.950rem;
+  --font-size-small: 0.833rem;
+  --font-size-x-small: 0.750rem;
+
+  /* Einzüge & Abstände */
+  --text-indent-body: 1.654rem;
+  --text-double-indent-body: 3.307rem;
+
+  --space-above-x-large: 4.5rem;
+  --space-above-large: 3.2rem;
+  --space-above-medium-large: 2.0rem;
+  --space-above-medium: 1.5rem;
+  --space-above-small: 0.75rem;
+  --space-above-x-small: 0.472rem;
+  --space-above-xx-small: 0.236rem;
+
+  --space-below-xx-large: 3.5rem;
+  --space-below-x-large: 1.89rem;
+  --space-below-large: 1.181rem; /* Tippfehler korrigiert (vorher: --sapce-...) */
+  --space-below-medium: 0.472rem;
+
+  --space-left-large: 3.2rem;
+  --space-left-medium-large: 2.4rem;
+  --space-left-medium: 1.5rem;
+  --space-left-small: 1.1rem;
+  --space-left-x-small: 0.75rem;
+
+  --column-width-small: 3.78rem;
+  --column-width-medium: 6rem;
+  --number-width: 2.362rem;
+  --gap-width-between-columns: 0.709rem;
+
+  /* noinspection CssUnresolvedCustomProperty */
+  --typst-text-muted: var(--text-muted, #666666);
+}
+
+/* =========================================================
+   1. SEITENRAHMEN (Nur eigenständiges HTML, nicht Obsidian)
+   ========================================================= */
+body:not(.theme-dark, .theme-light) {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem;
+  color: #1a1a1a;
+  background-color: #fcfcfa;
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   2. BUCH-TYPOGRAFIE (HTML & Obsidian via .book-pdf-look)
+   ========================================================= */
+:is(.markdown-preview-view.book-pdf-look, .markdown-rendered.book-pdf-look, body.book-pdf-look) {
+  font-family: var(--font-body);
+  line-height: var(--line-height-medium);
+  font-size: var(--font-size-medium);
+
+  /* Silbentrennung gezielt nur auf Text-Elemente (kein globales div!) */
+
+  :is(p, span, li, blockquote) {
+    hyphens: auto;
+    -webkit-hyphens: auto;
+    hyphenate-limit-chars: 4 2 2;
+  }
+
+  /* Grundabsätze (mit klassischem Buch-Einzug) */
+
+  p {
+    margin-block: 0;
+    text-indent: var(--text-indent-body);
+    text-align: justify;
+  }
+
+  /* Deine Grid-Zeilen (nutzt jetzt deine eigenen CSS-Variablen!) */
+
+  .two-column-row {
+    display: grid;
+    grid-template-columns: var(--column-width-small) 1fr;
+    column-gap: var(--gutter, var(--gap-width-between-columns));
+    align-items: baseline;
+    margin-block: 0 var(--space-below-medium);
+    text-indent: 0;
+
+    .label {
+      font-weight: normal;
+      color: var(--typst-text-muted);
+      user-select: none;
+    }
+
+    .text {
+      min-width: 0;
+    }
+  }
+
+  /* Erste Absätze nach Überschriften oder Blöcken ohne Einzug */
+
+  :is(h1, h2, h3, h4, h5, .book-toc, p.speaker) + p,
+  p.no-indent {
+    text-indent: 0;
+  }
+
+  p.smaller {
+    font-size: var(--font-size-x-small);
+  }
+
+  p.double-indent {
+    text-indent: var(--text-double-indent-body);
+  }
+
+  p.margin-top-3mm {
+    margin-top: var(--space-above-small);
+  }
+
+  p.bold {
+    font-weight: bold;
+    padding-top: var(--space-above-x-small);
+  }
+
+  p.right {
+    text-align: right;
+    text-indent: 0;
+  }
+
+  p.eng {
+    font-size: var(--font-size-x-small);
+    line-height: var(--line-height-x-small);
+  }
+
+  /* Extracts */
+
+  p.extract {
+    font-family: var(--font-marks);
+    font-style: italic;
+    font-size: var(--font-size-large);
+    text-indent: 0;
+    line-height: var(--line-height-small);
+  }
+
+  /* Initialen-Absatz (first-normal) */
+
+  p.first-normal p {
+    text-indent: var(--space-left-large);
+  }
+
+  p.first-normal.wide, p {
+    padding-top: var(--space-above-medium-large);
+  }
+
+  /* Zweispaltige Summary Box */
+  :is(.summary-box, .typst-summary-box) {
+    display: grid;
+    grid-template-columns: var(--column-width-medium) 1fr;
+    gap: var(--gap-width-between-columns);
+    align-items: baseline;
+    margin-top: var(--space-above-small);
+
+    /* Linke Spalte: Titel */
+    .title {
+      font-family: var(--font-marks);
+      font-size: var(--font-size-large);
+      font-weight: normal;
+      text-align: right;
+      color: inherit;
+    }
+
+    /* Rechte Spalte: Inhalt */
+    .text {
+      font-family: var(--font-marks);
+      font-size: var(--font-size-large);
+      text-align: justify;
+      text-indent: 0;
+    }
+  }
+
+  /* Überschriften & Kommentar-Hierarchie */
+
+  :is(h1, .h1-serif) {
+    margin-block: var(--space-above-x-large) var(--space-below-x-large);
+    padding-left: var(--space-left-large);
+    text-indent: 0;
+    text-align: left;
+    font-family: var(--font-body);
+    font-size: var(--font-size-xx-large);
+
+    span.title-info {
+      display: block;
+      font-family: var(--font-marks);
+      font-weight: 400;
+      font-style: italic;
+      font-size: var(--font-size-x-large);
+    }
+  }
+
+  /* Innerhalb von :is(.markdown-preview-view.book-pdf-look, ...) */
+
+  h2 {
+    padding-left: var(--space-left-medium);
+    font-size: var(--font-size-x-large);
+    text-align: left;
+
+    &.numbered {
+      display: grid;
+      grid-template-columns: var(--number-width) 1fr;
+      align-items: start;
+
+      span.number {
+        font-weight: bold;
+        font-style: normal;
+      }
+    }
+
+    &.comment {
+      margin-block: var(--space-above-large) 0.4rem;
+      font-size: var(--font-size-xx-large);
+      font-style: italic;
+      text-indent: 0;
+    }
+  }
+
+  .h2-comment-subtitle {
+    padding-left: var(--space-left-medium);
+    margin-left: var(--number-width);
+    margin-bottom: 1.2rem;
+    font-size: var(--font-size-large);
+    font-style: normal;
+    text-align: left;
+    text-indent: 0;
+    /* noinspection CssUnresolvedCustomProperty */
+    color: var(--text-muted, #444);
+  }
+
+  h3.comment {
+    font-size: var(--font-size-x-large);
+    padding-left: var(--space-left-medium-large);
+    margin-bottom: 0;
+    text-align: left;
+    text-indent: 0;
+
+    &.cursive {
+      font-family: var(--font-marks);
+      font-weight: 400;
+      font-style: italic;
+      line-height: var(--line-height-small);
+      padding-top: var(--space-above-medium-large);
+    }
+
+    &.serif {
+      font-family: var(--font-body);
+      font-weight: normal;
+      text-transform: uppercase;
+      padding-top: var(--space-above-x-large);
+    }
+  }
+
+
+  h4.comment.cursive {
+    font-family: var(--font-marks);
+    font-size: var(--font-size-mx-large);
+    line-height: var(--line-height-small);
+    margin-top: var(--space-above-medium-large);
+    margin-bottom: 0;
+    padding-left: var(--space-left-medium-large);
+  }
+
+  h5.comment {
+    font-size: var(--font-size-large);
+    font-weight: 300;
+    margin-top: var(--space-above-x-small);
+    margin-bottom: 0;
+    padding-left: var(--space-left-medium-large);
+  }
+
+  /* Inhaltsverzeichnis (render_toc_html) */
+  .book-toc {
+    text-indent: 0;
+
+    ul {
+      list-style: none;
+      padding-left: 0;
+      margin-left: 0;
+    }
+
+    li:before {
+      content: none;
+    }
+
+    li {
+      margin-bottom: 0.4rem;
+      padding-inline-start: 0;
+    }
+  }
+
+  .toc-teaser {
+    text-indent: 0;
+    font-size: var(--font-size-small);
+    color: #555;
+    margin-left: 1.5rem;
+  }
+
+  /* Links & Bilder */
+
+  a {
+    /* noinspection CssUnresolvedCustomProperty */
+    color: var(--link-color, #007acc);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+  }
+
+
+  /* weitere Funktionen formuliert für Sprecher-Label (z. B. "Autor:") */
+  p.speaker {
+    text-indent: 0;
+    font-weight: bold;
+    font-style: italic;
+    margin-block: var(--space-above-small) 0.15rem;
+  }
+
+  /* Falls Obsidian p.speaker und das folgende <p> in getrennte <div>-Blöcke packt */
+  div:has(> p.speaker) + div > p:first-child {
+    text-indent: 0;
+  }
+
+  /* Kursive Fragen & Einleitungen */
+  :is(p.question-cursive, p.intro-cursive, h1.h1-cursive, h3.cursive, h4.cursive) {
+    font-family: var(--font-marks);
+    font-style: italic;
+    font-weight: 400; /* Verhindert künstliche Fettschrift bei h1/h3/h4 in Obsidian */
+  }
+
+  p.question-cursive {
+    font-size: var(--font-size-large);
+    text-indent: 0;
+    padding-top: var(--space-above-small);
+  }
+
+  /* Lead-Absätze & Untertitel nach Überschriften */
+  p:is(.par-h1-lead, .par-h2-lead, .par-h1-subtitle, .par-h1-subcaps) {
+    text-indent: 0;
+    margin-bottom: var(--space-above-small);
+  }
+
+  :is(p.par-h1-subcaps, h3.caps) {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* kleine Hinweise */
+  p.dropcap-par-compact {
+    text-indent: var(--space-left-medium);
+    padding-top: var(--space-above-small);
+  }
+
+  p.small-note {
+    font-size: var(--font-size-x-small);
+    line-height: var(--line-height-x-small);
+    text-indent: 0;
+  }
+
+  p.align-right {
+    text-align: right;
+    text-indent: 0;
+  }
+
+}

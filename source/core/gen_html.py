@@ -1,0 +1,311 @@
+import html
+import re
+
+from .models import (
+    Block,
+    CallBlock,
+    HeadingBlock,
+    OUTLINE_FUNCS,
+    ParagraphBlock,
+    RawBlock,
+    RenderContext,
+    TocEntry,
+)
+from .toc import resolve_outline_entries
+
+HTML_IGNORED_CALLS = frozenset({
+    "layout-cover",
+    "chapter-counter-reset",
+})
+
+# Zweispaltige Grid-Makros: func -> (Typst-Param-Name, innere Span-Klasse)
+TWO_COL_CALLS: dict[str, tuple[str, str]] = {
+    "summary-box": ("title", "title"),
+    "two-column-row": ("label", "label"),
+}
+
+# Mapping von Typst-Funktionsnamen auf (HTML-Tag, CSS-Klassen)
+CALL_TAG_MAP: dict[str, tuple[str, str]] = {
+    # Überschriften (h1 bis h5)
+    "h1-serif": ("h1", "h1-serif"),
+    "h1-serif-large": ("h1", "h1-serif-large"),
+    "h1-cursive": ("h1", "h1-cursive"),
+    "h1-comment": ("h1", "comment-title giant-font"),
+    "h2-comment": ("h2", "comment numbered"),
+    "h3-cursive": ("h3", "cursive"),
+    "h3-caps": ("h3", "caps"),
+    "h3-comment-cursive": ("h3", "comment cursive"),
+    "h3-comment-serif": ("h3", "comment serif"),
+    "h3-main-title": ("p", "comment serif h3-main-title"),
+    "h4-cursive": ("h4", "cursive"),
+    "h4-comment-cursive": ("h4", "comment cursive"),
+    "h4-comment-serif": ("h4", "comment serif"),
+    "h4-main-title": ("p", "comment serif h4-main-title"),
+    "h5-comment": ("h5", "comment"),
+    "h5-serif": ("h5", "serif"),
+    # Spezielle Absätze (p)
+    "dropcap-par": ("p", "first-normal wide"),
+    "first-normal": ("p", "first-normal"),
+    "extract": ("p", "extract"),
+    "stichwort": ("p", "stichwort"),
+    "no-indent": ("p", "no-indent"),
+    "double-indent": ("p", "double-indent"),
+    "title-author": ("p", "title-author"),
+    "title-main": ("p", "title-main"),
+    "title-sub": ("p", "title-sub"),
+    "title-publisher": ("p", "title-publisher"),
+    "align-right": ("p", "align-right"),
+    "small-note": ("p", "small-note"),
+    "intro-cursive": ("p", "intro-cursive"),
+    "speaker": ("p", "speaker"),
+    "par-h1-subcaps": ("p", "par-h1-subcaps"),
+    "par-h1-subtitle": ("p", "par-h1-subtitle"),
+    "meta-teaser-h3-caps": ("p", "meta-teaser-h3-caps"),
+    "par-h2-lead": ("p", "par-h2-lead"),
+    "par-h1-lead": ("p", "par-h1-lead"),
+    "question-cursive": ("p", "question-cursive"),
+    "dropcap-par-compact": ("p", "dropcap-par-compact"),
+    "meta-teaser-h4-caps": ("p", "meta-teaser-h4-caps"),
+    "meta-teaser-h5-cursive": ("p", "meta-teaser-h5-cursive"),
+}
+
+_INTERNAL_LINK_RE = re.compile(r"#link\(&lt;([a-zA-Z0-9_.:-]+)&gt;\)\[([^\]]+)\]")
+_EXTERNAL_LINK_RE = re.compile(r'#link\("([^"]+)"\)\[([^\]]+)\]')
+_LINEBREAK_RE = re.compile(r"\\\s+")
+_BOLD_RE = re.compile(r"\*([^*]+)\*")
+_ITALIC_RE = re.compile(r"(?<!\w)_([^_]+)_(?!\w)")
+_CODE_RE = re.compile(r"`([^`]+)`")
+
+
+def _resolve_href(target_label: str, ctx: RenderContext) -> str:
+  """Baut die HTML/XHTML-Ziel-URL aus einem Label ('datei.html#label' oder 'datei.xhtml#label')."""
+  if ctx.label_to_target and target_label in ctx.label_to_target:
+    return f"{ctx.label_to_target[target_label]}{ctx.html_ext}#{target_label}"
+  return f"#{target_label}"
+
+
+def inline_to_html(text: str, ctx: RenderContext) -> str:
+  """Wandelt Typst-Inline-Markup verlustfrei in HTML um."""
+  out = html.escape(text, quote=False)
+
+  out = _INTERNAL_LINK_RE.sub(
+      lambda m: f'<a href="{_resolve_href(m.group(1), ctx)}">{m.group(2)}</a>',
+      out,
+  )
+  out = _EXTERNAL_LINK_RE.sub(
+      r'<a href="\1" target="_blank" rel="noopener">\2</a>', out
+  )
+  out = _LINEBREAK_RE.sub("<br>\n", out)
+  out = _BOLD_RE.sub(r"<strong>\1</strong>", out)
+  out = _ITALIC_RE.sub(r"<em>\1</em>", out)
+  out = _CODE_RE.sub(r"<code>\1</code>", out)
+
+  return out
+
+
+def render_toc_html(entries: list[TocEntry], ctx: RenderContext) -> str:
+  """Rendert Outline-Einträge als Navigation (<nav> in HTML, <div> in EPUB)."""
+  if not entries:
+    return ""
+
+  tag = ctx.toc_tag
+  lines: list[str] = [f'<{tag} class="book-toc">', "  <ul>"]
+  for entry in entries:
+    href = _resolve_href(entry.label, ctx)
+    num_html = (
+        f'<span class="toc-number">{entry.number}.</span> '
+        if entry.number
+        else ""
+    )
+    title_html = inline_to_html(entry.title, ctx)
+    teaser_html = (
+        f'\n      <p class="toc-teaser">{inline_to_html(entry.teaser, ctx)}</p>'
+        if entry.teaser
+        else ""
+    )
+    lines.append(
+        f'    <li class="toc-level-{entry.level}">'
+        f'<a href="{href}">{num_html}{title_html}</a>{teaser_html}'
+        f"</li>"
+    )
+  lines.extend(["  </ul>", f"</{tag}>"])
+  return "\n".join(lines)
+
+def _format_heading_inner(
+    label: str, body_html: str, ctx: RenderContext
+) -> tuple[str, bool]:
+  """Formatiert den Inhalt einer Überschrift inkl. optionaler Nummer. Gibt (inner_html, is_numbered) zurück."""
+  number = ctx.heading_number_for(label)
+  if not number:
+    return body_html, False
+  num_clean = number.rstrip(".")
+  inner = (
+      f'<span class="number">{html.escape(num_clean)}.</span>'
+      f'<span class="text">{body_html}</span>'
+  )
+  return inner, True
+
+
+
+def render_call_to_html(b: CallBlock, ctx: RenderContext) -> str:
+  """Übersetzt Typst-Library-Funktionen in semantisches HTML."""
+  if b.func in HTML_IGNORED_CALLS or b.func.startswith("meta-teaser"):
+    return ""
+
+  if b.func in OUTLINE_FUNCS:
+    if not ctx.toc_entries:
+      return ""
+    return render_toc_html(resolve_outline_entries(b, ctx.toc_entries), ctx)
+
+  body_raw = ctx.text_for(b.label, b.body.strip()) if b.body else ""
+  body_html = inline_to_html(body_raw, ctx) if body_raw else ""
+  resolved_params = ctx.resolve_call_params(b)
+
+  if b.func == "meta-set":
+    meta_key = html.escape(resolved_params.get("_key", "meta"))
+    return f'<meta name="{meta_key}" content="{html.escape(body_raw)}">'
+
+  data_attrs = " ".join(
+      f'data-{k.lstrip("_")}="{html.escape(v)}"'
+      for k, v in resolved_params.items()
+      if k.startswith("_")
+  )
+  attr_str = f" {data_attrs}" if data_attrs else ""
+
+  # 1. Zweispaltige Grid-Makros (summary-box & two-column-row)
+  if b.func in TWO_COL_CALLS:
+    param_key, span_cls = TWO_COL_CALLS[b.func]
+    left_content = (
+        inline_to_html(resolved_params[param_key], ctx)
+        if param_key in resolved_params
+        else ""
+    )
+    return (
+        f'<p id="{b.label}" class="{b.func} typst-{b.func}"{attr_str}>'
+        f'<span class="{span_cls}">{left_content}</span>'
+        f'<span class="text">{body_html}</span></p>'
+    )
+
+  # 2. Bekannte semantische Buch-Elemente (h1-h5, p)
+  if b.func in CALL_TAG_MAP:
+    tag, css_classes = CALL_TAG_MAP[b.func]
+    full_class = f"{css_classes} typst-{b.func}".strip()
+
+    if tag.startswith("h"):
+      inner, _ = _format_heading_inner(b.label, body_html, ctx)
+    else:
+      prefix = (
+          f'<span class="call-title">{inline_to_html(resolved_params["title"], ctx)}</span> '
+          if "title" in resolved_params
+          else ""
+      )
+      inner = f"{prefix}{body_html}"
+
+    return f'<{tag} id="{b.label}" class="{full_class}"{attr_str}>{inner}</{tag}>'
+
+  # 3. Fallback für unbekannte/komplexe Container-Calls
+  title_html = (
+      f'<div class="call-title">{inline_to_html(resolved_params["title"], ctx)}</div>\n  '
+      if "title" in resolved_params
+      else ""
+  )
+  return (
+      f'<div id="{b.label}" class="typst-{b.func}"{attr_str}>\n'
+      f'  {title_html}<div class="call-body">{body_html}</div>\n'
+      f"</div>"
+  )
+
+
+def render_html_fragment(blocks: list[Block], ctx: RenderContext) -> str:
+  """Rendert eine Liste von Blöcken in ein HTML-Fragment."""
+  html_parts: list[str] = []
+
+  for b in blocks:
+    if isinstance(b, RawBlock):
+      stripped = b.raw.strip()
+      if stripped.startswith("//"):
+        comment_text = stripped.lstrip("/").strip()
+        html_parts.append(f"<!-- {html.escape(comment_text)} -->")
+      continue
+
+    if isinstance(b, HeadingBlock):
+      lvl = min(max(b.level, 1), 6)
+      text = inline_to_html(ctx.text_for(b.label, b.text), ctx)
+      classes = list(b.css_classes)  # Nutzt direkt :cl-comment, :cl-cursive, :cl-serif etc.
+
+      inner_html, is_numbered = _format_heading_inner(b.label, text, ctx)
+      if is_numbered and "numbered" not in classes:
+        classes.append("numbered")
+
+      class_attr = f' class="{" ".join(classes)}"' if classes else ""
+      heading_html = f'<h{lvl} id="{b.label}"{class_attr}>{inner_html}</h{lvl}>'
+
+      if (
+          lvl == 2
+          and "comment" in classes
+          and "h2-comment-second-line" in ctx.meta
+      ):
+        sub = inline_to_html(ctx.meta["h2-comment-second-line"], ctx)
+        heading_html += f'\n<p class="h2-comment-subtitle">{sub}</p>'
+
+      html_parts.append(heading_html)
+
+    elif isinstance(b, ParagraphBlock):
+      text = ctx.text_for(b.label, b.text)
+      cls_attr = f' class="{" ".join(b.css_classes)}"' if b.css_classes else ""
+      html_parts.append(
+          f'<p id="{b.label}"{cls_attr}>{inline_to_html(text, ctx)}</p>'
+      )
+
+    elif isinstance(b, CallBlock):
+      rendered = render_call_to_html(b, ctx)
+      if rendered:
+        html_parts.append(rendered)
+
+  return "\n".join(html_parts)
+
+def render_exlibris_html(ctx: RenderContext | None) -> str:
+  """Erzeugt bei gesetztem ctx.watermark eine dezente Exlibris-Box inkl. Fingerabdruck."""
+  if ctx is None or ctx.watermark is None:
+    return ""
+  wm = ctx.watermark
+  ex_title = ctx.meta.get("exlibris-title", "Exlibris — Personal Copy")
+  ex_label = ctx.meta.get("exlibris-label", "Licensed to")
+  return (
+      f'<div class="license-exlibris" data-license-id="{html.escape(wm.fingerprint, quote=True)}">\n'
+      f'  <p class="exlibris-title">{html.escape(ex_title)}</p>\n'
+      f'  <p class="exlibris-text">{html.escape(ex_label)} <strong>{html.escape(wm.buyer_name)}</strong> '
+      f'(<code>{html.escape(wm.order_id)}</code> · <code>{html.escape(wm.fingerprint)}</code>)</p>\n'
+      f'</div>\n'
+  )
+
+def wrap_html_document(
+    title: str,
+    lang: str,
+    body_html: str,
+    css_class: str = "book-pdf-look",
+    stylesheet: str = "styles.css",
+    ctx: RenderContext | None = None,
+) -> str:
+  """Verpackt ein HTML-Fragment in ein vollständiges HTML5-Dokument."""
+  body_attr = f' class="{html.escape(css_class)}"' if css_class else ""
+
+  license_meta = ""
+  if ctx is not None and ctx.watermark is not None:
+    license_meta = f'\n  <meta name="license-id" content="{html.escape(ctx.watermark.fingerprint, quote=True)}">'
+
+  exlibris_block = render_exlibris_html(ctx)
+
+  return f"""<!DOCTYPE html>
+<html lang="{html.escape(lang)}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">{license_meta}
+  <title>{html.escape(title)}</title>
+  <link rel="stylesheet" href="{html.escape(stylesheet)}">
+</head>
+<body{body_attr}>
+{exlibris_block}{body_html}
+</body>
+</html>
+"""

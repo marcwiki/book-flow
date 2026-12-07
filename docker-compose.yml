@@ -1,0 +1,20 @@
+services:
+  bookflow-server:
+    build: .
+    container_name: bookflow-server
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      SHOP_WEBHOOK_SECRET: "${SHOP_WEBHOOK_SECRET:-bitte_geheimen_schluessel_setzen}"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASS: "${SMTP_PASS:-}"
+      SMTP_FROM: "${SMTP_FROM:-verlag@beispiel.ch}"
+      SMTP_STARTTLS: "${SMTP_STARTTLS:-true}"
+    volumes:
+      # Eigene Bücher & fertige ZIP-Bundles liegen sicher auf dem Host-System
+      - ./books:/app/books:ro
+      - ./out:/app/out
+      - ./workspace/bundles:/app/workspace/bundles

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="license-id" content="4182976776E9">
+  <title>Book (en)</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="book-pdf-look">
+<div class="license-exlibris" data-license-id="4182976776E9">
+  <p class="exlibris-title">Exlibris — Personal Copy</p>
+  <p class="exlibris-text">Licensed to <strong>Max Muster</strong> (<code>ORD-2026-99</code> · <code>4182976776E9</code>)</p>
+</div>
+<h1 id="h1:typst-subset" class="h1-serif typst-h1-serif">Unterstützter Typst-Sprachumfang</h1>
+<h2 id="h2:subset-top-level:cl-numbered" class="numbered"><span class="number">6.</span><span class="text">Struktur auf oberster Ebene</span></h2>
+<p id="p:subset-1" class="first-normal wide typst-dropcap-par">Um eine verlustfreie Rückübersetzung und präzise Konvertierung in alle Zielformate zu garantieren, verarbeitet Book-Flow eine klar definierte Teilmenge der Typst-Syntax. Alle Elemente ausserhalb dieses Textbereichs – etwa Layout-Direktiven – werden unverändert durchgereicht.</p>
+<p id="p:subset-top-1" class="first-normal wide typst-dropcap-par">Der Parser zerlegt jede <code>.typ</code>-Datei auf der obersten Dokumentebene in vier Knotentypen:</p>
+<p id="p:subset-top-list-1">- <strong>Überschriften</strong>: Klassische Typst-Überschriften (<code>=</code>, <code>==</code>, <code>===</code> usw.) mit Pflicht-Label am Zeilenende.</p>
+<p id="p:subset-top-list-2">- <strong>Absätze und Aufzählungen</strong>: Durch Leerzeilen getrennte Textblöcke und Listeneinträge mit Pflicht-Label am Ende.</p>
+<p id="p:subset-top-list-3">- <strong>Eigene Funktionsaufrufe</strong>: Makros auf oberster Ebene wie <code>#summary-box(title: "Merksatz:")[Inhalt] &lt;box:1&gt;</code>. Inhalte in eckigen Klammern sowie benannte Textargumente in doppelten Anführungszeichen werden exportiert; Positionsargumente und Argumente mit führendem Unterstrich (<code>_arg</code>) bleiben unangetastet.</p>
+<p id="p:subset-top-list-4">- <strong>Layout-Direktiven</strong>: Anweisungen wie <code>#import</code>, <code>#set</code>, <code>#show</code> sowie Makros mit führendem Unterstrich (<code>#_...</code>) werden beim Export übersprungen und beim Build exakt an ihrer ursprünglichen Position wieder eingesetzt.</p>
+<h2 id="h2:subset-inline:cl-numbered" class="numbered"><span class="number">7.</span><span class="text">Unterstützte Inline-Auszeichnungen</span></h2>
+<p id="p:subset-inl-1" class="first-normal wide typst-dropcap-par">Innerhalb von Absätzen und Überschriften erkennt der Parser folgende Inline-Elemente und übergibt sie sicher an das CAT-Tool sowie die HTML-/EPUB-/Obsidian-Builder:</p>
+<p id="p:subset-inl-list-1">- <strong>Fettdruck</strong>: Textauszeichnungen mit Sternchen (<code><strong>fett</strong></code>), auch verschachtelt mit Links.</p>
+<p id="p:subset-inl-list-2">- <strong>Links</strong>: Interne Verweise und Web-Links in der Form <code><a href="#ziel">Linktext</a></code>.</p>
+<p id="p:subset-inl-list-3">- <strong>Inline-Code</strong>: In Backticks eingeschlossener Quelltext (`<code> </code>...<code> </code>`) bleibt geschützt; darin enthaltene spitze Klammern werden nicht als Segment-Labels fehlinterpretiert.</p>
+<h2 id="h2:subset-rules:cl-numbered" class="numbered"><span class="number">8.</span><span class="text">Wichtige Regeln für Autoren</span></h2>
+<p id="p:subset-rules-1" class="first-normal wide typst-dropcap-par">Damit der AST-Parser jedes Segment sauber trennen kann, gelten beim Schreiben zwei einfache Grundregeln:</p>
+<p id="p:subset-rules-list-1">- <strong>Flache Dokumentstruktur</strong>: Kapitel oder mehrere Absätze dürfen nicht in äussere Container-Klammern (<code>[...]</code>) eingeschlossen werden. Layout-Wechsel erfolgen ausschliesslich über <code>#show:</code>-Anweisungen.</p>
+<p id="p:subset-rules-list-2">- <strong>Labels am Blockende</strong>: Ein Segment-Label wie <code>&lt;p:absatz-1&gt;</code> muss immer ganz am Ende eines Absatzes oder Funktionsaufrufs stehen und darf keine Leerzeichen, Backticks oder weitere spitze Klammern enthalten.</p>
+<h2 id="h2:best-practices:cl-numbered" class="numbered"><span class="number">9.</span><span class="text">Typst für die Übersetzung strukturieren</span></h2>
+<p id="p:bp-1" class="first-normal wide typst-dropcap-par">Damit der Roundtrip zwischen Typst und dem CAT-Tool auch bei grösseren Buchprojekten zuverlässig funktioniert, haben sich einige Grundregeln für das Schreiben der Quelldateien bewährt:</p>
+<p id="p:labels-1">- <strong>Eindeutige Labels nutzen</strong>: Jede Überschrift, jeder Absatz und jede übersetzbare Funktion wird mit einem eindeutigen Label in spitzen Klammern abgeschlossen, beispielsweise <code>&lt;p:einleitung-1&gt;</code> oder <code>&lt;box:merksatz-2&gt;</code>. Der integrierte Linter prüft vor jedem Lauf, ob alle übersetzbaren Blöcke ein gültiges Label tragen.</p>
+<p id="p:ih-1">- <strong>Information Hiding anwenden</strong>: Komplexe Layout-Anweisungen wie <code>#set par(...)</code>, <code>#show ...</code> oder verschachtelte <code>#block(...)</code>-Container gehören nicht direkt in den Fliesstext, sondern als benannte Makros in die zentrale Vorlagenbibliothek (<code>/lib/mod.typ</code>).</p>
+<p id="p:fn-1">- <strong>Eigene Typst-Funktionen gestalten</strong>: Infoboxen oder Fazit-Blöcke mit Haupttext in eckigen Klammern und benannten String-Argumenten werden automatisch in getrennte Übersetzungssegmente zerlegt.</p>
+<p id="p:show-1">- <strong>Layout-Umschalter per <code>#show</code></strong>: Seitenränder und Layout-Wechsel werden ausschliesslich über <code>#show:</code> aktiviert, damit Kapitel nicht in Container-Klammern verschachtelt werden.</p>
+<h2 id="h2:live-demo:cl-numbered" class="numbered"><span class="number">10.</span><span class="text">Live-Demonstration der Layout-Komponenten</span></h2>
+<p id="p:demo-1" class="first-normal wide typst-dropcap-par">Die folgende Übersicht zeigt das Zusammenspiel von zweispaltigen Zeilen und Dialog-Makros im mehrsprachigen Satz:</p>
+<p id="row:demo-1" class="two-column-row typst-two-column-row"><span class="label"></span><span class="text">Schreibt den deutschen Ausgangstext einmalig mit festen Labels.</span></p>
+<p id="row:demo-2" class="two-column-row typst-two-column-row"><span class="label"></span><span class="text">Extrahiert alle Segmente verlustfrei in <code>.properties</code>-Dateien und baut daraus PDF, EPUB, HTML und Obsidian-Vault.</span></p>
+<p id="spk:author" class="speaker typst-speaker">Autor:</p>
+<p id="p:dlg-1" class="first-normal wide typst-dropcap-par">Ich habe gerade im dritten Kapitel einen neuen Absatz eingefügt. Muss ich jetzt alle Übersetzungen neu ordnen?</p>
+<p id="spk:translator" class="speaker typst-speaker">Übersetzer:</p>
+<p id="p:dlg-2" class="first-normal wide typst-dropcap-par">Nein, dank der festen Labels bleiben alle bestehenden Sätze im Translation Memory erhalten.</p>
+<p id="note:demo" class="small-note typst-small-note">Hinweis: Alle gezeigten Blöcke stammen direkt aus der eingebetteten Vorlagen-Bibliothek unter <code>/lib/mod.typ</code>.</p>
+<p id="box:bp-summary" class="summary-box typst-summary-box"><span class="title">Merksatz:</span><span class="text">Stabile Labels und ausgelagerte Makros sorgen dafür, dass Übersetzer im CAT-Tool ausschliesslich reinen Inhalt bearbeiten, während das Buchlayout zentral gesteuert bleibt.</span></p>
+</body>
+</html>

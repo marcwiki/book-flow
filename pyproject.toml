@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "book-flow"
+version = "0.1.0"
+description = "Typst-Linter, Übersetzungs-Pipeline und Publishing-Suite"
+readme = "README.md"
+requires-python = ">=3.11"
+
+# Einzige externe Python-Abhängigkeit für Übersetzer & Verleger
+dependencies = [
+    "pyyaml>=6.0",
+]
+
+# Optionale Abhängigkeiten nur für den Shop-Webhook-Server
+[project.optional-dependencies]
+server = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.0.0",
+]
+
+# Globale Terminal-Befehle auf Windows, macOS und Linux
+[project.scripts]
+bookflow-xlate = "source.interfaces.cli_translator:main"
+bookflow-publish = "source.interfaces.cli_publisher:main"
+bookflow-doctor = "source.interfaces.cli_doctor:main"
+bookflow-server = "source.interfaces.webhook_server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["source"]
+

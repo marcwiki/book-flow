@@ -1,0 +1,20 @@
+project:
+  source_dir: "src_de"
+  i18n_source_dir: "i18n/source"
+
+targets:
+  - lang: "de"
+    outputs:
+      pdf: "../../out/manual/manual_de.pdf"
+      epub: "../../out/manual/manual_de.epub"
+      html: "../../out/manual/manual_de_html"
+      obsidian: "../../out/manual/manual_de_obsidian"
+
+  - lang: "en"
+    i18n_target_dir: "i18n/target_en"
+    outputs:
+      typst: "../../out/manual/manual_en_typst"
+      pdf: "../../out/manual/manual_en.pdf"
+      epub: "../../out/manual/manual_en.epub"
+      html: "../../out/manual/manual_en_html"
+      obsidian: "../../out/manual/manual_en_obsidian"

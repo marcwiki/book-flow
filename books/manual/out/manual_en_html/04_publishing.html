@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="license-id" content="4182976776E9">
+  <title>Book (en)</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="book-pdf-look">
+<div class="license-exlibris" data-license-id="4182976776E9">
+  <p class="exlibris-title">Exlibris — Personal Copy</p>
+  <p class="exlibris-text">Licensed to <strong>Max Muster</strong> (<code>ORD-2026-99</code> · <code>4182976776E9</code>)</p>
+</div>
+<h1 id="h1:publishing" class="h1-serif typst-h1-serif">Multi-Format-Publishing und Verlagsproduktion</h1>
+<h2 id="h2:pub-formats:cl-numbered" class="numbered"><span class="number">16.</span><span class="text">Ausgabeformate im Überblick</span></h2>
+<p id="p:pub-fmt-1" class="first-normal wide typst-dropcap-par">Aus demselben strukturierten Manuskript erzeugt Book-Flow in einem einzigen Build-Durchgang bis zu vier synchronisierte Ausgabeformate:</p>
+<p id="p:pub-fmt-list-1">- <strong>Print-PDF</strong>: Hochpräziser Buchsatz über Typst (A5/A4, lebende Kolumnentitel, Initialen, mehrspaltige Tabellen und Randnotizen).</p>
+<p id="p:pub-fmt-list-2">- <strong>EPUB 3</strong>: Standardkonforme E-Books mit Vollbild-Cover, aktivem System-Inhaltsverzeichnis (<code>nav.xhtml</code>), klickbaren Querverweisen und eingebettetem Stylesheet.</p>
+<p id="p:pub-fmt-list-3">- <strong>Web-HTML</strong>: Sowohl eine durchgehende Einzelseiten-Ausgabe als auch eine kapitelweise aufgeteilte Web-Edition mit gemeinsamer Navigation.</p>
+<p id="p:pub-fmt-list-4">- <strong>Obsidian Knowledge Graph</strong>: Zerlegt Bücher bis zur fünften Überschriftenebene (H1–H5) in atomare, bidirektional verlinkte Markdown-Notizen (Maps of Content &amp; Einzelknoten) inklusive fertig konfiguriertem <code>.obsidian/snippets/styles.css</code>.</p>
+<h2 id="h2:konfiguration:cl-numbered" class="numbered"><span class="number">17.</span><span class="text">Konfigurations-Referenz (<code>config.yaml</code>)</span></h2>
+<p id="p:cfg-1" class="first-normal wide typst-dropcap-par">Das gesamte Verhalten der Export- und Build-Pipeline wird über eine zentrale YAML-Datei gesteuert, die direkt an <code>bookflow-xlate</code> oder <code>bookflow-publish</code> übergeben wird.</p>
+<p id="p:cfg-proj-list-1">- <strong><code>project.source_dir</code></strong>: Pfad zum Verzeichnis mit den Typst-Quelldateien in der Originalsprache.</p>
+<p id="p:cfg-proj-list-2">- <strong><code>project.i18n_source_dir</code></strong>: Zielordner, in den die generierten <code>.properties</code>-Dateien für das CAT-Tool geschrieben werden.</p>
+<p id="p:cfg-proj-list-3">- <strong><code>project.stylesheet</code></strong> (optional): Pfad zu einer eigenen CSS-Datei, falls das eingebettete Standard-Stylesheet (<code>styles.css</code>) überschrieben werden soll.</p>
+<p id="p:cfg-tgt-1">- <strong><code>targets</code></strong>: Liste aller Zielsprachen (<code>lang</code>), der zugehörigen Übersetzungsordner (<code>i18n_target_dir</code>) sowie der gewünschten Ausgabeziele unter <code>outputs</code> (<code>pdf</code>, <code>epub</code>, <code>html</code>, <code>obsidian</code>, <code>typst</code>).</p>
+<p id="p:cfg-hide-1">- <strong>Unterstrich-Konvention (<code>_</code>)</strong>: Layout-Makros und technische String-Argumente mit führendem Unterstrich (z. B. <code>_key: "book-title"</code>) werden beim Übersetzungsexport automatisch übersprungen.</p>
+<h2 id="h2:verleger-cli:cl-numbered" class="numbered"><span class="number">18.</span><span class="text">Verleger-CLI (<code>bookflow-publish</code>) und Batch-Produktion</span></h2>
+<p id="p:pub-cli-1" class="first-normal wide typst-dropcap-par">Während Übersetzer mit dem schlanken Werkzeug <code>bookflow-xlate</code> an einzelnen Büchern arbeiten, bietet <code>bookflow-publish</code> erweiterte Produktionsfunktionen für Verlage und Auslieferung:</p>
+<div id="raw:pub-cli-examples" class="typst-raw">
+  <div class="call-body"></div>
+</div>
+<h2 id="h2:verlag-drm:cl-numbered" class="numbered"><span class="number">19.</span><span class="text">Direktvertrieb und Social DRM (Exlibris &amp; Fingerprinting)</span></h2>
+<p id="p:verlag-drm-1" class="first-normal wide typst-dropcap-par">Für den Direktverkauf über den eigenen Verlags-Webshop enthält Book-Flow ein integriertes Social-DRM-System. Anstatt ehrliche Käufer mit restriktiven Kopierschutz-Servern zu verärgern, erhält jedes verkaufte Exemplar beim Kauf automatisch eine individuelle Kennzeichnung.</p>
+<p id="p:verlag-drm-list-1">- <strong>Sichtbares Exlibris</strong>: Auf der ersten Seite von PDF, EPUB und HTML erscheint ein dezenter Lizenzvermerk mit dem Namen des Käufers und der Bestellnummer.</p>
+<p id="p:verlag-drm-list-2">- <strong>Forensischer Fingerabdruck</strong>: Jedes Exemplar trägt einen eindeutigen kryptografischen Prüfcode (<code>Fingerprint</code>), der eine eindeutige Zuordnung im Falle einer unerlaubten Verbreitung ermöglicht.</p>
+<p id="p:verlag-drm-list-3">- <strong>Auslieferungsfertige ZIP-Bundles (<code>--bundle</code>)</strong>: Bündelt PDF, EPUB, HTML und den kompletten Obsidian-Vault der gewählten Zielsprache zusammen mit einer <code>manifest.json</code> inklusive SHA-256-Prüfsummen aller Dateien.</p>
+<h2 id="h2:shop-webhook:cl-numbered" class="numbered"><span class="number">20.</span><span class="text">Automatisierter Shop-Webhook</span></h2>
+<p id="p:webhook-1" class="first-normal wide typst-dropcap-par">Für den vollautomatischen Verkauf ohne manuelle Zwischenschritte stellt Book-Flow einen FastAPI-Webhook (<code>source.interfaces.webhook_server</code>) bereit. Eingehende Bestellungen aus Online-Shops (z. B. Shopify, WooCommerce oder Stripe) werden per HMAC-SHA256-Signatur verifiziert, lösen im Hintergrund den personalisierten Build aus und stellen das fertige ZIP-Bundle in rund einer Sekunde zur Auslieferung bereit.</p>
+<p id="box:verlag-summary" class="summary-box typst-summary-box"><span class="title">Fazit für Verlage:</span><span class="text">Book-Flow verbindet traditionelle Buchsatz-Ästhetik mit moderner Software-Automatisierung – ohne Lizenzkosten, ohne Herstellerabhängigkeit und mit voller Kontrolle über alle Produktionsdaten.</span></p>
+</body>
+</html>
