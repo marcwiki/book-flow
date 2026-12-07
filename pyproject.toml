@@ -21,6 +21,7 @@ server = [
     "uvicorn[standard]>=0.30.0",
     "pydantic>=2.0.0",
 ]
+dev = ["pytest>=8.0", "httpx>=0.27"]
 
 # Globale Terminal-Befehle auf Windows, macOS und Linux
 [project.scripts]
