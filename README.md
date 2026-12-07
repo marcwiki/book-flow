@@ -154,7 +154,10 @@ book-flow/
 
 Book-Flow is the Python successor to [typst-xlatory](https://github.com), an earlier Haskell tool for lossless round-trip translation between Typst and CAT tools. Book-Flow expands that single-source translation concept into a full multi-channel publishing engine—adding native **EPUB 3**, **Web HTML**, **linked Obsidian Knowledge Graphs**, **Social DRM watermarking**, and **automated shop delivery bundles**.
 
----
+## Roadmap
+
+* **Additional Manual Translations:** Expand `books/manual/` into more languages (e.g., French, Russian) via community `.properties` contributions.
+* **Automated Print-on-Demand (PoD) Fulfillment:** Optional `pdf_pod` and auto-spine `cover.pdf` outputs with a pluggable fulfillment client (e.g., **Gelato** or **Lulu Print API**) in `bookflow-server` for local printing and direct shipping.
 
 ## License
 
