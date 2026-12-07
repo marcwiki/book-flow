@@ -1,9 +1,15 @@
+# Python
 .venv/
 __pycache__/
 *.py[cod]
 *.egg-info/
 dist/
 build/
+
+# Book-Flow Build- & Auslieferungs-Ordner
 out/
 workspace/
+
+# IDE (PyCharm / VS Code)
 .idea/
+.vscode/
