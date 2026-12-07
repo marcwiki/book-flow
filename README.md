@@ -1,7 +1,7 @@
 # Book-Flow
 
-[![CI](https://github.com)](https://github.com/marcwiki/book-flow)
-[![License: GPL v3](https://shields.io)](https://gnu.org)
+[![CI](https://github.com/marcwiki/book-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/marcwiki/book-flow/actions/workflows/ci.yml)
+[![License: GPL v3](https://shields.io/badge/License-GPLv3-blue.svg)](https://gnu.org/licenses/gpl-3.0)
 
 
 **Single-Source-of-Truth (SSoT) Multi-Language & Multi-Channel Book Publishing.**
