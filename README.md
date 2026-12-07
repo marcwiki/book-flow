@@ -1,5 +1,9 @@
 # Book-Flow
 
+[![CI](https://github.com)](https://github.com/marcwiki/book-flow)
+[![License: GPL v3](https://shields.io)](https://gnu.org)
+
+
 **Single-Source-of-Truth (SSoT) Multi-Language & Multi-Channel Book Publishing.**
 
 Write and structure your book once — and automatically publish synchronized, multi-language editions across **Print-ready PDF**, **EPUB 3**, **Web HTML**, and **linked Obsidian Knowledge Graphs**, complete with **on-demand Social DRM watermarking** and **shop delivery bundles** for direct-to-reader sales.
