@@ -235,6 +235,19 @@ def render_call_to_obsidian(block: CallBlock, ctx: RenderContext) -> str:
 
     return "\n".join(quoted_lines)
 
+def _format_obsidian_source_callout(
+    source_text: str, target_text: str, ctx: RenderContext
+) -> str:
+    """Formats a collapsed Obsidian callout containing the original source segment."""
+    if not ctx.bilingual or not source_text or source_text.strip() == target_text.strip():
+        return ""
+    header_lang = f" ({ctx.source_lang.upper()})" if ctx.source_lang else ""
+    src_md = inline_to_obsidian(source_text.strip(), ctx)
+    quoted = [f"> [!quote]- Original{header_lang}"]
+    for line in src_md.splitlines():
+        quoted.append(f"> {line}" if line.strip() else ">")
+    return "\n".join(quoted)
+
 
 def render_obsidian_blocks(blocks: list[Block], ctx: RenderContext) -> str:
     """Renders a list of AST blocks (excluding frontmatter) into Obsidian Markdown."""
@@ -250,20 +263,35 @@ def render_obsidian_blocks(blocks: list[Block], ctx: RenderContext) -> str:
 
         if isinstance(block, HeadingBlock):
             lvl = min(max(block.level, 1), 6)
-            text = inline_to_obsidian(ctx.text_for(block.label, block.text), ctx)
+            target_raw = ctx.text_for(block.label, block.text)
+            text = inline_to_obsidian(target_raw, ctx)
             md_parts.append(
                 _format_heading_obsidian(lvl, block.label, text, block.css_classes, ctx)
             )
+            callout = _format_obsidian_source_callout(block.text, target_raw, ctx)
+            if callout:
+                md_parts.append(callout)
 
         elif isinstance(block, ParagraphBlock):
             obs_id = sanitize_obsidian_id(block.label)
-            text = inline_to_obsidian(ctx.text_for(block.label, block.text), ctx)
+            target_raw = ctx.text_for(block.label, block.text)
+            text = inline_to_obsidian(target_raw, ctx)
             md_parts.append(f"{text}\n\n^{obs_id}")
+            callout = _format_obsidian_source_callout(block.text, target_raw, ctx)
+            if callout:
+                md_parts.append(callout)
 
         elif isinstance(block, CallBlock):
             rendered = render_call_to_obsidian(block, ctx)
             if rendered:
                 md_parts.append(rendered)
+                if block.body and block.func not in OUTLINE_FUNCS:
+                    target_raw = ctx.text_for(block.label, block.body.strip())
+                    callout = _format_obsidian_source_callout(
+                        block.body.strip(), target_raw, ctx
+                    )
+                    if callout:
+                        md_parts.append(callout)
 
     return "\n\n".join(md_parts)
 

@@ -162,6 +162,9 @@ class RenderContext:
     watermark: WatermarkInfo | None = None
     html_ext: str = ".html"
     toc_tag: str = "nav"  # Use "nav" for HTML5 and "div" for EPUB 3 fragments
+    bilingual: bool = False
+    source_lang: str = ""
+    bilingual_breakpoint: int = 640
 
     def text_for(self, label: str, fallback: str) -> str:
         """Returns the translated string for a label, or falls back to the source text."""

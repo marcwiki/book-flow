@@ -117,6 +117,16 @@ def test_full_manual_pipeline_and_delivery_bundle(tmp_path: Path) -> None:
     )
     assert "styles" in appearance["enabledCssSnippets"]
 
+    #verifay bilingual features
+    bilingual_html = (out_dir / "manual_de-en.html").read_text(encoding="utf-8")
+    assert "bilingual-row" in bilingual_html
+
+    bilingual_obs = out_dir / "manual_de-en_obsidian"
+    assert any(
+        "[!quote]- Original" in md.read_text(encoding="utf-8")
+        for md in bilingual_obs.rglob("*.md")
+    )
+
     # Verify Social DRM delivery ZIP bundle & SHA-256 manifest
     order = DeliveryOrder(
         order_id="ORD-TEST-001",

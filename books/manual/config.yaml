@@ -12,9 +12,13 @@ targets:
 
   - lang: "en"
     i18n_target_dir: "i18n/target_en"
+    bilingual_breakpoint: 640
     outputs:
       typst: "../../out/manual/manual_en_typst"
       pdf: "../../out/manual/manual_en.pdf"
       epub: "../../out/manual/manual_en.epub"
+      epub_bilingual: "../../out/manual/manual_de-en.epub"
       html: "../../out/manual/manual_en_html"
+      html_bilingual: "../../out/manual/manual_de-en_html"
       obsidian: "../../out/manual/manual_en_obsidian"
+      obsidian_bilingual: "../../out/manual/manual_de-en_obsidian"

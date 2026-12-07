@@ -40,10 +40,30 @@ def _to_xhtml(html_str: str) -> str:
 
 
 def _wrap_xhtml_chapter(
-    title: str, lang: str, body_html: str, css_class: str = "book-pdf-look"
+    title: str,
+    lang: str,
+    body_html: str,
+    css_class: str = "book-pdf-look",
+    ctx: RenderContext | None = None,
 ) -> str:
     """Wraps a chapter HTML fragment inside an EPUB 3 compliant XHTML document."""
     body_xhtml = _sanitize_xml_ids(_to_xhtml(body_html))
+    bilingual_style = ""
+    if ctx is not None and ctx.bilingual:
+        bp = max(int(ctx.bilingual_breakpoint), 200)
+        bilingual_style = (
+            '\n  <style type="text/css">\n'
+            "    .bilingual-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; margin-bottom: 1em; }\n"
+            "    .bilingual-source { opacity: 0.82; border-right: 1px solid rgba(128, 128, 128, 0.25); padding-right: 1rem; }\n"
+            "    .bilingual-row > div > :first-child { margin-top: 0; }\n"
+            "    .bilingual-row > div > :last-child { margin-bottom: 0; }\n"
+            f"    @media (max-width: {bp}px) {{\n"
+            "      .bilingual-row { grid-template-columns: 1fr; gap: 0.4rem; }\n"
+            "      .bilingual-source { border-right: none; border-left: 2px solid rgba(128, 128, 128, 0.35); padding-right: 0; padding-left: 0.75rem; font-size: 0.92em; }\n"
+            "    }\n"
+            "  </style>"
+        )
+
     return (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         "<!DOCTYPE html>\n"
@@ -52,13 +72,14 @@ def _wrap_xhtml_chapter(
         "<head>\n"
         '  <meta charset="utf-8"/>\n'
         f"  <title>{html.escape(title)}</title>\n"
-        '  <link rel="stylesheet" type="text/css" href="styles.css"/>\n'
+        f'  <link rel="stylesheet" type="text/css" href="styles.css"/>{bilingual_style}\n'
         "</head>\n"
         f'<body class="{html.escape(css_class)}">\n'
         f"{body_xhtml}\n"
         "</body>\n"
         "</html>\n"
     )
+
 
 
 def _build_nav_xhtml(
@@ -246,7 +267,7 @@ def build_epub(
                 else fragment
             )
             xhtml_doc = _wrap_xhtml_chapter(
-                title, ctx.lang, full_fragment, ctx.css_class
+                title, ctx.lang, full_fragment, ctx.css_class, ctx=ctx
             )
             zf.writestr(
                 f"OEBPS/{stem}.xhtml", xhtml_doc, compress_type=zipfile.ZIP_DEFLATED

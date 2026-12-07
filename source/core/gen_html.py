@@ -219,6 +219,23 @@ def render_call_to_html(block: CallBlock, ctx: RenderContext) -> str:
         f"</div>"
     )
 
+def _wrap_bilingual_pair(
+    source_html: str, target_html: str, ctx: RenderContext
+) -> str:
+    """Wraps source and target HTML blocks side-by-side when bilingual mode is active."""
+    if not ctx.bilingual or not source_html or source_html == target_html:
+        return target_html
+
+    src_lang_attr = f' lang="{html.escape(ctx.source_lang)}"' if ctx.source_lang else ""
+    tgt_lang_attr = f' lang="{html.escape(ctx.lang)}"' if ctx.lang else ""
+    return (
+        '<div class="bilingual-row">\n'
+        f'  <div class="bilingual-source"{src_lang_attr}>{source_html}</div>\n'
+        f'  <div class="bilingual-target"{tgt_lang_attr}>{target_html}</div>\n'
+        "</div>"
+    )
+
+
 def render_html_fragment(blocks: list[Block], ctx: RenderContext) -> str:
     """Renders a list of AST blocks into a semantic HTML fragment."""
     html_parts: list[str] = []
@@ -233,10 +250,9 @@ def render_html_fragment(blocks: list[Block], ctx: RenderContext) -> str:
 
         if isinstance(block, HeadingBlock):
             lvl = min(max(block.level, 1), 6)
-            text = inline_to_html(ctx.text_for(block.label, block.text), ctx)
             classes = list(block.css_classes)
-
-            inner_html, is_numbered = _format_heading_inner(block.label, text, ctx)
+            target_text = inline_to_html(ctx.text_for(block.label, block.text), ctx)
+            inner_html, is_numbered = _format_heading_inner(block.label, target_text, ctx)
             if is_numbered and "numbered" not in classes:
                 classes.append("numbered")
 
@@ -251,18 +267,44 @@ def render_html_fragment(blocks: list[Block], ctx: RenderContext) -> str:
                 sub = inline_to_html(ctx.meta["h2-comment-second-line"], ctx)
                 heading_html += f'\n<p class="h2-comment-subtitle">{sub}</p>'
 
-            html_parts.append(heading_html)
+            if ctx.bilingual:
+                src_text = inline_to_html(block.text, ctx)
+                src_inner, _ = _format_heading_inner(block.label, src_text, ctx)
+                src_html = f"<h{lvl}{class_attr}>{src_inner}</h{lvl}>"
+                html_parts.append(_wrap_bilingual_pair(src_html, heading_html, ctx))
+            else:
+                html_parts.append(heading_html)
 
         elif isinstance(block, ParagraphBlock):
-            text = ctx.text_for(block.label, block.text)
             cls_attr = f' class="{" ".join(block.css_classes)}"' if block.css_classes else ""
-            html_parts.append(
-                f'<p id="{block.label}"{cls_attr}>{inline_to_html(text, ctx)}</p>'
-            )
+            target_p = f'<p id="{block.label}"{cls_attr}>{inline_to_html(ctx.text_for(block.label, block.text), ctx)}</p>'
+            if ctx.bilingual:
+                src_p = f"<p{cls_attr}>{inline_to_html(block.text, ctx)}</p>"
+                html_parts.append(_wrap_bilingual_pair(src_p, target_p, ctx))
+            else:
+                html_parts.append(target_p)
 
         elif isinstance(block, CallBlock):
             rendered = render_call_to_html(block, ctx)
-            if rendered:
+            if not rendered:
+                continue
+            if ctx.bilingual and block.func not in OUTLINE_FUNCS and block.func != "meta-set":
+                src_ctx = RenderContext(
+                    lang=ctx.source_lang or ctx.lang,
+                    translations={},
+                    meta=ctx.meta,
+                    toc_entries=ctx.toc_entries,
+                    label_to_target=ctx.label_to_target,
+                    css_class=ctx.css_class,
+                    stylesheet=ctx.stylesheet,
+                    html_ext=ctx.html_ext,
+                    toc_tag=ctx.toc_tag,
+                )
+                src_rendered = re.sub(
+                    r'\s+id="[^"]+"', "", render_call_to_html(block, src_ctx), count=1
+                )
+                html_parts.append(_wrap_bilingual_pair(src_rendered, rendered, ctx))
+            else:
                 html_parts.append(rendered)
 
     return "\n".join(html_parts)
@@ -303,6 +345,23 @@ def wrap_html_document(
 
     exlibris_block = render_exlibris_html(ctx)
 
+    bilingual_style = ""
+    if ctx is not None and ctx.bilingual:
+        bp = max(int(ctx.bilingual_breakpoint), 200)
+        bilingual_style = (
+            "\n  <style>\n"
+            "    .bilingual-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; margin-bottom: 1em; }\n"
+            "    .bilingual-source { opacity: 0.82; border-right: 1px solid rgba(128, 128, 128, 0.25); padding-right: 1rem; }\n"
+            "    .bilingual-row > div > :first-child { margin-top: 0; }\n"
+            "    .bilingual-row > div > :last-child { margin-bottom: 0; }\n"
+            f"    @media (max-width: {bp}px) {{\n"
+            "      .bilingual-row { grid-template-columns: 1fr; gap: 0.4rem; }\n"
+            "      .bilingual-source { border-right: none; border-left: 2px solid rgba(128, 128, 128, 0.35); padding-right: 0; padding-left: 0.75rem; font-size: 0.92em; }\n"
+            "    }\n"
+            "  </style>"
+        )
+
+
     return (
         "<!DOCTYPE html>\n"
         f'<html lang="{html.escape(lang)}">\n'
@@ -310,7 +369,8 @@ def wrap_html_document(
         '  <meta charset="utf-8">\n'
         f'  <meta name="viewport" content="width=device-width, initial-scale=1">{license_meta}\n'
         f"  <title>{html.escape(title)}</title>\n"
-        f'  <link rel="stylesheet" href="{html.escape(stylesheet)}">\n'
+        f'  <link rel="stylesheet" href="{html.escape(stylesheet)}">{bilingual_style}\n'
+        
         "</head>\n"
         f"<body{body_attr}>\n"
         f"{exlibris_block}{body_html}\n"

@@ -183,6 +183,9 @@ def _build_html(
     label_to_stem: dict[str, str],
     master_css: Path,
     watermark: WatermarkInfo | None,
+    source_lang: str = "",
+    bilingual= False,
+    bilingual_breakpoint: int = 640,
 ) -> None:
     """Generates both per-chapter HTML files and a combined single-page HTML edition."""
     html_dir.mkdir(parents=True, exist_ok=True)
@@ -191,6 +194,7 @@ def _build_html(
     _copy_readonly(master_css, book_out_root / css_name)
 
     all_sections_html: list[str] = []
+
     single_page_ctx = RenderContext(
         lang=target_lang,
         translations={},
@@ -232,13 +236,21 @@ def _build_html(
             toc_entries=toc_entries,
             label_to_target=None,
             watermark=watermark,
+            bilingual=bilingual,
+            source_lang=source_lang,
+            bilingual_breakpoint=bilingual_breakpoint,
         )
         single_page_fragment = render_html_fragment(blocks, single_page_ctx)
         all_sections_html.append(
             f'<section id="file-{stem}">\n{single_page_fragment}\n</section>'
         )
 
-    full_book_path = book_out_root / f"{book_id}_{target_lang}.html"
+    lang_tag = (
+        f"{source_lang}-{target_lang}"
+        if bilingual and source_lang
+        else target_lang
+    )
+    full_book_path = book_out_root / f"{book_id}_{lang_tag}.html"
     full_book_doc = wrap_html_document(
         book_title,
         target_lang,
@@ -266,6 +278,9 @@ def _build_epub(
     label_to_stem: dict[str, str],
     master_css: Path,
     watermark: WatermarkInfo | None,
+    source_lang: str = "",
+    bilingual: bool = False,
+    bilingual_breakpoint: int = 640,
 ) -> None:
     """Packages all chapters, cover art, and stylesheet into a standards-compliant EPUB 3."""
     book_author = target_meta.get("book-author", "Book-Flow")
@@ -280,6 +295,9 @@ def _build_epub(
         html_ext=".xhtml",
         toc_tag="div",
         watermark=watermark,
+        bilingual=bilingual,
+        source_lang=source_lang,
+        bilingual_breakpoint=bilingual_breakpoint,
     )
 
     epub_chapters: list[tuple[str, str]] = []
@@ -324,6 +342,9 @@ def _build_obsidian(
     label_to_stem: dict[str, str],
     master_css: Path,
     watermark: WatermarkInfo | None,
+    source_lang: str = "",
+    bilingual: bool = False,
+    bilingual_breakpoint: int = 640,
 ) -> None:
     """Generates a self-contained Obsidian Knowledge Vault with MOCs and enabled CSS snippet."""
     obs_dir.mkdir(parents=True, exist_ok=True)
@@ -349,6 +370,9 @@ def _build_obsidian(
         toc_entries=toc_entries,
         label_to_target=dict(label_to_stem),
         watermark=watermark,
+        bilingual=bilingual,
+        source_lang=source_lang,
+        bilingual_breakpoint=bilingual_breakpoint,
     )
 
     book_root = build_book_tree(chapter_files, obs_ctx, book_prefix="b1")
@@ -430,12 +454,6 @@ def run_pipeline(
                 watermark,
             )
 
-        toc_entries = (
-            build_book_toc(included_typ_files, parsed_files, get_trans)
-            if any(fmt in outputs for fmt in ("html", "epub", "obsidian"))
-            else []
-        )
-
         if "pdf" in outputs:
             typst_src = (
                 (base_dir / outputs["typst"]).resolve()
@@ -444,49 +462,79 @@ def run_pipeline(
             )
             _build_pdf((base_dir / outputs["pdf"]).resolve(), typst_src, base_dir, t_lang)
 
-        if "html" in outputs:
-            _build_html(
-                (base_dir / outputs["html"]).resolve(),
-                book_id,
-                book_title,
-                t_lang,
-                included_typ_files,
-                parsed_files,
-                get_trans,
-                target_meta,
-                toc_entries,
-                label_to_stem,
-                master_css,
-                watermark,
-            )
+        bp = int(target.get("bilingual_breakpoint", 640))
 
-        if "epub" in outputs:
-            _build_epub(
-                (base_dir / outputs["epub"]).resolve(),
-                base_dir,
-                book_title,
-                t_lang,
-                included_typ_files,
-                parsed_files,
-                get_trans,
-                target_meta,
-                toc_entries,
-                label_to_stem,
-                master_css,
-                watermark,
+        toc_entries = (
+            build_book_toc(included_typ_files, parsed_files, get_trans)
+            if any(
+                fmt in outputs
+                for fmt in (
+                    "html",
+                    "html_bilingual",
+                    "epub",
+                    "epub_bilingual",
+                    "obsidian",
+                    "obsidian_bilingual",
+                )
             )
+            else []
+        )
 
-        if "obsidian" in outputs:
-            _build_obsidian(
-                (base_dir / outputs["obsidian"]).resolve(),
-                book_title,
-                t_lang,
-                included_typ_files,
-                parsed_files,
-                get_trans,
-                target_meta,
-                toc_entries,
-                label_to_stem,
-                master_css,
-                watermark,
-            )
+        for out_key, is_bilingual in (("html", False), ("html_bilingual", True)):
+            if out_key in outputs:
+                _build_html(
+                    (base_dir / outputs[out_key]).resolve(),
+                    book_id,
+                    book_title,
+                    t_lang,
+                    included_typ_files,
+                    parsed_files,
+                    get_trans,
+                    target_meta,
+                    toc_entries,
+                    label_to_stem,
+                    master_css,
+                    watermark,
+                    source_lang=source_lang,
+                    bilingual=is_bilingual,
+                    bilingual_breakpoint=bp,
+                )
+
+        for out_key, is_bilingual in (("epub", False), ("epub_bilingual", True)):
+            if out_key in outputs:
+                _build_epub(
+                    (base_dir / outputs[out_key]).resolve(),
+                    base_dir,
+                    book_title,
+                    t_lang,
+                    included_typ_files,
+                    parsed_files,
+                    get_trans,
+                    target_meta,
+                    toc_entries,
+                    label_to_stem,
+                    master_css,
+                    watermark,
+                    source_lang=source_lang,
+                    bilingual=is_bilingual,
+                    bilingual_breakpoint=bp,
+                )
+
+        for out_key, is_bilingual in (("obsidian", False), ("obsidian_bilingual", True)):
+            if out_key in outputs:
+                _build_obsidian(
+                    (base_dir / outputs[out_key]).resolve(),
+                    book_title,
+                    t_lang,
+                    included_typ_files,
+                    parsed_files,
+                    get_trans,
+                    target_meta,
+                    toc_entries,
+                    label_to_stem,
+                    master_css,
+                    watermark,
+                    source_lang=source_lang,
+                    bilingual=is_bilingual,
+                    bilingual_breakpoint=bp,
+                )
