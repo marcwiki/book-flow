@@ -1,6 +1,6 @@
 from pathlib import Path
 
-# Zeigt immer auf den installierten 'source/assets'-Ordner
+# Always points to the installed 'source/assets' folder
 PACKAGE_ROOT = Path(__file__).resolve().parent.parent
 ASSETS_DIR = PACKAGE_ROOT / "assets"
 TYPST_LIB_DIR = ASSETS_DIR / "typst"

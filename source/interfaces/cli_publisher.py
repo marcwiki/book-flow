@@ -1,48 +1,53 @@
+"""Publisher CLI: Multi-book batch production, Social DRM watermarks, and delivery bundles."""
+
+from __future__ import annotations
+
 import argparse
-import sys
 from pathlib import Path
+import sys
 
 from source.core.build_bundle import create_delivery_bundle
-from source.core.models import TypstSubsetError, WatermarkInfo, DeliveryOrder
+from source.core.models import DeliveryOrder, TypstSubsetError, WatermarkInfo
 from source.core.runner import run_pipeline
 
 
 def main() -> None:
+    """Entry point for the 'bookflow-publish' command-line tool."""
     parser = argparse.ArgumentParser(
-        description="Verleger-CLI: Batch-Produktion, Wasserzeichen & Auslieferungs-Bundles."
+        description="Book-Flow Publisher CLI: Batch production, Social DRM watermarking, and delivery ZIP bundles."
     )
     parser.add_argument(
         "mode",
         nargs="?",
         default="all",
         choices=["extract", "build", "all"],
-        help="Ausführungsmodus (Standard: all)",
+        help="Pipeline mode to execute (default: all)",
     )
     parser.add_argument(
         "config",
         nargs="?",
-        default="books/buch_1/config.yaml",
-        help="Pfad zur Buch-config.yaml (Standard: books/buch_1/config.yaml)",
+        default="books/manual/config.yaml",
+        help="Path to the book config.yaml file (default: books/manual/config.yaml)",
     )
     parser.add_argument(
         "--all-books",
         action="store_true",
-        help="Führt den Modus für alle books/*/config.yaml im Projekt aus.",
+        help="Execute the selected mode across all books/*/config.yaml in the workspace.",
     )
     parser.add_argument(
         "--watermark",
         default=None,
-        help="Käufer-Wasserzeichen im Format 'Max Mustermann|ORD-1042'",
+        help="Buyer Social DRM watermark in 'Jane Reader|ORD-1042' format.",
     )
     parser.add_argument(
         "--bundle",
         action="store_true",
-        help="Erstellt zusätzlich ein auslieferungsfertiges ZIP-Bundle inkl. manifest.json.",
+        help="Package built outputs and a SHA-256 manifest.json into a delivery ZIP bundle.",
     )
     parser.add_argument(
         "--lang",
-        default="de",
-        help="Zielsprache für das Bundle-Manifest (Standard: de)",
+        default="en",
+        help="Target language code to package into the delivery bundle (default: en)",
     )
 
     args = parser.parse_args()
@@ -51,7 +56,7 @@ def main() -> None:
     if args.all_books:
         configs = sorted(Path("books").glob("*/config.yaml"))
         if not configs:
-            print("[FEHLER] Keine books/*/config.yaml gefunden.", file=sys.stderr)
+            print("[ERROR] No books/*/config.yaml files found.", file=sys.stderr)
             sys.exit(1)
     else:
         configs = [Path(args.config)]
@@ -59,7 +64,7 @@ def main() -> None:
     try:
         for cfg in configs:
             if not cfg.is_file():
-                print(f"[FEHLER] Konfigurationsdatei nicht gefunden: '{cfg}'", file=sys.stderr)
+                print(f"[ERROR] Configuration file not found: '{cfg}'", file=sys.stderr)
                 sys.exit(1)
 
             run_pipeline(cfg, mode=args.mode, watermark=watermark)
@@ -68,7 +73,7 @@ def main() -> None:
                 book_dir = cfg.parent
                 order = DeliveryOrder(
                     order_id=watermark.order_id if watermark else "PUBLISHER-BUILD",
-                    customer_name=watermark.buyer_name if watermark else "Verlag",
+                    customer_name=watermark.buyer_name if watermark else "Publisher",
                     customer_email="",
                     book_id=book_dir.name,
                     target_language=args.lang,
@@ -78,11 +83,10 @@ def main() -> None:
                     artifacts_dir=Path("out") / book_dir.name,
                     bundle_output_dir=Path("workspace/bundles"),
                 )
-                print(f"[BUNDLE] Auslieferungspaket erstellt: {bundle_path}")
-
+                print(f"[BUNDLE] Created delivery package: {bundle_path}")
 
     except TypstSubsetError as err:
-        print(f"\n[TYPST-Book-Flow-SUBSET SYNTAX ERROR] {err}", file=sys.stderr)
+        print(f"\n[TYPST SUBSET SYNTAX ERROR] {err}", file=sys.stderr)
         sys.exit(2)
 
 

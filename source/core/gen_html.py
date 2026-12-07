@@ -1,3 +1,7 @@
+"""Semantic HTML5 and XHTML fragment renderer for Book-Flow AST blocks."""
+
+from __future__ import annotations
+
 import html
 import re
 
@@ -13,20 +17,20 @@ from .models import (
 )
 from .toc import resolve_outline_entries
 
-HTML_IGNORED_CALLS = frozenset({
+HTML_IGNORED_CALLS: frozenset[str] = frozenset({
     "layout-cover",
     "chapter-counter-reset",
 })
 
-# Zweispaltige Grid-Makros: func -> (Typst-Param-Name, innere Span-Klasse)
+# Two-column grid macros: func_name -> (typst_param_name, inner_span_class)
 TWO_COL_CALLS: dict[str, tuple[str, str]] = {
     "summary-box": ("title", "title"),
     "two-column-row": ("label", "label"),
 }
 
-# Mapping von Typst-Funktionsnamen auf (HTML-Tag, CSS-Klassen)
+# Mapping of Typst layout macro names to (html_tag, css_classes)
 CALL_TAG_MAP: dict[str, tuple[str, str]] = {
-    # Überschriften (h1 bis h5)
+    # Headings (h1 through h5)
     "h1-serif": ("h1", "h1-serif"),
     "h1-serif-large": ("h1", "h1-serif-large"),
     "h1-cursive": ("h1", "h1-cursive"),
@@ -43,7 +47,7 @@ CALL_TAG_MAP: dict[str, tuple[str, str]] = {
     "h4-main-title": ("p", "comment serif h4-main-title"),
     "h5-comment": ("h5", "comment"),
     "h5-serif": ("h5", "serif"),
-    # Spezielle Absätze (p)
+    # Styled body paragraphs (p)
     "dropcap-par": ("p", "first-normal wide"),
     "first-normal": ("p", "first-normal"),
     "extract": ("p", "extract"),
@@ -78,206 +82,207 @@ _CODE_RE = re.compile(r"`([^`]+)`")
 
 
 def _resolve_href(target_label: str, ctx: RenderContext) -> str:
-  """Baut die HTML/XHTML-Ziel-URL aus einem Label ('datei.html#label' oder 'datei.xhtml#label')."""
-  if ctx.label_to_target and target_label in ctx.label_to_target:
-    return f"{ctx.label_to_target[target_label]}{ctx.html_ext}#{target_label}"
-  return f"#{target_label}"
+    """Builds the target HTML/XHTML URL for a cross-reference label."""
+    if ctx.label_to_target and target_label in ctx.label_to_target:
+        return f"{ctx.label_to_target[target_label]}{ctx.html_ext}#{target_label}"
+    return f"#{target_label}"
 
 
 def inline_to_html(text: str, ctx: RenderContext) -> str:
-  """Wandelt Typst-Inline-Markup verlustfrei in HTML um."""
-  out = html.escape(text, quote=False)
+    """Converts Typst inline markup (links, bold, italic, code, line breaks) into HTML."""
+    out = html.escape(text, quote=False)
 
-  out = _INTERNAL_LINK_RE.sub(
-      lambda m: f'<a href="{_resolve_href(m.group(1), ctx)}">{m.group(2)}</a>',
-      out,
-  )
-  out = _EXTERNAL_LINK_RE.sub(
-      r'<a href="\1" target="_blank" rel="noopener">\2</a>', out
-  )
-  out = _LINEBREAK_RE.sub("<br>\n", out)
-  out = _BOLD_RE.sub(r"<strong>\1</strong>", out)
-  out = _ITALIC_RE.sub(r"<em>\1</em>", out)
-  out = _CODE_RE.sub(r"<code>\1</code>", out)
+    out = _INTERNAL_LINK_RE.sub(
+        lambda m: f'<a href="{_resolve_href(m.group(1), ctx)}">{m.group(2)}</a>',
+        out,
+    )
+    out = _EXTERNAL_LINK_RE.sub(
+        r'<a href="\1" target="_blank" rel="noopener">\2</a>', out
+    )
+    out = _LINEBREAK_RE.sub("<br>\n", out)
+    out = _BOLD_RE.sub(r"<strong>\1</strong>", out)
+    out = _ITALIC_RE.sub(r"<em>\1</em>", out)
+    out = _CODE_RE.sub(r"<code>\1</code>", out)
 
-  return out
+    return out
 
 
 def render_toc_html(entries: list[TocEntry], ctx: RenderContext) -> str:
-  """Rendert Outline-Einträge als Navigation (<nav> in HTML, <div> in EPUB)."""
-  if not entries:
-    return ""
+    """Renders outline entries as navigation (<nav> in HTML5, <div> in EPUB 3)."""
+    if not entries:
+        return ""
 
-  tag = ctx.toc_tag
-  lines: list[str] = [f'<{tag} class="book-toc">', "  <ul>"]
-  for entry in entries:
-    href = _resolve_href(entry.label, ctx)
-    num_html = (
-        f'<span class="toc-number">{entry.number}.</span> '
-        if entry.number
-        else ""
-    )
-    title_html = inline_to_html(entry.title, ctx)
-    teaser_html = (
-        f'\n      <p class="toc-teaser">{inline_to_html(entry.teaser, ctx)}</p>'
-        if entry.teaser
-        else ""
-    )
-    lines.append(
-        f'    <li class="toc-level-{entry.level}">'
-        f'<a href="{href}">{num_html}{title_html}</a>{teaser_html}'
-        f"</li>"
-    )
-  lines.extend(["  </ul>", f"</{tag}>"])
-  return "\n".join(lines)
+    tag = ctx.toc_tag
+    lines: list[str] = [f'<{tag} class="book-toc">', "  <ul>"]
+    for entry in entries:
+        href = _resolve_href(entry.label, ctx)
+        num_html = (
+            f'<span class="toc-number">{entry.number}.</span> '
+            if entry.number
+            else ""
+        )
+        title_html = inline_to_html(entry.title, ctx)
+        teaser_html = (
+            f'\n      <p class="toc-teaser">{inline_to_html(entry.teaser, ctx)}</p>'
+            if entry.teaser
+            else ""
+        )
+        lines.append(
+            f'    <li class="toc-level-{entry.level}">'
+            f'<a href="{href}">{num_html}{title_html}</a>{teaser_html}'
+            f"</li>"
+        )
+    lines.extend(["  </ul>", f"</{tag}>"])
+    return "\n".join(lines)
+
 
 def _format_heading_inner(
     label: str, body_html: str, ctx: RenderContext
 ) -> tuple[str, bool]:
-  """Formatiert den Inhalt einer Überschrift inkl. optionaler Nummer. Gibt (inner_html, is_numbered) zurück."""
-  number = ctx.heading_number_for(label)
-  if not number:
-    return body_html, False
-  num_clean = number.rstrip(".")
-  inner = (
-      f'<span class="number">{html.escape(num_clean)}.</span>'
-      f'<span class="text">{body_html}</span>'
-  )
-  return inner, True
+    """Formats heading inner HTML with an optional section number. Returns (html, is_numbered)."""
+    number = ctx.heading_number_for(label)
+    if not number:
+        return body_html, False
+    num_clean = number.rstrip(".")
+    inner = (
+        f'<span class="number">{html.escape(num_clean)}.</span>'
+        f'<span class="text">{body_html}</span>'
+    )
+    return inner, True
 
 
+def render_call_to_html(block: CallBlock, ctx: RenderContext) -> str:
+    """Converts a Typst library macro call into semantic HTML."""
+    if block.func in HTML_IGNORED_CALLS or block.func.startswith("meta-teaser"):
+        return ""
 
-def render_call_to_html(b: CallBlock, ctx: RenderContext) -> str:
-  """Übersetzt Typst-Library-Funktionen in semantisches HTML."""
-  if b.func in HTML_IGNORED_CALLS or b.func.startswith("meta-teaser"):
-    return ""
+    if block.func in OUTLINE_FUNCS:
+        if not ctx.toc_entries:
+            return ""
+        return render_toc_html(resolve_outline_entries(block, ctx.toc_entries), ctx)
 
-  if b.func in OUTLINE_FUNCS:
-    if not ctx.toc_entries:
-      return ""
-    return render_toc_html(resolve_outline_entries(b, ctx.toc_entries), ctx)
+    body_raw = ctx.text_for(block.label, block.body.strip()) if block.body else ""
+    body_html = inline_to_html(body_raw, ctx) if body_raw else ""
+    resolved_params = ctx.resolve_call_params(block)
 
-  body_raw = ctx.text_for(b.label, b.body.strip()) if b.body else ""
-  body_html = inline_to_html(body_raw, ctx) if body_raw else ""
-  resolved_params = ctx.resolve_call_params(b)
+    if block.func == "meta-set":
+        meta_key = html.escape(resolved_params.get("_key", "meta"))
+        return f'<meta name="{meta_key}" content="{html.escape(body_raw)}">'
 
-  if b.func == "meta-set":
-    meta_key = html.escape(resolved_params.get("_key", "meta"))
-    return f'<meta name="{meta_key}" content="{html.escape(body_raw)}">'
+    data_attrs = " ".join(
+        f'data-{k.lstrip("_")}="{html.escape(v)}"'
+        for k, v in resolved_params.items()
+        if k.startswith("_")
+    )
+    attr_str = f" {data_attrs}" if data_attrs else ""
 
-  data_attrs = " ".join(
-      f'data-{k.lstrip("_")}="{html.escape(v)}"'
-      for k, v in resolved_params.items()
-      if k.startswith("_")
-  )
-  attr_str = f" {data_attrs}" if data_attrs else ""
+    # 1. Two-column grid macros (summary-box and two-column-row)
+    if block.func in TWO_COL_CALLS:
+        param_key, span_cls = TWO_COL_CALLS[block.func]
+        left_content = (
+            inline_to_html(resolved_params[param_key], ctx)
+            if param_key in resolved_params
+            else ""
+        )
+        return (
+            f'<p id="{block.label}" class="{block.func} typst-{block.func}"{attr_str}>'
+            f'<span class="{span_cls}">{left_content}</span>'
+            f'<span class="text">{body_html}</span></p>'
+        )
 
-  # 1. Zweispaltige Grid-Makros (summary-box & two-column-row)
-  if b.func in TWO_COL_CALLS:
-    param_key, span_cls = TWO_COL_CALLS[b.func]
-    left_content = (
-        inline_to_html(resolved_params[param_key], ctx)
-        if param_key in resolved_params
+    # 2. Known semantic book elements (h1-h5, styled p)
+    if block.func in CALL_TAG_MAP:
+        tag, css_classes = CALL_TAG_MAP[block.func]
+        full_class = f"{css_classes} typst-{block.func}".strip()
+
+        if tag.startswith("h"):
+            inner, _ = _format_heading_inner(block.label, body_html, ctx)
+        else:
+            prefix = (
+                f'<span class="call-title">{inline_to_html(resolved_params["title"], ctx)}</span> '
+                if "title" in resolved_params
+                else ""
+            )
+            inner = f"{prefix}{body_html}"
+
+        return f'<{tag} id="{block.label}" class="{full_class}"{attr_str}>{inner}</{tag}>'
+
+    # 3. Fallback container for custom/unknown macro calls
+    title_html = (
+        f'<div class="call-title">{inline_to_html(resolved_params["title"], ctx)}</div>\n  '
+        if "title" in resolved_params
         else ""
     )
     return (
-        f'<p id="{b.label}" class="{b.func} typst-{b.func}"{attr_str}>'
-        f'<span class="{span_cls}">{left_content}</span>'
-        f'<span class="text">{body_html}</span></p>'
+        f'<div id="{block.label}" class="typst-{block.func}"{attr_str}>\n'
+        f'  {title_html}<div class="call-body">{body_html}</div>\n'
+        f"</div>"
     )
 
-  # 2. Bekannte semantische Buch-Elemente (h1-h5, p)
-  if b.func in CALL_TAG_MAP:
-    tag, css_classes = CALL_TAG_MAP[b.func]
-    full_class = f"{css_classes} typst-{b.func}".strip()
-
-    if tag.startswith("h"):
-      inner, _ = _format_heading_inner(b.label, body_html, ctx)
-    else:
-      prefix = (
-          f'<span class="call-title">{inline_to_html(resolved_params["title"], ctx)}</span> '
-          if "title" in resolved_params
-          else ""
-      )
-      inner = f"{prefix}{body_html}"
-
-    return f'<{tag} id="{b.label}" class="{full_class}"{attr_str}>{inner}</{tag}>'
-
-  # 3. Fallback für unbekannte/komplexe Container-Calls
-  title_html = (
-      f'<div class="call-title">{inline_to_html(resolved_params["title"], ctx)}</div>\n  '
-      if "title" in resolved_params
-      else ""
-  )
-  return (
-      f'<div id="{b.label}" class="typst-{b.func}"{attr_str}>\n'
-      f'  {title_html}<div class="call-body">{body_html}</div>\n'
-      f"</div>"
-  )
-
-
 def render_html_fragment(blocks: list[Block], ctx: RenderContext) -> str:
-  """Rendert eine Liste von Blöcken in ein HTML-Fragment."""
-  html_parts: list[str] = []
+    """Renders a list of AST blocks into a semantic HTML fragment."""
+    html_parts: list[str] = []
 
-  for b in blocks:
-    if isinstance(b, RawBlock):
-      stripped = b.raw.strip()
-      if stripped.startswith("//"):
-        comment_text = stripped.lstrip("/").strip()
-        html_parts.append(f"<!-- {html.escape(comment_text)} -->")
-      continue
+    for block in blocks:
+        if isinstance(block, RawBlock):
+            stripped = block.raw.strip()
+            if stripped.startswith("//"):
+                comment_text = stripped.lstrip("/").strip()
+                html_parts.append(f"<!-- {html.escape(comment_text)} -->")
+            continue
 
-    if isinstance(b, HeadingBlock):
-      lvl = min(max(b.level, 1), 6)
-      text = inline_to_html(ctx.text_for(b.label, b.text), ctx)
-      classes = list(b.css_classes)  # Nutzt direkt :cl-comment, :cl-cursive, :cl-serif etc.
+        if isinstance(block, HeadingBlock):
+            lvl = min(max(block.level, 1), 6)
+            text = inline_to_html(ctx.text_for(block.label, block.text), ctx)
+            classes = list(block.css_classes)
 
-      inner_html, is_numbered = _format_heading_inner(b.label, text, ctx)
-      if is_numbered and "numbered" not in classes:
-        classes.append("numbered")
+            inner_html, is_numbered = _format_heading_inner(block.label, text, ctx)
+            if is_numbered and "numbered" not in classes:
+                classes.append("numbered")
 
-      class_attr = f' class="{" ".join(classes)}"' if classes else ""
-      heading_html = f'<h{lvl} id="{b.label}"{class_attr}>{inner_html}</h{lvl}>'
+            class_attr = f' class="{" ".join(classes)}"' if classes else ""
+            heading_html = f'<h{lvl} id="{block.label}"{class_attr}>{inner_html}</h{lvl}>'
 
-      if (
-          lvl == 2
-          and "comment" in classes
-          and "h2-comment-second-line" in ctx.meta
-      ):
-        sub = inline_to_html(ctx.meta["h2-comment-second-line"], ctx)
-        heading_html += f'\n<p class="h2-comment-subtitle">{sub}</p>'
+            if (
+                lvl == 2
+                and "comment" in classes
+                and "h2-comment-second-line" in ctx.meta
+            ):
+                sub = inline_to_html(ctx.meta["h2-comment-second-line"], ctx)
+                heading_html += f'\n<p class="h2-comment-subtitle">{sub}</p>'
 
-      html_parts.append(heading_html)
+            html_parts.append(heading_html)
 
-    elif isinstance(b, ParagraphBlock):
-      text = ctx.text_for(b.label, b.text)
-      cls_attr = f' class="{" ".join(b.css_classes)}"' if b.css_classes else ""
-      html_parts.append(
-          f'<p id="{b.label}"{cls_attr}>{inline_to_html(text, ctx)}</p>'
-      )
+        elif isinstance(block, ParagraphBlock):
+            text = ctx.text_for(block.label, block.text)
+            cls_attr = f' class="{" ".join(block.css_classes)}"' if block.css_classes else ""
+            html_parts.append(
+                f'<p id="{block.label}"{cls_attr}>{inline_to_html(text, ctx)}</p>'
+            )
 
-    elif isinstance(b, CallBlock):
-      rendered = render_call_to_html(b, ctx)
-      if rendered:
-        html_parts.append(rendered)
+        elif isinstance(block, CallBlock):
+            rendered = render_call_to_html(block, ctx)
+            if rendered:
+                html_parts.append(rendered)
 
-  return "\n".join(html_parts)
+    return "\n".join(html_parts)
+
 
 def render_exlibris_html(ctx: RenderContext | None) -> str:
-  """Erzeugt bei gesetztem ctx.watermark eine dezente Exlibris-Box inkl. Fingerabdruck."""
-  if ctx is None or ctx.watermark is None:
-    return ""
-  wm = ctx.watermark
-  ex_title = ctx.meta.get("exlibris-title", "Exlibris — Personal Copy")
-  ex_label = ctx.meta.get("exlibris-label", "Licensed to")
-  return (
-      f'<div class="license-exlibris" data-license-id="{html.escape(wm.fingerprint, quote=True)}">\n'
-      f'  <p class="exlibris-title">{html.escape(ex_title)}</p>\n'
-      f'  <p class="exlibris-text">{html.escape(ex_label)} <strong>{html.escape(wm.buyer_name)}</strong> '
-      f'(<code>{html.escape(wm.order_id)}</code> · <code>{html.escape(wm.fingerprint)}</code>)</p>\n'
-      f'</div>\n'
-  )
+    """Generates a subtle Social DRM exlibris box when ctx.watermark is set."""
+    if ctx is None or ctx.watermark is None:
+        return ""
+    wm = ctx.watermark
+    ex_title = ctx.meta.get("exlibris-title", "Exlibris — Personal Copy")
+    ex_label = ctx.meta.get("exlibris-label", "Licensed to")
+    return (
+        f'<div class="license-exlibris" data-license-id="{html.escape(wm.fingerprint, quote=True)}">\n'
+        f'  <p class="exlibris-title">{html.escape(ex_title)}</p>\n'
+        f'  <p class="exlibris-text">{html.escape(ex_label)} <strong>{html.escape(wm.buyer_name)}</strong> '
+        f'(<code>{html.escape(wm.order_id)}</code> · <code>{html.escape(wm.fingerprint)}</code>)</p>\n'
+        "</div>\n"
+    )
+
 
 def wrap_html_document(
     title: str,
@@ -287,25 +292,28 @@ def wrap_html_document(
     stylesheet: str = "styles.css",
     ctx: RenderContext | None = None,
 ) -> str:
-  """Verpackt ein HTML-Fragment in ein vollständiges HTML5-Dokument."""
-  body_attr = f' class="{html.escape(css_class)}"' if css_class else ""
+    """Wraps an HTML fragment inside a complete HTML5 document."""
+    body_attr = f' class="{html.escape(css_class)}"' if css_class else ""
 
-  license_meta = ""
-  if ctx is not None and ctx.watermark is not None:
-    license_meta = f'\n  <meta name="license-id" content="{html.escape(ctx.watermark.fingerprint, quote=True)}">'
+    license_meta = ""
+    if ctx is not None and ctx.watermark is not None:
+        license_meta = (
+            f'\n  <meta name="license-id" content="{html.escape(ctx.watermark.fingerprint, quote=True)}">'
+        )
 
-  exlibris_block = render_exlibris_html(ctx)
+    exlibris_block = render_exlibris_html(ctx)
 
-  return f"""<!DOCTYPE html>
-<html lang="{html.escape(lang)}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">{license_meta}
-  <title>{html.escape(title)}</title>
-  <link rel="stylesheet" href="{html.escape(stylesheet)}">
-</head>
-<body{body_attr}>
-{exlibris_block}{body_html}
-</body>
-</html>
-"""
+    return (
+        "<!DOCTYPE html>\n"
+        f'<html lang="{html.escape(lang)}">\n'
+        "<head>\n"
+        '  <meta charset="utf-8">\n'
+        f'  <meta name="viewport" content="width=device-width, initial-scale=1">{license_meta}\n'
+        f"  <title>{html.escape(title)}</title>\n"
+        f'  <link rel="stylesheet" href="{html.escape(stylesheet)}">\n'
+        "</head>\n"
+        f"<body{body_attr}>\n"
+        f"{exlibris_block}{body_html}\n"
+        "</body>\n"
+        "</html>\n"
+    )

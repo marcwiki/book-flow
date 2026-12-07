@@ -1,4 +1,9 @@
+"""Lossless Typst source code reconstructor for translated target editions."""
+
+from __future__ import annotations
+
 import re
+
 from .models import (
     Block,
     CallBlock,
@@ -8,37 +13,37 @@ from .models import (
     WatermarkInfo,
 )
 
-# Findet unescaped Anführungszeichen (nicht von \ angeführt)
+# Matches unescaped double quotes not preceded by a backslash
 _UNESCAPED_QUOTE = re.compile(r'(?<!\\)"')
 
 
 def _escape_typst_str(value: str) -> str:
-  """Stellt sicher, dass doppelte Anführungszeichen in Typst-Strings escaped sind."""
-  return _UNESCAPED_QUOTE.sub(r'\"', value)
+    """Escapes unescaped double quotes inside Typst string literals."""
+    return _UNESCAPED_QUOTE.sub(r'\"', value)
 
 
-def _render_call_block(b: CallBlock, translations: dict[str, str]) -> str:
-  """Rendert einen einzelnen Typst-Funktionsaufruf inklusive übersetzter Parameter und Body."""
-  if b.label.startswith("_outline_"):
-    return b.raw
+def _render_call_block(block: CallBlock, translations: dict[str, str]) -> str:
+    """Reconstructs a top-level Typst macro call with translated parameters and body."""
+    if block.label.startswith("_outline_"):
+        return block.raw
 
-  param_parts: list[str] = []
-  for p_name, p_val in b.params.items():
-    if p_name.startswith("_"):
-      final_val = p_val
-    else:
-      final_val = translations.get(f"{b.label}.{p_name}", p_val)
-    param_parts.append(f'{p_name}: "{_escape_typst_str(final_val)}"')
+    param_parts: list[str] = []
+    for param_name, param_val in block.params.items():
+        if param_name.startswith("_"):
+            final_val = param_val
+        else:
+            final_val = translations.get(f"{block.label}.{param_name}", param_val)
+        param_parts.append(f'{param_name}: "{_escape_typst_str(final_val)}"')
 
-  args_str = f"({', '.join(param_parts)})" if param_parts else ""
+    args_str = f"({', '.join(param_parts)})" if param_parts else ""
 
-  if b.body is None:
-    return f"#{b.func}{args_str} <{b.label}>"
+    if block.body is None:
+        return f"#{block.func}{args_str} <{block.label}>"
 
-  body_text = translations.get(b.label, b.body.strip())
-  if "\n" in b.body:
-    return f"#{b.func}{args_str}[\n  {body_text}\n] <{b.label}>"
-  return f"#{b.func}{args_str}[{body_text}] <{b.label}>"
+    body_text = translations.get(block.label, block.body.strip())
+    if "\n" in block.body:
+        return f"#{block.func}{args_str}[\n  {body_text}\n] <{block.label}>"
+    return f"#{block.func}{args_str}[{body_text}] <{block.label}>"
 
 
 def render_typst_file(
@@ -49,44 +54,47 @@ def render_typst_file(
     target_lang: str,
     watermark: WatermarkInfo | None = None,
 ) -> str:
-  """Rendert eine Liste von AST-Blöcken zurück in eine gültige Typst-Datei."""
-  out_chunks: list[str] = []
+    """Reconstructs a valid Typst source file from AST blocks and target translations."""
+    out_chunks: list[str] = []
 
-  watermark_line: str | None = None
-  if filename == "main.typ" and watermark is not None:
-    buyer = _escape_typst_str(watermark.buyer_name)
-    order = _escape_typst_str(watermark.order_id)
-    fp = _escape_typst_str(watermark.fingerprint)
-    watermark_line = (
-        f'#set-watermark(buyer: "{buyer}", order: "{order}", hash: "{fp}")'
-    )
+    watermark_line: str | None = None
+    if filename == "main.typ" and watermark is not None:
+        buyer = _escape_typst_str(watermark.buyer_name)
+        order = _escape_typst_str(watermark.order_id)
+        fp = _escape_typst_str(watermark.fingerprint)
+        watermark_line = (
+            f'#set-watermark(buyer: "{buyer}", order: "{order}", hash: "{fp}")'
+        )
 
-  watermark_inserted = False
-  for b in blocks:
-    if isinstance(b, RawBlock):
-      raw_text = b.raw
-      if filename == "main.typ":
-        if "book-template.with" in raw_text:
-          raw_text = raw_text.replace(
-              f'lang: "{source_lang}"', f'lang: "{target_lang}"'
-          )
-        # Direkt nach dem #import-Block (oder vor #show) einfügen:
-        if watermark_line and not watermark_inserted and "#import" not in raw_text and not raw_text.strip().startswith("//"):
-          out_chunks.append(watermark_line)
-          watermark_inserted = True
-      out_chunks.append(raw_text)
-      continue
+    watermark_inserted = False
+    for block in blocks:
+        if isinstance(block, RawBlock):
+            raw_text = block.raw
+            if filename == "main.typ":
+                if "book-template.with" in raw_text:
+                    raw_text = raw_text.replace(
+                        f'lang: "{source_lang}"', f'lang: "{target_lang}"'
+                    )
+                # Inject the Social DRM watermark right after #import (before #show rules)
+                if (
+                    watermark_line
+                    and not watermark_inserted
+                    and "#import" not in raw_text
+                    and not raw_text.strip().startswith("//")
+                ):
+                    out_chunks.append(watermark_line)
+                    watermark_inserted = True
+            out_chunks.append(raw_text)
 
+        elif isinstance(block, HeadingBlock):
+            text = translations.get(block.label, block.text)
+            out_chunks.append(f"{'=' * block.level} {text} <{block.label}>")
 
-    elif isinstance(b, HeadingBlock):
-      text = translations.get(b.label, b.text)
-      out_chunks.append(f"{'=' * b.level} {text} <{b.label}>")
+        elif isinstance(block, ParagraphBlock):
+            text = translations.get(block.label, block.text)
+            out_chunks.append(f"{text} <{block.label}>")
 
-    elif isinstance(b, ParagraphBlock):
-      text = translations.get(b.label, b.text)
-      out_chunks.append(f"{text} <{b.label}>")
+        elif isinstance(block, CallBlock):
+            out_chunks.append(_render_call_block(block, translations))
 
-    elif isinstance(b, CallBlock):
-      out_chunks.append(_render_call_block(b, translations))
-
-  return "\n\n".join(out_chunks) + "\n"
+    return "\n\n".join(out_chunks) + "\n"
