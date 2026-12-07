@@ -29,6 +29,7 @@ Publishers, independent authors, and translators face a common dilemma when main
    * **Obsidian Knowledge Graph:** Splits books down to H5 into atomic, bidirectionally linked Markdown notes (MOCs & Leaves) sharing the exact same visual styling.
 4. **Unified Styling (`styles.css`):** A single embedded master stylesheet drives Web HTML, EPUB 3, and Obsidian snippets identically.
 5. **On-Demand Social DRM & Delivery Bundles:** Generates personalized buyer editions (visible Exlibris + forensic metadata/fingerprints) and SHA-256-verified ZIP delivery bundles in ~1 second at purchase time—no complex DRM server required.
+6. **Configurable Bilingual Editions:** Generate parallel side-by-side HTML and EPUB 3 editions (with automatic responsive fallback to interlinear layout below a configurable breakpoint, default `640px`) as well as Obsidian vaults with collapsible original-language callouts (`html_bilingual`, `epub_bilingual`, `obsidian_bilingual`).
 
 ---
 
@@ -83,8 +84,6 @@ pip install .
 ---
 
 ## Quick Start
-
-*(Note: The sample manual in `books/manual/` is authored in German; the English translation in `i18n/target_en/` is currently being completed.)*
 
 ### 1. Verify Your Environment
 ```bash
