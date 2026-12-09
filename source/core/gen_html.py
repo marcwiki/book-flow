@@ -14,6 +14,7 @@ from .models import (
     RawBlock,
     RenderContext,
     TocEntry,
+    strip_label,
 )
 from .toc import resolve_outline_entries
 
@@ -108,12 +109,37 @@ def inline_to_html(text: str, ctx: RenderContext) -> str:
 
 
 def render_toc_html(entries: list[TocEntry], ctx: RenderContext) -> str:
-    """Renders outline entries as navigation (<nav> in HTML5, <div> in EPUB 3)."""
+    """Renders outline entries as <nav>/<ul> in single-language or responsive bilingual rows."""
     if not entries:
         return ""
 
-    tag = ctx.toc_tag
-    lines: list[str] = [f'<{tag} class="book-toc">', "  <ul>"]
+    # 1. Single-Language: 100 % unverändert wie bisher
+    if not ctx.bilingual:
+        tag = ctx.toc_tag
+        lines: list[str] = [f'<{tag} class="book-toc">', "  <ul>"]
+        for entry in entries:
+            href = _resolve_href(entry.label, ctx)
+            num_html = (
+                f'<span class="toc-number">{entry.number}.</span> '
+                if entry.number
+                else ""
+            )
+            title_html = inline_to_html(entry.title, ctx)
+            teaser_html = (
+                f'\n      <p class="toc-teaser">{inline_to_html(entry.teaser, ctx)}</p>'
+                if entry.teaser
+                else ""
+            )
+            lines.append(
+                f'    <li class="toc-level-{entry.level}">'
+                f'<a href="{href}">{num_html}{title_html}</a>{teaser_html}'
+                f"</li>"
+            )
+        lines.extend(["  </ul>", f"</{tag}>"])
+        return "\n".join(lines)
+
+    # 2. Bilingual: Responsive 2-Spalten-Layout analog zum Fließtext
+    lines = ['<div class="book-toc book-toc-bilingual" role="navigation">']
     for entry in entries:
         href = _resolve_href(entry.label, ctx)
         num_html = (
@@ -121,18 +147,34 @@ def render_toc_html(entries: list[TocEntry], ctx: RenderContext) -> str:
             if entry.number
             else ""
         )
-        title_html = inline_to_html(entry.title, ctx)
-        teaser_html = (
-            f'\n      <p class="toc-teaser">{inline_to_html(entry.teaser, ctx)}</p>'
-            if entry.teaser
-            else ""
-        )
+
+        src_raw = entry.src_title or entry.title
+        tgt_raw = entry.title
+        src_title_html = inline_to_html(src_raw, ctx)
+        tgt_title_html = inline_to_html(tgt_raw, ctx)
+
+        src_teaser_html = ""
+        tgt_teaser_html = ""
+        if entry.teaser or entry.src_teaser:
+            src_t_raw = entry.src_teaser or entry.teaser or ""
+            tgt_t_raw = entry.teaser or ""
+            if src_t_raw:
+                src_teaser_html = f'\n      <p class="toc-teaser">{inline_to_html(src_t_raw, ctx)}</p>'
+            if tgt_t_raw:
+                tgt_teaser_html = f'\n      <p class="toc-teaser">{inline_to_html(tgt_t_raw, ctx)}</p>'
+
         lines.append(
-            f'    <li class="toc-level-{entry.level}">'
-            f'<a href="{href}">{num_html}{title_html}</a>{teaser_html}'
-            f"</li>"
+            f'  <div class="bilingual-row toc-entry toc-level-{entry.level}">\n'
+            f'    <div class="bilingual-source" lang="{ctx.source_lang}">\n'
+            f'      <p class="toc-link"><a href="{href}">{num_html}{src_title_html}</a></p>{src_teaser_html}\n'
+            f'    </div>\n'
+            f'    <div class="bilingual-target" lang="{ctx.lang}">\n'
+            f'      <p class="toc-link"><a href="{href}">{num_html}{tgt_title_html}</a></p>{tgt_teaser_html}\n'
+            f'    </div>\n'
+            f'  </div>'
         )
-    lines.extend(["  </ul>", f"</{tag}>"])
+
+    lines.append("</div>")
     return "\n".join(lines)
 
 
@@ -235,6 +277,28 @@ def _wrap_bilingual_pair(
         "</div>"
     )
 
+def _render_paragraph_or_code(
+    raw_text: str,
+    ctx: RenderContext,
+    elem_id: str | None = None,
+    cls_attr: str = "",
+) -> str:
+    """Renders fenced ``` or multiline ` code blocks as <pre><code> and normal text as <p>."""
+    id_attr = f' id="{elem_id}"' if elem_id else ""
+    stripped = raw_text.strip()
+    if stripped.startswith("```") and stripped.endswith("```") and len(stripped) >= 6:
+        lines = stripped.splitlines()
+        lang = lines[0][3:].strip()
+        lang_cls = f' class="language-{html.escape(lang)}"' if lang else ""
+        code_body = "\n".join(lines[1:-1])
+        return f"<pre{id_attr}{cls_attr}><code{lang_cls}>{html.escape(code_body)}</code></pre>"
+
+    if stripped.startswith("`") and stripped.endswith("`") and "\n" in stripped:
+        code_body = stripped[1:-1].strip("\r\n")
+        return f"<pre{id_attr}{cls_attr}><code>{html.escape(code_body)}</code></pre>"
+
+    return f"<p{id_attr}{cls_attr}>{inline_to_html(raw_text, ctx)}</p>"
+
 
 def render_html_fragment(blocks: list[Block], ctx: RenderContext) -> str:
     """Renders a list of AST blocks into a semantic HTML fragment."""
@@ -277,12 +341,14 @@ def render_html_fragment(blocks: list[Block], ctx: RenderContext) -> str:
 
         elif isinstance(block, ParagraphBlock):
             cls_attr = f' class="{" ".join(block.css_classes)}"' if block.css_classes else ""
-            target_p = f'<p id="{block.label}"{cls_attr}>{inline_to_html(ctx.text_for(block.label, block.text), ctx)}</p>'
-            if ctx.bilingual:
-                src_p = f"<p{cls_attr}>{inline_to_html(block.text, ctx)}</p>"
-                html_parts.append(_wrap_bilingual_pair(src_p, target_p, ctx))
+            tgt_raw = ctx.text_for(block.label, block.text)
+            target_el = _render_paragraph_or_code(tgt_raw, ctx, elem_id=block.label, cls_attr=cls_attr)
+
+            if ctx.bilingual and tgt_raw != block.text:
+                src_el = _render_paragraph_or_code(block.text, ctx, cls_attr=cls_attr)
+                html_parts.append(_wrap_bilingual_pair(src_el, target_el, ctx))
             else:
-                html_parts.append(target_p)
+                html_parts.append(target_el)
 
         elif isinstance(block, CallBlock):
             rendered = render_call_to_html(block, ctx)
@@ -348,19 +414,15 @@ def wrap_html_document(
     bilingual_style = ""
     if ctx is not None and ctx.bilingual:
         bp = max(int(ctx.bilingual_breakpoint), 200)
-        bilingual_style = (
-            "\n  <style>\n"
-            "    .bilingual-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; margin-bottom: 1em; }\n"
-            "    .bilingual-source { opacity: 0.82; border-right: 1px solid rgba(128, 128, 128, 0.25); padding-right: 1rem; }\n"
-            "    .bilingual-row > div > :first-child { margin-top: 0; }\n"
-            "    .bilingual-row > div > :last-child { margin-bottom: 0; }\n"
-            f"    @media (max-width: {bp}px) {{\n"
-            "      .bilingual-row { grid-template-columns: 1fr; gap: 0.4rem; }\n"
-            "      .bilingual-source { border-right: none; border-left: 2px solid rgba(128, 128, 128, 0.35); padding-right: 0; padding-left: 0.75rem; font-size: 0.92em; }\n"
-            "    }\n"
-            "  </style>"
-        )
-
+        if bp != 640:
+            bilingual_style = (
+                "\n  <style>\n"
+                f"    @media (max-width: {bp}px) {{\n"
+                "      .bilingual-row { grid-template-columns: 1fr; gap: 0.4rem; }\n"
+                "      .bilingual-source { border-right: none; border-left: 2px solid rgba(128, 128, 128, 0.35); padding-right: 0; padding-left: 0.75rem; font-size: 0.92em; }\n"
+                "    }\n"
+                "  </style>"
+            )
 
     return (
         "<!DOCTYPE html>\n"

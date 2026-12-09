@@ -3,22 +3,19 @@
 #show: book-template.with(lang: "de")
 #show: layout-frontmatter
 
-#title-author[Marc Günthardt] <title:author>
-#title-main[Book-Flow] <title:main>
-#title-sub[Single-Source-of-Truth Multi-Format- & Multi-Language-Publishing für Typst-Bücher] <title:sub>
-#title-note-right[Handbuch & Referenzprojekt] <title:note>
-#title-publisher[Version 1.0.0 — Open-Source-Dokumentation] <title:pub>
+#include "01_first_page.typ"
 
 #pagebreak()
 
 #show: layout-body-text
-#meta-set(_key: "book-title")[Book-Flow]
+#meta-set(_key: "book-title")[Book-Flow] <meta-title>
 #show: layout-mainmatter
-#layout-main-toc(h1-font: font-serif)
+
+#include "02_toc.typ"
 
 #pagebreak()
 
-#include "01_overview.typ"
-#include "02_typst_subset.typ"
-#include "03_i18n_workflow.typ"
-#include "04_publishing.typ"
+#include "03_overview.typ"
+#include "04_typst_subset.typ"
+#include "05_i18n_workflow.typ"
+#include "06_publishing.typ"

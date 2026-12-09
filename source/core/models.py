@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass, field
 import hashlib
 
@@ -76,8 +78,10 @@ class TocEntry:
     label: str
     level: int
     title: str
-    teaser: str = ""
+    teaser: str | None = None
     number: str = ""
+    src_title: str | None = None   # for bilingual
+    src_teaser: str | None = None  # for bilingual
 
 
 OUTLINE_FUNCS: frozenset[str] = frozenset({
@@ -187,3 +191,9 @@ class RenderContext:
             )
             for key, val in block.params.items()
         }
+
+_LABEL_SUFFIX_RE = re.compile(r"\s*<[^>]+>\s*$")
+
+def strip_label(text: str) -> str:
+    """Removes a trailing Typst label like <title:main> and trims whitespace."""
+    return _LABEL_SUFFIX_RE.sub("", text).strip()

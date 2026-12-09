@@ -388,4 +388,38 @@ body:not(.theme-dark, .theme-light) {
     text-indent: 0;
   }
 
+  /* Bilingual Layout (HTML & EPUB) */
+.bilingual-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+  margin-bottom: 1em;
+}
+.bilingual-source {
+  opacity: 0.82;
+  border-right: 1px solid rgba(128, 128, 128, 0.25);
+  padding-right: 1rem;
+}
+.bilingual-row > div > :first-child { margin-top: 0; }
+.bilingual-row > div > :last-child { margin-bottom: 0; }
+
+/* Bilingual TOC-Feintuning */
+.book-toc .bilingual-row { margin-bottom: 0.45em; }
+.book-toc .toc-level-1 { margin-top: 1em; font-weight: bold; }
+.book-toc .toc-level-2 { padding-left: 1rem; }
+
+@media (max-width: 640px) {
+  .bilingual-row { grid-template-columns: 1fr; gap: 0.4rem; }
+  .bilingual-source {
+    border-right: none;
+    border-left: 2px solid rgba(128, 128, 128, 0.35);
+    padding-right: 0;
+    padding-left: 0.75rem;
+    font-size: 0.92em;
+  }
+}
+
+
+
 }

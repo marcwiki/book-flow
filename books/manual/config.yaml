@@ -1,6 +1,10 @@
 project:
+  book_prefix: "man"
   source_dir: "src_de"
   i18n_source_dir: "i18n/source"
+  bilingual_stacked_funcs:
+    - "summary-box"
+    - "two-column-row"
 
 targets:
   - lang: "de"
@@ -16,6 +20,7 @@ targets:
     outputs:
       typst: "../../out/manual/manual_en_typst"
       pdf: "../../out/manual/manual_en.pdf"
+      pdf_bilingual: "../../out/manual/manual_de-en.pdf"
       epub: "../../out/manual/manual_en.epub"
       epub_bilingual: "../../out/manual/manual_de-en.epub"
       html: "../../out/manual/manual_en_html"

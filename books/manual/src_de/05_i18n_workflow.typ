@@ -18,10 +18,16 @@
 
 #dropcap-par[Da die Standard-Typst-Bibliothek (`/lib/mod.typ`) sowie das Master-Stylesheet (`styles.css`) bereits direkt in `book-flow` integriert sind, benötigt ein Buchprojekt nur folgende schlanke Ordnerstruktur:] <p:dir-1>
 
-#raw(
-  block: true,
-  "mein-buch/\n├── config.yaml\n├── src_de/\n├── i18n/\n│   ├── source/\n│   ├── target_en/\n│   └── target_ru/\n└── out/",
-) <raw:dir-tree>
+```
+  mein-buch/
+  ├── config.yaml
+  ├── src_de/
+  ├── i18n/
+  │   ├── source/
+  │   ├── target_en/
+  │   └── target_ru/
+  └── out/
+``` <raw:dir-tree>
 
 Die einzelnen Verzeichnisse erfüllen folgende Aufgaben: <p:dir-2>
 

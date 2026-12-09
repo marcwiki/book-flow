@@ -23,6 +23,8 @@ from .models import (
     RenderContext,
     TocEntry,
     WatermarkInfo,
+    DocNode,
+    strip_label,
 )
 from .obsidian_tree import build_book_tree, render_book_tree_to_files
 from .parser import parse_folder
@@ -30,7 +32,6 @@ from .paths import DEFAULT_CSS_PATH, TYPST_LIB_DIR
 from .toc import build_book_toc
 
 TranslationLookup = Callable[[str], dict[str, str]]
-
 
 def ensure_typst_installed() -> None:
     """Verifies that the 'typst' CLI binary is available on the system PATH."""
@@ -129,18 +130,48 @@ def _build_typst_sources(
 
 def _build_pdf(
     pdf_out: Path,
-    typst_source_folder: Path,
+    typst_source_folder: Path | None,
     base_dir: Path,
     target_lang: str,
+    *,
+    bilingual: bool = False,
+    source_lang: str = "",
+    included_typ_files: list[str] | None = None,
+    parsed_files: dict[str, list[Block]] | None = None,
+    get_trans: TranslationLookup | None = None,
+    watermark: WatermarkInfo | None = None,
 ) -> None:
-    """Compiles a print-ready PDF inside an isolated temporary root with embedded /lib/."""
+    """Compiles a print-ready PDF (monolingual or bilingual) inside an isolated temporary root."""
     pdf_out.parent.mkdir(parents=True, exist_ok=True)
     ensure_typst_installed()
 
     with tempfile.TemporaryDirectory(prefix="bookflow_typst_") as tmp_dir:
         tmp_root = Path(tmp_dir)
 
-        shutil.copytree(typst_source_folder, tmp_root, dirs_exist_ok=True)
+        if bilingual:
+            # Zweisprachige .typ-Dateien direkt aus dem AST ins tmp_root schreiben
+            if bilingual:
+                assert parsed_files and get_trans
+                for filename, blocks in parsed_files.items():
+                    stem = Path(filename).stem
+                    typ_content = render_typst_file(
+                        filename=filename,
+                        blocks=blocks,
+                        translations=get_trans(stem),
+                        source_lang=source_lang,
+                        target_lang=target_lang,
+                        watermark=watermark,
+                        bilingual=True,
+                    )
+                    out_file = tmp_root / filename
+                    out_file.parent.mkdir(parents=True, exist_ok=True)
+                    out_file.write_text(typ_content, encoding="utf-8")
+
+        else:
+            # Bestehender Weg für einsprachiges PDF
+            assert typst_source_folder is not None
+            shutil.copytree(typst_source_folder, tmp_root, dirs_exist_ok=True)
+
         book_images_dir = base_dir / "images"
         if book_images_dir.is_dir():
             shutil.copytree(book_images_dir, tmp_root / "images", dirs_exist_ok=True)
@@ -164,10 +195,12 @@ def _build_pdf(
             encoding="utf-8",
         )
 
+    lang_label = f"{source_lang}-{target_lang}" if bilingual and source_lang else target_lang
     if result.returncode == 0:
-        print(f"[pdf:{target_lang}] Built PDF at '{pdf_out}'.")
+        print(f"[pdf:{lang_label}] Built PDF at '{pdf_out}'.")
     else:
-        print(f"[ERROR pdf:{target_lang}] Typst compilation failed:\n{result.stderr}")
+        print(f"[ERROR pdf:{lang_label}] Typst compilation failed:\n{result.stderr}")
+
 
 
 def _build_html(
@@ -218,7 +251,11 @@ def _build_html(
             toc_entries=toc_entries,
             label_to_target=label_to_stem,
             watermark=watermark,
+            bilingual=bilingual,
+            source_lang=source_lang,
+            bilingual_breakpoint=bilingual_breakpoint,
         )
+
         chapter_fragment = render_html_fragment(blocks, chapter_ctx)
         chapter_doc = wrap_html_document(
             book_title,
@@ -314,9 +351,13 @@ def _build_epub(
             html_ext=".xhtml",
             toc_tag="div",
             watermark=watermark,
+            bilingual=bilingual,
+            source_lang=source_lang,
+            bilingual_breakpoint=bilingual_breakpoint,
         )
         fragment = render_html_fragment(parsed_files[filename], epub_ctx)
         epub_chapters.append((stem, fragment))
+
 
     build_epub(
         epub_path=epub_out,
@@ -345,6 +386,7 @@ def _build_obsidian(
     source_lang: str = "",
     bilingual: bool = False,
     bilingual_breakpoint: int = 640,
+    book_prefix: str = "man",
 ) -> None:
     """Generates a self-contained Obsidian Knowledge Vault with MOCs and enabled CSS snippet."""
     obs_dir.mkdir(parents=True, exist_ok=True)
@@ -375,7 +417,7 @@ def _build_obsidian(
         bilingual_breakpoint=bilingual_breakpoint,
     )
 
-    book_root = build_book_tree(chapter_files, obs_ctx, book_prefix="b1")
+    book_root = build_book_tree(chapter_files, obs_ctx, book_prefix=book_prefix)
 
     for sub in ("moc", "content"):
         sub_dir = obs_dir / sub
@@ -387,8 +429,21 @@ def _build_obsidian(
     for rel_path, md_content in md_files.items():
         (obs_dir / rel_path).write_text(md_content, encoding="utf-8")
 
+    toc_by_label = {entry.label: entry for entry in toc_entries}
+
+    def _index_line(top_node: DocNode) -> str:
+        entry = toc_by_label.get(top_node.label)
+        if (
+            bilingual
+            and entry
+            and entry.src_title
+            and strip_label(entry.src_title) != strip_label(entry.title)
+        ):
+            return f"- [[{top_node.stem}|{entry.src_title} / {entry.title}]]"
+        return f"- [[{top_node.stem}|{top_node.title}]]"
+
     toc_lines = [f"# {book_title}", ""] + [
-        f"- [[{top_node.stem}]]" for top_node in book_root.children
+        _index_line(top_node) for top_node in book_root.children
     ]
     (obs_dir / "_Book_Index.md").write_text("\n".join(toc_lines) + "\n", encoding="utf-8")
     print(
@@ -405,6 +460,7 @@ def run_pipeline(
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
 
     proj = config["project"]
+    book_prefix = proj.get("book_prefix", "man")
     src_dir = (base_dir / proj["source_dir"]).resolve()
     i18n_src_dir = (base_dir / proj["i18n_source_dir"]).resolve()
     source_lang = proj["source_dir"].split("_")[-1]
@@ -435,6 +491,10 @@ def run_pipeline(
         t_prop_rel = target.get("i18n_target_dir")
         t_prop_dir = (base_dir / t_prop_rel).resolve() if t_prop_rel else None
         outputs = target.get("outputs", {})
+        stacked_funcs = set(
+            target.get("bilingual_stacked_funcs")
+            or proj.get("bilingual_stacked_funcs", [])
+        )
 
         def get_trans(
             stem: str, prop_dir: Path | None = t_prop_dir, lang: str = t_lang
@@ -460,7 +520,26 @@ def run_pipeline(
                 if "typst" in outputs
                 else src_dir
             )
-            _build_pdf((base_dir / outputs["pdf"]).resolve(), typst_src, base_dir, t_lang)
+            _build_pdf(
+                (base_dir / outputs["pdf"]).resolve(),
+                typst_src,
+                base_dir,
+                t_lang,
+            )
+
+        if "pdf_bilingual" in outputs:
+            _build_pdf(
+                (base_dir / outputs["pdf_bilingual"]).resolve(),
+                None,
+                base_dir,
+                t_lang,
+                bilingual=True,
+                source_lang=source_lang,
+                included_typ_files=included_typ_files,
+                parsed_files=parsed_files,
+                get_trans=get_trans,
+                watermark=watermark,
+            )
 
         bp = int(target.get("bilingual_breakpoint", 640))
 
@@ -537,4 +616,5 @@ def run_pipeline(
                     source_lang=source_lang,
                     bilingual=is_bilingual,
                     bilingual_breakpoint=bp,
+                    book_prefix=book_prefix,
                 )

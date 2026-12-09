@@ -11,15 +11,45 @@ from .models import (
     ParagraphBlock,
     RawBlock,
     WatermarkInfo,
+    strip_label,
 )
 
 # Matches unescaped double quotes not preceded by a backslash
 _UNESCAPED_QUOTE = re.compile(r'(?<!\\)"')
 
-
 def _escape_typst_str(value: str) -> str:
     """Escapes unescaped double quotes inside Typst string literals."""
     return _UNESCAPED_QUOTE.sub(r'\"', value)
+
+def _render_call_block_single(
+    block: CallBlock, translations: dict[str, str], use_target: bool
+) -> str:
+    """Renders a single language version of a CallBlock without duplicate labels."""
+    if block.label.startswith("_outline_"):
+        return block.raw
+
+    param_parts: list[str] = []
+    for param_name, param_val in block.params.items():
+        if param_name.startswith("_") or not use_target:
+            final_val = param_val
+        else:
+            final_val = translations.get(f"{block.label}.{param_name}", param_val)
+        param_parts.append(f'{param_name}: "{_escape_typst_str(final_val)}"')
+
+    args_str = f"({', '.join(param_parts)})" if param_parts else ""
+    label_suffix = f" <{block.label}>" if not use_target else ""  # Label nur 1x vergeben!
+
+    if block.body is None:
+        return f"#{block.func}{args_str}{label_suffix}"
+
+    body_text = (
+        translations.get(block.label, block.body.strip())
+        if use_target
+        else block.body.strip()
+    )
+    if "\n" in block.body:
+        return f"#{block.func}{args_str}[\n  {body_text}\n]{label_suffix}"
+    return f"#{block.func}{args_str}[{body_text}]{label_suffix}"
 
 
 def _render_call_block(block: CallBlock, translations: dict[str, str]) -> str:
@@ -46,6 +76,7 @@ def _render_call_block(block: CallBlock, translations: dict[str, str]) -> str:
     return f"#{block.func}{args_str}[{body_text}] <{block.label}>"
 
 
+
 def render_typst_file(
     filename: str,
     blocks: list[Block],
@@ -53,6 +84,8 @@ def render_typst_file(
     source_lang: str,
     target_lang: str,
     watermark: WatermarkInfo | None = None,
+    bilingual: bool = False,
+        stacked_funcs: set[str] | None = None,
 ) -> str:
     """Reconstructs a valid Typst source file from AST blocks and target translations."""
     out_chunks: list[str] = []
@@ -87,14 +120,59 @@ def render_typst_file(
             out_chunks.append(raw_text)
 
         elif isinstance(block, HeadingBlock):
-            text = translations.get(block.label, block.text)
-            out_chunks.append(f"{'=' * block.level} {text} <{block.label}>")
+            if bilingual:
+                src_text = block.text
+                tgt_text = translations.get(block.label, src_text)
+                if strip_label(src_text) == strip_label(tgt_text):
+                    out_chunks.append(f"{'=' * block.level} {src_text} <{block.label}>")
+                else:
+                    # Überschrift zweisprachig (Label bleibt am deutschen Original für Verweise)
+                    out_chunks.append(
+                        f"{'=' * block.level} #bilingual-head[{src_text}][{tgt_text}] <{block.label}>"
+                    )
+            else:
+                text = translations.get(block.label, block.text)
+                out_chunks.append(f"{'=' * block.level} {text} <{block.label}>")
 
         elif isinstance(block, ParagraphBlock):
-            text = translations.get(block.label, block.text)
-            out_chunks.append(f"{text} <{block.label}>")
+            if bilingual:
+                src_text = block.text
+                tgt_text = translations.get(block.label, src_text)
+                if strip_label(src_text) == strip_label(tgt_text):
+                    out_chunks.append(f"{src_text} <{block.label}>")
+                else:
+                    out_chunks.append(
+                        f"#bilingual-pair[\n  {src_text}\n][\n  {tgt_text}\n] <{block.label}>"
+                    )
+            else:
+                text = translations.get(block.label, block.text)
+                out_chunks.append(f"{text} <{block.label}>")
 
         elif isinstance(block, CallBlock):
-            out_chunks.append(_render_call_block(block, translations))
+            if bilingual:
+                if block.label.startswith("_outline_"):
+                    out_chunks.append(block.raw)
+                else:
+                    src_call = _render_call_block_single(block, translations, use_target=False)
+                    tgt_call = _render_call_block_single(block, translations, use_target=True)
+                    is_stacked = (
+                        block.func.startswith(("grid_", "grid-"))
+                        or (stacked_funcs is not None and block.func in stacked_funcs)
+                    )
+                    if strip_label(src_call) == strip_label(tgt_call):
+                        # Identischer Block (z. B. reines Bild ohne Text) -> nur 1x rendern
+                        out_chunks.append(src_call)
+                    elif is_stacked:
+                        # Nur explizit konfigurierte Grid-Makros untereinander setzen
+                        out_chunks.append(
+                            f"{src_call}\n#bilingual-block[\n  {tgt_call}\n]"
+                        )
+                    else:
+                        # Alle anderen Makros (Initiale, Einzüge etc.) nebeneinander
+                        out_chunks.append(
+                            f"#bilingual-pair[\n  {src_call}\n][\n  {tgt_call}\n]"
+                        )
+            else:
+                out_chunks.append(_render_call_block(block, translations))
 
     return "\n\n".join(out_chunks) + "\n"

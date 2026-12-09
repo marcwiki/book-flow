@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 import re
 
-from .models import Block, CallBlock, HeadingBlock, RawBlock, TocEntry
+from .models import Block, CallBlock, HeadingBlock, RawBlock, TocEntry, strip_label
 
 HEADING_CALLS: dict[str, int] = {
     "h1-serif": 1,
@@ -57,6 +57,10 @@ def _find_following_teaser(
             break
     return ""
 
+def _format_toc_text(src: str, tgt: str, bilingual: bool, sep: str = " / ") -> str:
+    if not bilingual or strip_label(src) == strip_label(tgt):
+        return tgt
+    return f"{src}{sep}{tgt}"
 
 def build_book_toc(
     included_files: list[str],
@@ -88,10 +92,12 @@ def build_book_toc(
                 continue
 
             if isinstance(block, HeadingBlock):
-                title = trans.get(block.label, block.text)
+                src_title = block.text
+                title = trans.get(block.label, src_title)
             else:
                 assert isinstance(block, CallBlock)
-                title = trans.get(block.label, block.body.strip()) if block.body else ""
+                src_title = block.body.strip() if block.body else ""
+                title = trans.get(block.label, src_title)
 
             num_str = ""
             if level == 2 and "numbered" in block.css_classes:
@@ -99,8 +105,10 @@ def build_book_toc(
                 num_str = str(h2_counter)
                 # Strip duplicate manual numbering if the translator included e.g. "10. Title"
                 title = re.sub(rf"^{re.escape(num_str)}\.\s*", "", title)
+                src_title = re.sub(rf"^{re.escape(num_str)}\.\s*", "", src_title)
 
             teaser = _find_following_teaser(blocks[idx + 1 :], trans)
+            src_teaser = _find_following_teaser(blocks[idx + 1 :], {})
 
             entries.append(
                 TocEntry(
@@ -110,8 +118,11 @@ def build_book_toc(
                     title=title,
                     teaser=teaser,
                     number=num_str,
+                    src_title=src_title,
+                    src_teaser=src_teaser,
                 )
             )
+
 
     return entries
 

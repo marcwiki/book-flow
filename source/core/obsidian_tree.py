@@ -127,26 +127,16 @@ def build_book_tree(
         if node.level == 0:
             current_prefix = parent_prefix
         else:
-            own_file_code = _extract_typst_file_code(node.source_filename)
-            compact_code = re.sub(r"-00$", "", own_file_code)
-            own_base = f"{book_prefix}-{compact_code}"
-
-            if (
-                node.level == 1
-                or parent_prefix == book_prefix
-                or not parent_prefix.startswith(own_base)
-            ):
-                current_prefix = own_base
+            typst_h2_num = (
+                ctx.heading_number_for(node.label) if node.level == 2 else None
+            )
+            if typst_h2_num:
+                num_clean = typst_h2_num.rstrip(".")
+                idx_str = num_clean.zfill(2) if num_clean.isdigit() else num_clean
             else:
-                typst_h2_num = (
-                    ctx.heading_number_for(node.label) if node.level == 2 else None
-                )
-                if typst_h2_num:
-                    num_clean = typst_h2_num.rstrip(".")
-                    idx_str = num_clean.zfill(2) if num_clean.isdigit() else num_clean
-                else:
-                    idx_str = f"{sibling_idx:02d}" if sibling_idx is not None else "01"
-                current_prefix = f"{parent_prefix}-{idx_str}"
+                idx_str = f"{sibling_idx:02d}" if sibling_idx is not None else "01"
+
+            current_prefix = f"{parent_prefix}-{idx_str}" if parent_prefix else idx_str
 
             slug = slugify_filename(node.title)
             has_sub_mocs = any(child.is_moc for child in node.children)
@@ -164,10 +154,9 @@ def build_book_tree(
     assign_stems_and_labels(book_root, book_prefix)
     return book_root
 
-
 def _build_frontmatter(node: DocNode, ctx: RenderContext) -> str:
     """Generates YAML frontmatter metadata for a generated Obsidian note."""
-    safe_title = node.title.replace('"', "'")
+    safe_title = " ".join(node.title.split()).replace('"', "'")
     role = "moc" if node.is_moc else "leaf"
     lines = [
         "---",

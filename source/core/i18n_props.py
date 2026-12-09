@@ -125,7 +125,6 @@ def export_all_properties(
         f"into '{i18n_source_dir}'."
     )
 
-
 def load_target_translations(
     i18n_target_dir: Path, stem: str, target_lang: str
 ) -> dict[str, str]:
@@ -134,4 +133,6 @@ def load_target_translations(
     prop_file = (
         matches[0] if matches else (i18n_target_dir / f"{stem}.properties")
     )
-    return read_properties(prop_file)
+    raw_props = read_properties(prop_file)
+    return {k: v.strip("\r\n").rstrip() for k, v in raw_props.items()}
+
