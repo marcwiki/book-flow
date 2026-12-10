@@ -1,10 +1,10 @@
 #import "/lib/mod.typ": *
 
-#h1-serif[Einführung und Architektur] <h1:einfuehrung>
+== Einführung und Architektur <h1:einfuehrung:cl-numbered>
 
 #meta-teaser[Wie lassen sich mehrsprachige Bücher in Typst pflegen und synchron als PDF, EPUB, HTML und Obsidian-Vault publizieren?] <teaser:intro>
 
-== Zielsetzung <h2_id_2:cl-numbered>
+#h3-cursive[Zielsetzung] <h2_id_2>
 
 - Die erstellten PDF-Dokumente sollen bis ins Detail kontrollierbar und definierbar sein.<p_id_3>
 
@@ -16,7 +16,7 @@
 
 - Es sollen ausschliesslich Open-Source-Komponenten zum Einsatz kommen.<p_id_7>
 
-== Entstehungsgeschichte und Architektur <h2_architektur:cl-numbered>
+#h3-cursive[Entstehungsgeschichte und Architektur] <h2_architektur>
 
 #dropcap-par[Zu Beginn nahm ich an, dass der EPUB-3-Standard eine sinnvolle Basis sein könnte, und habe mit allerlei PDF-Generatoren versucht, ein komplexeres Format zu erstellen. Dies gelang mir einzig mit dem Prince-Generator einigermassen, was leider nicht Open Source ist und auch sehr aufwendig werden kann, wenn die Vorgaben komplex sind. Die Idee war für mich verlockend: eine Single Source of Truth im EPUB-3-Format, und daraus sollten die PDF-Formate erstellt werden. Ein Buch wäre so automatisch als Print-Medium wie auch als EPUB verfügbar. Da ein EPUB intern HTML verwendet, war die Einbindung von OmegaT als Übersetzungsumgebung gut unterstützt. Diesen Ansatz musste ich irgendwann als gescheitert betrachten, da die mir verfügbaren Open-Source-PDF-Generatoren eine präzise Gestaltung von PDF-Formaten nicht unterstützt haben.] <p_id_9>
 
@@ -34,13 +34,13 @@ Da alle Ausgabekanäle (PDF, EPUB, HTML und Obsidian) aus demselben semantischen
 
 Jede spätere Anpassung an Schriftgrössen, Abständen oder Makros muss dann mühsam in jeder einzelnen Sprachdatei nachgezogen werden. Gleichzeitig fehlen in einem reinen Texteditor wichtige Werkzeuge professioneller Übersetzer wie Translation Memories und Terminologie-Datenbanken. <p:intro-2>
 
-== Die Lösung: Trennung von Inhalt und Layout <h2:loesung:cl-numbered>
+#h3-cursive[Die Lösung: Trennung von Inhalt und Layout] <h2:loesung>
 
 #dropcap-par[Book-Flow schlägt eine Brücke zwischen der modernen Satzwelt von Typst, etablierten Übersetzungsprogrammen (CAT-Tools) und dem Multi-Channel-Publishing. Statt rohe Typst-Dateien manuell zu duplizieren, extrahiert die Engine ausschliesslich die übersetzbaren Texte in standardisierte Java-`.properties`-Dateien.] <p:loesung-1>
 
 Beim Build-Schritt setzt Book-Flow die Zieltexte wieder exakt in die ursprüngliche Struktur ein und erzeugt daraus in einem Durchgang druckfertige PDFs, EPUB-3-E-Books, Webseiten sowie verlinkte Obsidian-Notizen – auf Wunsch inklusive individuellem Käufer-Wasserzeichen (Social DRM). <p:loesung-2>
 
-== Mehrwert für Verlage und Produktion <h2:verlage:cl-numbered>
+#h3-cursive[Mehrwert für Verlage und Produktion] <h2:verlage>
 
 #dropcap-par[In klassischen Verlagsabläufen verursacht jede zusätzliche Sprachausgabe erhebliche Nachsatz- und Korrekturkosten. Wird ein Buch in drei Sprachen und vier Formaten (Print, EPUB, Web, Wissensdatenbank) gepflegt, entstehen zwölf getrennte Dateien, die bei jeder Textänderung manuell synchronisiert werden müssen.] <p:verlag-wirt-1>
 
@@ -52,7 +52,7 @@ Book-Flow reduziert diesen Aufwand auf eine einzige Quelldatei. Layout-Anpassung
 
 - *Volle Unabhängigkeit*: Durch den rein offenen Technologie-Stack (Python, Typst, `.properties`, HTML/Markdown) bleibt der Verlag dauerhaft frei von proprietären Cloud-Plattformen oder Lizenzgebühren. <p:verlag-list-3>
 
-== Tool-Unabhängigkeit (Loose Coupling) <h2:loose-coupling:cl-numbered>
+#h3-cursive[Tool-Unabhängigkeit (Loose Coupling)] <h2:loose-coupling>
 
 #dropcap-par[Das System ist bewusst nicht an ein bestimmtes Übersetzungsprogramm gebunden. Da als Austauschformat gewöhnliche `.properties`-Dateien dienen, lässt sich der Workflow problemlos mit Programmen wie OmegaT, Poedit, Weblate oder Crowdin verbinden.] <p:coupling-1>
 

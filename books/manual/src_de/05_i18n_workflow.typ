@@ -1,10 +1,10 @@
 #import "/lib/mod.typ": *
 
-#h1-serif[Installation und Übersetzungs-Workflow] <h1:installation>
+== Installation und Übersetzungs-Workflow <h1:installation:cl-numbered>
 
 #meta-teaser[Wie Übersetzer auf Windows, macOS und Linux in wenigen Minuten starten und mit OmegaT oder Poedit arbeiten.] <teaser:i18n>
 
-== Voraussetzungen und Installation <h2:inst-prereq:cl-numbered>
+#h3-cursive[Voraussetzungen und Installation] <h2:inst-prereq>
 
 #dropcap-par[Für den Einsatz von Book-Flow auf Windows, macOS oder Linux werden nur drei Komponenten benötigt:] <p:inst-1>
 
@@ -14,7 +14,7 @@
 
 - *Book-Flow (`book-flow`)*: Das plattformübergreifende Python-Paket (ab Python 3.11), installiert per `uv tool install .` oder `pip install .`. <p:inst-list-3>
 
-== Empfohlene Verzeichnisstruktur <h2:verzeichnisstruktur:cl-numbered>
+#h3-cursive[Empfohlene Verzeichnisstruktur] <h2:verzeichnisstruktur>
 
 #dropcap-par[Da die Standard-Typst-Bibliothek (`/lib/mod.typ`) sowie das Master-Stylesheet (`styles.css`) bereits direkt in `book-flow` integriert sind, benötigt ein Buchprojekt nur folgende schlanke Ordnerstruktur:] <p:dir-1>
 
@@ -43,7 +43,7 @@ Die einzelnen Verzeichnisse erfüllen folgende Aufgaben: <p:dir-2>
 
 - *`out/`*: Fertig gebaute Zielformate (`.pdf`, `.epub`, `.html`, Obsidian-Vault sowie optional rekonstruierte `.typ`-Dateien). <p:dir-list-6>
 
-== Schnellstart für Übersetzer (`bookflow-xlate`) <h2:schnellstart:cl-numbered>
+#h3-cursive[Schnellstart für Übersetzer (`bookflow-xlate`)] <h2:schnellstart>
 
 #dropcap-par[In fünf kurzen Schritten entsteht aus einem deutschen Typst-Dokument eine mehrsprachige Multi-Format-Publikation:] <p:quick-1>
 
@@ -57,7 +57,7 @@ Die einzelnen Verzeichnisse erfüllen folgende Aufgaben: <p:dir-2>
 
 - *Schritt 5 – Alle Formate bauen*: Erzeuge mit `bookflow-xlate build config.yaml` (oder kombiniert mit `bookflow-xlate all config.yaml`) alle konfigurierten Zielsprachen und Ausgabeformate. <p:s5-1>
 
-== Tipps für die tägliche Arbeit mit OmegaT <h2:omegat-tips:cl-numbered>
+#h3-cursive[Tipps für die tägliche Arbeit mit OmegaT] <h2:omegat-tips>
 
 #dropcap-par[In der täglichen Arbeit mit wachsenden Buchmanuskripten helfen folgende Hinweise, typische Stolpersteine schnell zu lösen:] <p:ts-1>
 
@@ -67,7 +67,7 @@ Die einzelnen Verzeichnisse erfüllen folgende Aufgaben: <p:dir-2>
 
 - *Pfade in `omegat.project` setzen*: Anstatt unter Windows durch verschachtelte Datei-Dialoge zu klicken, lassen sich `<source_dir>` und `<target_dir>` bei geschlossenem OmegaT direkt in der Datei `omegat.project` eintragen. <p:ot-paths-1>
 
-== Geschützte Tags in OmegaT einrichten <h2:omegat-tags:cl-numbered>
+#h3-cursive[Geschützte Tags in OmegaT einrichten] <h2:omegat-tags>
 
 #dropcap-par[Damit Inline-Formatierungen und Code-Schnipsel in Backticks sowie interne Typst-Verweise beim Übersetzen nicht versehentlich verändert werden, sollten sie in OmegaT als benutzerdefinierte Tags geschützt werden.] <p:ot-tags-1>
 

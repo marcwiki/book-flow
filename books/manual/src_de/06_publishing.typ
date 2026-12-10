@@ -1,10 +1,10 @@
 #import "/lib/mod.typ": *
 
-#h1-serif[Multi-Format-Publishing und Verlagsproduktion] <h1:publishing>
+== Multi-Format-Publishing und Verlagsproduktion <h1:publishing:cl-numbered>
 
 #meta-teaser[Von der zentralen Projekt-Konfiguration bis zur vollautomatischen Shop-Auslieferung mit Social DRM.] <teaser:publishing>
 
-== Ausgabeformate im Überblick <h2:pub-formats:cl-numbered>
+#h3-cursive[Ausgabeformate im Überblick] <h2:pub-formats>
 
 #dropcap-par[Aus demselben strukturierten Manuskript erzeugt Book-Flow in einem einzigen Build-Durchgang bis zu vier synchronisierte Ausgabeformate:] <p:pub-fmt-1>
 
@@ -16,7 +16,7 @@
 
 - *Obsidian Knowledge Graph*: Zerlegt Bücher bis zur fünften Überschriftenebene (H1–H5) in atomare, bidirektional verlinkte Markdown-Notizen (Maps of Content & Einzelknoten) inklusive fertig konfiguriertem `.obsidian/snippets/styles.css`. <p:pub-fmt-list-4>
 
-== Konfigurations-Referenz (`config.yaml`) <h2:konfiguration:cl-numbered>
+#h3-cursive[Konfigurations-Referenz (`config.yaml`)] <h2:konfiguration>
 
 #dropcap-par[Das gesamte Verhalten der Export- und Build-Pipeline wird über eine zentrale YAML-Datei gesteuert, die direkt an `bookflow-xlate` oder `bookflow-publish` übergeben wird.] <p:cfg-1>
 
@@ -30,7 +30,7 @@
 
 - *Unterstrich-Konvention (`_`)*: Layout-Makros und technische String-Argumente mit führendem Unterstrich (z. B. `_key: "book-title"`) werden beim Übersetzungsexport automatisch übersprungen. <p:cfg-hide-1>
 
-== Verleger-CLI (`bookflow-publish`) und Batch-Produktion <h2:verleger-cli:cl-numbered>
+#h3-cursive[Verleger-CLI (`bookflow-publish`) und Batch-Produktion] <h2:verleger-cli>
 
 #dropcap-par[Während Übersetzer mit dem schlanken Werkzeug `bookflow-xlate` an einzelnen Büchern arbeiten, bietet `bookflow-publish` erweiterte Produktionsfunktionen für Verlage und Auslieferung:] <p:pub-cli-1>
 
@@ -39,7 +39,7 @@
   "# Alle Bücher im Workspace auf einmal bauen\nbookflow-publish all --all-books\n\n# Personalisierte Käufer-Edition mit Social DRM und ZIP-Bundle erzeugen\nbookflow-publish build books/buch_1/config.yaml \\\n  --watermark \"Max Muster|ORD-2026-1042\" \\\n  --bundle --lang de",
 ) <raw:pub-cli-examples>
 
-== Direktvertrieb und Social DRM (Exlibris & Fingerprinting) <h2:verlag-drm:cl-numbered>
+#h3-cursive[Direktvertrieb und Social DRM (Exlibris & Fingerprinting)] <h2:verlag-drm>
 
 #dropcap-par[Für den Direktverkauf über den eigenen Verlags-Webshop enthält Book-Flow ein integriertes Social-DRM-System. Anstatt ehrliche Käufer mit restriktiven Kopierschutz-Servern zu verärgern, erhält jedes verkaufte Exemplar beim Kauf automatisch eine individuelle Kennzeichnung.] <p:verlag-drm-1>
 
@@ -49,7 +49,7 @@
 
 - *Auslieferungsfertige ZIP-Bundles (`--bundle`)*: Bündelt PDF, EPUB, HTML und den kompletten Obsidian-Vault der gewählten Zielsprache zusammen mit einer `manifest.json` inklusive SHA-256-Prüfsummen aller Dateien. <p:verlag-drm-list-3>
 
-== Automatisierter Shop-Webhook <h2:shop-webhook:cl-numbered>
+[Automatisierter Shop-Webhook] <h2:shop-webhook>
 
 #dropcap-par[Für den vollautomatischen Verkauf ohne manuelle Zwischenschritte stellt Book-Flow einen FastAPI-Webhook (`source.interfaces.webhook_server`) bereit. Eingehende Bestellungen aus Online-Shops (z. B. Shopify, WooCommerce oder Stripe) werden per HMAC-SHA256-Signatur verifiziert, lösen im Hintergrund den personalisierten Build aus und stellen das fertige ZIP-Bundle in rund einer Sekunde zur Auslieferung bereit.] <p:webhook-1>
 

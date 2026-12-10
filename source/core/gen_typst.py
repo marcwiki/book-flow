@@ -13,6 +13,7 @@ from .models import (
     WatermarkInfo,
     strip_label,
 )
+from .toc import detect_heading_level
 
 # Matches unescaped double quotes not preceded by a backslash
 _UNESCAPED_QUOTE = re.compile(r'(?<!\\)"')
@@ -108,6 +109,10 @@ def render_typst_file(
                     raw_text = raw_text.replace(
                         f'lang: "{source_lang}"', f'lang: "{target_lang}"'
                     )
+                    if bilingual:
+                        raw_text = raw_text.replace(
+                            "book-template.with(", "book-template.with(bilingual: true, "
+                        )
                 # Inject the Social DRM watermark right after #import (before #show rules)
                 if (
                     watermark_line
@@ -152,6 +157,31 @@ def render_typst_file(
             if bilingual:
                 if block.label.startswith("_outline_"):
                     out_chunks.append(block.raw)
+                elif detect_heading_level(block) is not None and block.body is not None:
+                    # Übergreifende Behandlung für ALLE Heading-Makros (h1-*, h2-*, h3-*, h4-*, h5-*)
+                    src_body = block.body.strip()
+                    tgt_body = translations.get(block.label, src_body)
+                    if strip_label(src_body) == strip_label(tgt_body):
+                        out_chunks.append(_render_call_block(block, {}))
+                    else:
+                        param_parts = [
+                            f'{k}: "{_escape_typst_str(translations.get(f"{block.label}.{k}", v) if not k.startswith("_") else v)}"'
+                            for k, v in block.params.items()
+                        ]
+                        args_str = f"({', '.join(param_parts)})" if param_parts else ""
+                        out_chunks.append(
+                            f"#{block.func}{args_str}[#bilingual-head[{src_body}][{tgt_body}]] <{block.label}>"
+                        )
+                elif block.func == "meta-teaser" and block.body is not None:
+                    src_body = block.body.strip()
+                    tgt_body = translations.get(block.label, src_body)
+                    if strip_label(src_body) == strip_label(tgt_body):
+                        out_chunks.append(_render_call_block(block, {}))
+                    else:
+                        out_chunks.append(
+                            f"#meta-teaser[#bilingual-pair[{src_body}][{tgt_body}]] <{block.label}>"
+                        )
+
                 else:
                     src_call = _render_call_block_single(block, translations, use_target=False)
                     tgt_call = _render_call_block_single(block, translations, use_target=True)

@@ -23,6 +23,7 @@
 /// Applies the entire book layout to a document.
 #let book-template(
   lang: "de",
+  bilingual: false,
   body,
 ) = {
   show: apply-outline-styles
@@ -30,10 +31,14 @@
   show: apply-base-styles.with(lang: lang)
 
   set page(
-    paper: page-size,
+    ..(if bilingual {
+      (width: 170mm, height: 240mm)
+    } else {
+      (paper: page-size)
+    }),
     margin: (
-      inside: margin-inside,
-      outside: margin-outside,
+      inside: if bilingual { 2.0cm } else { margin-inside },
+      outside: if bilingual { 1.6cm } else { margin-outside },
       top: margin-y,
       bottom: margin-y,
     ),

@@ -1,10 +1,10 @@
 #import "/lib/mod.typ": *
 
-#h1-serif[Unterstützter Typst-Sprachumfang] <h1:typst-subset>
+== Unterstützter Typst-Sprachumfang <h1:typst-subset:cl-numbered>
 
 #meta-teaser[Welche Typst-Konstrukte Book-Flow verlustfrei parst, übersetzt und in alle Zielformate überträgt.] <teaser:subset>
 
-== Struktur auf oberster Ebene <h2:subset-top-level:cl-numbered>
+#h3-cursive[Struktur auf oberster Eben] <h2:subset-top-level>
 
 #dropcap-par[Um eine verlustfreie Rückübersetzung und präzise Konvertierung in alle Zielformate zu garantieren, verarbeitet Book-Flow eine klar definierte Teilmenge der Typst-Syntax. Alle Elemente ausserhalb dieses Textbereichs – etwa Layout-Direktiven – werden unverändert durchgereicht.] <p:subset-1>
 
@@ -18,7 +18,7 @@
 
 - *Layout-Direktiven*: Anweisungen wie `#import`, `#set`, `#show` sowie Makros mit führendem Unterstrich (`#_...`) werden beim Export übersprungen und beim Build exakt an ihrer ursprünglichen Position wieder eingesetzt. <p:subset-top-list-4>
 
-== Unterstützte Inline-Auszeichnungen <h2:subset-inline:cl-numbered>
+#h3-cursive[Unterstützte Inline-Auszeichnungen] <h2:subset-inline>
 
 #dropcap-par[Innerhalb von Absätzen und Überschriften erkennt der Parser folgende Inline-Elemente und übergibt sie sicher an das CAT-Tool sowie die HTML-/EPUB-/Obsidian-Builder:] <p:subset-inl-1>
 
@@ -28,7 +28,7 @@
 
 - *Inline-Code*: In Backticks eingeschlossener Quelltext (`` `...` ``) bleibt geschützt; darin enthaltene spitze Klammern werden nicht als Segment-Labels fehlinterpretiert. <p:subset-inl-list-3>
 
-== Wichtige Regeln für Autoren <h2:subset-rules:cl-numbered>
+#h3-cursive[Wichtige Regeln für Autoren] <h2:subset-rules>
 
 #dropcap-par[Damit der AST-Parser jedes Segment sauber trennen kann, gelten beim Schreiben zwei einfache Grundregeln:] <p:subset-rules-1>
 
@@ -36,7 +36,7 @@
 
 - *Labels am Blockende*: Ein Segment-Label wie `<p:absatz-1>` muss immer ganz am Ende eines Absatzes oder Funktionsaufrufs stehen und darf keine Leerzeichen, Backticks oder weitere spitze Klammern enthalten. <p:subset-rules-list-2>
 
-== Typst für die Übersetzung strukturieren <h2:best-practices:cl-numbered>
+#h3-cursive[Typst für die Übersetzung strukturieren] <h2:best-practices>
 
 #dropcap-par[Damit der Roundtrip zwischen Typst und dem CAT-Tool auch bei grösseren Buchprojekten zuverlässig funktioniert, haben sich einige Grundregeln für das Schreiben der Quelldateien bewährt:] <p:bp-1>
 
@@ -48,7 +48,7 @@
 
 - *Layout-Umschalter per `#show`*: Seitenränder und Layout-Wechsel werden ausschliesslich über `#show:` aktiviert, damit Kapitel nicht in Container-Klammern verschachtelt werden. <p:show-1>
 
-== Live-Demonstration der Layout-Komponenten <h2:live-demo:cl-numbered>
+#h3-cursive[Live-Demonstration der Layout-Komponenten] <h2:live-demo>
 
 #dropcap-par[Die folgende Übersicht zeigt das Zusammenspiel von zweispaltigen Zeilen und Dialog-Makros im mehrsprachigen Satz:] <p:demo-1>
 

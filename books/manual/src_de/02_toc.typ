@@ -1,5 +1,7 @@
 #import "/lib/mod.typ": *
 
-#h1-serif(outlined: false)[Inhaltsverzeichnis] <h1-outline-main>
+#par-h1-subcaps[Inhalt] <h1-outline-main>
+
+#v(10mm)
 
 #layout-main-toc(h1-font: font-serif) <_outline_toc>

@@ -14,12 +14,16 @@
 /// suffix defined via `meta-set(key: "outline-h1")`.
 #let layout-main-toc(before: none, h1-font: font-cursive) = {
   let target-selector = if before != none {
-    heading.where(level: 1).or(heading.where(level: 2)).before(before)
+    heading.where(level: 1).or(heading.where(level: 2)).or(heading.where(level: 3)).before(before)
   } else {
-    heading.where(level: 1).or(heading.where(level: 2))
+    heading.where(level: 1).or(heading.where(level: 2)).or(heading.where(level: 3))
   }
 
   [
+    #show outline.entry.where(level: 3): it => pad(left: 3em)[
+      #set text(size: 0.85em)
+      #it
+    ]
     #show outline.entry.where(level: 1): it => {
       context {
         let suffix = meta-str("outline-h1")
