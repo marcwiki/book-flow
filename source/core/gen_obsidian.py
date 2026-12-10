@@ -6,6 +6,7 @@ import re
 
 from .gen_html import CALL_TAG_MAP, TWO_COL_CALLS
 from .models import (
+    BilingualText,
     Block,
     CallBlock,
     HeadingBlock,
@@ -15,6 +16,7 @@ from .models import (
     RenderContext,
     TocEntry,
 )
+from .renderer_base import BaseBlockRenderer
 from .toc import HEADING_CALLS, resolve_outline_entries
 
 OBSIDIAN_IGNORED_CALLS: frozenset[str] = frozenset({
@@ -114,184 +116,170 @@ def render_toc_obsidian(entries: list[TocEntry], ctx: RenderContext) -> str:
     return "\n".join(lines)
 
 
-def _format_heading_obsidian(
-    lvl: int,
-    label: str,
-    text_md: str,
-    base_classes: list[str],
-    ctx: RenderContext,
-) -> str:
-    """Formats a heading (H1-H5) with CSS classes, optional section number, and ^block-id."""
-    obs_id = sanitize_obsidian_id(label)
-    classes = list(base_classes)
+class ObsidianRenderer(BaseBlockRenderer):
+    """Renders AST blocks into Obsidian Markdown / semantic HTML with ^block-ids."""
 
-    number = ctx.heading_number_for(label)
-    if number:
-        if "numbered" not in classes:
-            classes.append("numbered")
-        num_clean = number.rstrip(".")
-        inner_html = (
-            f'<span class="number">{num_clean}.</span>'
-            f'<span class="text">{text_md}</span>'
-        )
-    else:
-        inner_html = text_md
+    def _with_source_callout(self, rendered: str, pair: BilingualText) -> str:
+        """Appends a collapsed original-language quote callout when bilingual mode is active."""
+        if not self.ctx.bilingual or not pair.src.strip() or not pair.is_different:
+            return rendered
 
-    if classes:
-        class_str = " ".join(classes)
-        heading_out = (
-            f'<h{lvl} id="{obs_id}" class="{class_str}">{inner_html}</h{lvl}>'
-        )
-    else:
-        heading_out = f"{'#' * lvl} {inner_html}"
+        header_lang = f" ({self.ctx.source_lang.upper()})" if self.ctx.source_lang else ""
+        src_md = inline_to_obsidian(pair.src.strip(), self.ctx)
+        quoted = [f"> [!quote]- Original{header_lang}"]
+        for line in src_md.splitlines():
+            quoted.append(f"> {line}" if line.strip() else ">")
+        return f"{rendered}\n\n" + "\n".join(quoted)
 
-    if (
-        lvl == 2
-        and "comment" in classes
-        and "h2-comment-second-line" in ctx.meta
-    ):
-        sub = inline_to_obsidian(ctx.meta["h2-comment-second-line"], ctx)
-        heading_out += f'\n<p class="h2-comment-subtitle">{sub}</p>'
+    def _format_heading(
+        self,
+        lvl: int,
+        label: str,
+        text_md: str,
+        base_classes: list[str],
+        *,
+        include_subtitle: bool = True,
+    ) -> str:
+        """Formats a heading (H1-H5) with CSS classes, optional section number, and ^block-id."""
+        obs_id = sanitize_obsidian_id(label)
+        classes = list(base_classes)
 
-    return f"{heading_out}\n\n^{obs_id}"
+        number = self.ctx.heading_number_for(label)
+        if number:
+            if "numbered" not in classes:
+                classes.append("numbered")
+            num_clean = number.rstrip(".")
+            inner_html = (
+                f'<span class="number">{num_clean}.</span>'
+                f'<span class="text">{text_md}</span>'
+            )
+        else:
+            inner_html = text_md
 
+        if classes:
+            heading_out = (
+                f'<h{lvl} id="{obs_id}" class="{" ".join(classes)}">{inner_html}</h{lvl}>'
+            )
+        else:
+            heading_out = f"{'#' * lvl} {inner_html}"
 
-def render_call_to_obsidian(block: CallBlock, ctx: RenderContext) -> str:
-    """Converts a Typst library macro call into semantic HTML or Obsidian callouts."""
-    if block.func in OBSIDIAN_IGNORED_CALLS or block.func.startswith("meta-teaser"):
+        if (
+            include_subtitle
+            and lvl == 2
+            and "comment" in classes
+            and "h2-comment-second-line" in self.ctx.meta
+        ):
+            sub = inline_to_obsidian(self.ctx.meta["h2-comment-second-line"], self.ctx)
+            heading_out += f'\n<p class="h2-comment-subtitle">{sub}</p>'
+
+        return f"{heading_out}\n\n^{obs_id}"
+
+    def render_raw(self, block: RawBlock) -> str:
+        stripped = block.raw.strip()
+        if stripped.startswith("//"):
+            comment_text = stripped.lstrip("/").strip()
+            return f"%% {comment_text} %%"
         return ""
 
-    if block.func in OUTLINE_FUNCS:
-        if not ctx.toc_entries:
+    def render_heading(self, block: HeadingBlock) -> str:
+        lvl = min(max(block.level, 1), 6)
+        pair = self.ctx.resolve_pair(block.label, block.text)
+        text = inline_to_obsidian(pair.tgt, self.ctx)
+        rendered = self._format_heading(lvl, block.label, text, block.css_classes)
+        return self._with_source_callout(rendered, pair)
+
+    def render_paragraph(self, block: ParagraphBlock) -> str:
+        obs_id = sanitize_obsidian_id(block.label)
+        pair = self.ctx.resolve_pair(block.label, block.text)
+        text = inline_to_obsidian(pair.tgt, self.ctx)
+        return self._with_source_callout(f"{text}\n\n^{obs_id}", pair)
+
+    def render_call(self, block: CallBlock) -> str:
+        if block.func in OBSIDIAN_IGNORED_CALLS or block.func.startswith("meta-teaser"):
             return ""
-        return render_toc_obsidian(
-            resolve_outline_entries(block, ctx.toc_entries), ctx
+
+        if block.func in OUTLINE_FUNCS:
+            if not self.ctx.toc_entries:
+                return ""
+            return render_toc_obsidian(
+                resolve_outline_entries(block, self.ctx.toc_entries), self.ctx
+            )
+
+        obs_id = sanitize_obsidian_id(block.label)
+        pair = self.ctx.resolve_pair(
+            block.label, block.body.strip() if block.body else ""
         )
+        body_md = inline_to_obsidian(pair.tgt, self.ctx) if pair.tgt else ""
+        resolved_params = self.ctx.resolve_call_params(block)
 
-    obs_id = sanitize_obsidian_id(block.label)
-    body_raw = ctx.text_for(block.label, block.body.strip()) if block.body else ""
-    body_md = inline_to_obsidian(body_raw, ctx) if body_raw else ""
-    resolved_params = ctx.resolve_call_params(block)
+        # 1. Heading macros
+        if block.func in HEADING_CALLS:
+            lvl = min(HEADING_CALLS[block.func], 6)
+            rendered = self._format_heading(lvl, block.label, body_md, block.css_classes)
+            return self._with_source_callout(rendered, pair)
 
-    # 1. Heading macros (including resolved section numbers and CSS classes)
-    if block.func in HEADING_CALLS:
-        lvl = min(HEADING_CALLS[block.func], 6)
-        return _format_heading_obsidian(lvl, block.label, body_md, block.css_classes, ctx)
-
-    # 2. Two-column grid macros (summary-box & two-column-row)
-    if block.func in TWO_COL_CALLS:
-        param_key, span_cls = TWO_COL_CALLS[block.func]
-        body_html = inline_to_obsidian(body_raw, ctx, as_html=True) if body_raw else ""
-        left_content = (
-            inline_to_obsidian(resolved_params[param_key], ctx, as_html=True)
-            if param_key in resolved_params
-            else ""
-        )
-        return (
-            f'<div class="{block.func} typst-{block.func}">'
-            f'<span class="{span_cls}">{left_content}</span>'
-            f'<span class="text">{body_html}</span>'
-            f"</div>\n\n^{obs_id}"
-        )
-
-    # 3. Mapped semantic elements from CALL_TAG_MAP
-    if block.func in CALL_TAG_MAP:
-        tag, css_classes = CALL_TAG_MAP[block.func]
-        full_class = f"{css_classes} typst-{block.func}".strip()
-
-        if tag.startswith("h"):
-            number = ctx.heading_number_for(block.label)
-            if number:
-                num_clean = number.rstrip(".")
-                inner = (
-                    f'<span class="number">{num_clean}.</span>'
-                    f'<span class="text">{body_md}</span>'
-                )
-            else:
-                inner = body_md
-        else:
-            prefix = (
-                f'<span class="call-title">{inline_to_obsidian(resolved_params["title"], ctx, as_html=True)}</span> '
-                if "title" in resolved_params
+        # 2. Two-column grid macros
+        if block.func in TWO_COL_CALLS:
+            param_key, span_cls = TWO_COL_CALLS[block.func]
+            body_html = (
+                inline_to_obsidian(pair.tgt, self.ctx, as_html=True)
+                if pair.tgt
                 else ""
             )
-            inner = f"{prefix}{body_md}"
+            left_content = (
+                inline_to_obsidian(resolved_params[param_key], self.ctx, as_html=True)
+                if param_key in resolved_params
+                else ""
+            )
+            rendered = (
+                f'<div class="{block.func} typst-{block.func}">'
+                f'<span class="{span_cls}">{left_content}</span>'
+                f'<span class="text">{body_html}</span>'
+                f"</div>\n\n^{obs_id}"
+            )
+            return self._with_source_callout(rendered, pair)
 
-        return f'<{tag} class="{full_class}">{inner}</{tag}>\n\n^{obs_id}'
+        # 3. Mapped semantic elements from CALL_TAG_MAP
+        if block.func in CALL_TAG_MAP:
+            tag, css_classes = CALL_TAG_MAP[block.func]
+            full_class = f"{css_classes} typst-{block.func}".strip()
 
-    # 4. Fallback: render unknown macro calls as native Obsidian callouts
-    callout_type = resolved_params.get("_type", block.func)
-    title_md = (
-        inline_to_obsidian(resolved_params["title"], ctx)
-        if "title" in resolved_params
-        else ""
-    )
+            if tag.startswith("h"):
+                lvl = int(tag[1])
+                rendered = self._format_heading(
+                    lvl,
+                    block.label,
+                    body_md,
+                    full_class.split(),
+                    include_subtitle=False,
+                )
+            else:
+                prefix = (
+                    f'<span class="call-title">{inline_to_obsidian(resolved_params["title"], self.ctx, as_html=True)}</span> '
+                    if "title" in resolved_params
+                    else ""
+                )
+                rendered = f'<{tag} class="{full_class}">{prefix}{body_md}</{tag}>\n\n^{obs_id}'
 
-    quoted_lines = [f"> [!{callout_type}] {title_md}".rstrip()]
-    if body_md:
-        for line in body_md.splitlines():
-            quoted_lines.append(f"> {line}" if line.strip() else ">")
-    quoted_lines.extend(["", f"^{obs_id}"])
+            return self._with_source_callout(rendered, pair)
 
-    return "\n".join(quoted_lines)
+        # 4. Fallback: native Obsidian callouts
+        callout_type = resolved_params.get("_type", block.func)
+        title_md = (
+            inline_to_obsidian(resolved_params["title"], self.ctx)
+            if "title" in resolved_params
+            else ""
+        )
 
-def _format_obsidian_source_callout(
-    source_text: str, target_text: str, ctx: RenderContext
-) -> str:
-    """Formats a collapsed Obsidian callout containing the original source segment."""
-    if not ctx.bilingual or not source_text or source_text.strip() == target_text.strip():
-        return ""
-    header_lang = f" ({ctx.source_lang.upper()})" if ctx.source_lang else ""
-    src_md = inline_to_obsidian(source_text.strip(), ctx)
-    quoted = [f"> [!quote]- Original{header_lang}"]
-    for line in src_md.splitlines():
-        quoted.append(f"> {line}" if line.strip() else ">")
-    return "\n".join(quoted)
+        quoted_lines = [f"> [!{callout_type}] {title_md}".rstrip()]
+        if body_md:
+            if body_md:
+                for line in body_md.splitlines():
+                    quoted_lines.append(f"> {line}" if line.strip() else ">")
+            quoted_lines.extend(["", f"^{obs_id}"])
 
+            return self._with_source_callout("\n".join(quoted_lines), pair)
 
 def render_obsidian_blocks(blocks: list[Block], ctx: RenderContext) -> str:
-    """Renders a list of AST blocks (excluding frontmatter) into Obsidian Markdown."""
-    md_parts: list[str] = []
-
-    for block in blocks:
-        if isinstance(block, RawBlock):
-            stripped = block.raw.strip()
-            if stripped.startswith("//"):
-                comment_text = stripped.lstrip("/").strip()
-                md_parts.append(f"%% {comment_text} %%")
-            continue
-
-        if isinstance(block, HeadingBlock):
-            lvl = min(max(block.level, 1), 6)
-            target_raw = ctx.text_for(block.label, block.text)
-            text = inline_to_obsidian(target_raw, ctx)
-            md_parts.append(
-                _format_heading_obsidian(lvl, block.label, text, block.css_classes, ctx)
-            )
-            callout = _format_obsidian_source_callout(block.text, target_raw, ctx)
-            if callout:
-                md_parts.append(callout)
-
-        elif isinstance(block, ParagraphBlock):
-            obs_id = sanitize_obsidian_id(block.label)
-            target_raw = ctx.text_for(block.label, block.text)
-            text = inline_to_obsidian(target_raw, ctx)
-            md_parts.append(f"{text}\n\n^{obs_id}")
-            callout = _format_obsidian_source_callout(block.text, target_raw, ctx)
-            if callout:
-                md_parts.append(callout)
-
-        elif isinstance(block, CallBlock):
-            rendered = render_call_to_obsidian(block, ctx)
-            if rendered:
-                md_parts.append(rendered)
-                if block.body and block.func not in OUTLINE_FUNCS:
-                    target_raw = ctx.text_for(block.label, block.body.strip())
-                    callout = _format_obsidian_source_callout(
-                        block.body.strip(), target_raw, ctx
-                    )
-                    if callout:
-                        md_parts.append(callout)
-
-    return "\n\n".join(md_parts)
-
+            """Renders a list of AST blocks (excluding frontmatter) into Obsidian Markdown."""
+            return ObsidianRenderer(ctx).render_blocks(blocks, separator="\n\n")

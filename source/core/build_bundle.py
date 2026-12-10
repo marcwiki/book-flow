@@ -7,9 +7,17 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import re
 
 from .models import DeliveryOrder
 
+def _manifest_entry(file_path: Path, staging_dir: Path) -> dict[str, str | int]:
+    """Builds a manifest dictionary entry with relative path, size, and SHA-256."""
+    return {
+        "filename": file_path.relative_to(staging_dir).as_posix(),
+        "size_bytes": file_path.stat().st_size,
+        "sha256": calculate_sha256(file_path),
+    }
 
 def calculate_sha256(filepath: Path) -> str:
     """Computes the hex SHA-256 checksum for a file in 4 KB chunks."""
@@ -18,6 +26,15 @@ def calculate_sha256(filepath: Path) -> str:
         for byte_block in iter(lambda: f.read(4096), b""):
             sha256_hash.update(byte_block)
     return sha256_hash.hexdigest()
+
+
+def _manifest_entry(file_path: Path, staging_dir: Path) -> dict[str, str | int]:
+    """Builds a manifest dictionary entry with relative path, size, and SHA-256."""
+    return {
+        "filename": file_path.relative_to(staging_dir).as_posix(),
+        "size_bytes": file_path.stat().st_size,
+        "sha256": calculate_sha256(file_path),
+    }
 
 
 def create_delivery_bundle(
@@ -31,61 +48,58 @@ def create_delivery_bundle(
         shutil.rmtree(staging_dir)
     staging_dir.mkdir(parents=True, exist_ok=True)
 
-    files_manifest: list[dict[str, str | int]] = []
-    lang_file_marker = f"_{order.target_language}."
-    lang_dir_marker = f"_{order.target_language}_"
+    try:
+        files_manifest: list[dict[str, str | int]] = []
 
-    for item in sorted(artifacts_dir.iterdir()):
-        # 1. Single-file artifacts for the target language (PDF, EPUB 3, single-page HTML)
-        if item.is_file() and lang_file_marker in item.name:
-            dest = staging_dir / item.name
-            shutil.copy2(item, dest)
-            files_manifest.append({
-                "filename": item.name,
-                "size_bytes": dest.stat().st_size,
-                "sha256": calculate_sha256(dest),
-            })
+        def _matches_target(item: Path) -> bool:
+            name = item.name
+            if not name.startswith(f"{order.book_id}_"):
+                return False
+            suffix_part = name[len(order.book_id):]
+            return bool(
+                re.search(rf"[_-]{re.escape(order.target_language)}(?:[._-]|$)", suffix_part)
+            )
 
-        # 2. Multi-file directories (Obsidian Vault, chapter HTML; exclude raw _typst)
-        elif (
-            item.is_dir()
-            and lang_dir_marker in item.name
-            and not item.name.endswith("_typst")
-        ):
-            dest_dir = staging_dir / item.name
-            shutil.copytree(item, dest_dir)
-            for subfile in sorted(dest_dir.rglob("*")):
-                if subfile.is_file():
-                    rel_name = subfile.relative_to(staging_dir).as_posix()
-                    files_manifest.append({
-                        "filename": rel_name,
-                        "size_bytes": subfile.stat().st_size,
-                        "sha256": calculate_sha256(subfile),
-                    })
+        for item in sorted(artifacts_dir.iterdir()):
+            # 1. Single-file artifacts (PDF, EPUB 3, single-page HTML – mono & bilingual)
+            if item.is_file() and _matches_target(item):
+                dest = staging_dir / item.name
+                shutil.copy2(item, dest)
+                files_manifest.append(_manifest_entry(dest, staging_dir))
 
-    if not files_manifest:
-        shutil.rmtree(staging_dir, ignore_errors=True)
-        raise FileNotFoundError(
-            f"No output artifacts found for language '{order.target_language}' in '{artifacts_dir}'."
+            # 2. Multi-file directories (Obsidian Vault, chapter HTML; exclude raw _typst)
+            elif (
+                    item.is_dir()
+                    and _matches_target(item)
+                    and not item.name.endswith("_typst")
+            ):
+                dest_dir = staging_dir / item.name
+                shutil.copytree(item, dest_dir)
+                for subfile in sorted(dest_dir.rglob("*")):
+                    if subfile.is_file():
+                        files_manifest.append(_manifest_entry(subfile, staging_dir))
+
+        if not files_manifest:
+            raise FileNotFoundError(
+                f"No output artifacts found for language '{order.target_language}' in '{artifacts_dir}'."
+            )
+
+        manifest = {
+            "order_id": order.order_id,
+            "book_id": order.book_id,
+            "customer_name": order.customer_name,
+            "language": order.target_language,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "files": files_manifest,
+        }
+
+        manifest_path = staging_dir / "manifest.json"
+        manifest_path.write_text(
+            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
         )
 
-    manifest = {
-        "order_id": order.order_id,
-        "book_id": order.book_id,
-        "customer_name": order.customer_name,
-        "language": order.target_language,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "files": files_manifest,
-    }
-
-    manifest_path = staging_dir / "manifest.json"
-    manifest_path.write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-
-    zip_base_name = bundle_output_dir / f"bundle_{order.order_id}_{order.target_language}"
-    archive_path = Path(shutil.make_archive(str(zip_base_name), "zip", staging_dir))
-    shutil.rmtree(staging_dir)
-
-    return archive_path
+        zip_base_name = bundle_output_dir / f"bundle_{order.order_id}_{order.target_language}"
+        return Path(shutil.make_archive(str(zip_base_name), "zip", staging_dir))
+    finally:
+        shutil.rmtree(staging_dir, ignore_errors=True)

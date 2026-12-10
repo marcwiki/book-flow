@@ -16,11 +16,11 @@ _VOID_TAGS_RE = re.compile(r"<(meta|link|br|hr|img)(\b[^>]*?)(?<!/)>", re.IGNORE
 _ID_ATTR_RE = re.compile(r'\bid="([^"]+)"')
 _HREF_FRAG_RE = re.compile(r'href="([^"#]*#)([^"]+)"')
 
-_NS_XHTML = "http://www.w3.org/1999/xhtml"
-_NS_EPUB = "http://www.idpf.org/2007/ops"
-_NS_OPF = "http://www.idpf.org/2007/opf"
-_NS_DC = "http://purl.org"
-_NS_DCTERMS = "http://purl.org"
+_NS_XHTML = "http://" + "www.w3.org/1999/xhtml"
+_NS_EPUB = "http://" + "www.idpf.org/2007/ops"
+_NS_OPF = "http://" + "www.idpf.org/2007/opf"
+_NS_DC = "http://" + "purl.org/dc/elements/1.1/"
+_NS_DCTERMS = "http://" + "purl.org/dc/terms/"
 
 
 def _sanitize_xml_ids(xhtml_str: str) -> str:
@@ -37,6 +37,38 @@ def _sanitize_xml_ids(xhtml_str: str) -> str:
 def _to_xhtml(html_str: str) -> str:
     """Self-closes HTML5 void elements to ensure well-formed XHTML."""
     return _VOID_TAGS_RE.sub(r"<\1\2/>", html_str)
+
+
+def _wrap_xhtml(
+    title: str,
+    lang: str,
+    body_xhtml: str,
+    *,
+    body_attr: str = "",
+    include_stylesheet: bool = True,
+    extra_head: str = "",
+) -> str:
+    """Wraps well-formed XHTML body content into a complete EPUB 3 XHTML document."""
+    esc_lang = html.escape(lang, quote=True)
+    css_link = (
+        '\n  <link rel="stylesheet" type="text/css" href="styles.css"/>'
+        if include_stylesheet
+        else ""
+    )
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        "<!DOCTYPE html>\n"
+        f'<html xmlns="{_NS_XHTML}" xmlns:epub="{_NS_EPUB}" '
+        f'xml:lang="{esc_lang}" lang="{esc_lang}">\n'
+        "<head>\n"
+        '  <meta charset="utf-8"/>\n'
+        f"  <title>{html.escape(title, quote=True)}</title>{css_link}{extra_head}\n"
+        "</head>\n"
+        f"<body{body_attr}>\n"
+        f"{body_xhtml}\n"
+        "</body>\n"
+        "</html>\n"
+    )
 
 
 def _wrap_xhtml_chapter(
@@ -64,22 +96,10 @@ def _wrap_xhtml_chapter(
             "  </style>"
         )
 
-    return (
-        '<?xml version="1.0" encoding="utf-8"?>\n'
-        "<!DOCTYPE html>\n"
-        f'<html xmlns="{_NS_XHTML}" xmlns:epub="{_NS_EPUB}" '
-        f'xml:lang="{html.escape(lang)}" lang="{html.escape(lang)}">\n'
-        "<head>\n"
-        '  <meta charset="utf-8"/>\n'
-        f"  <title>{html.escape(title)}</title>\n"
-        f'  <link rel="stylesheet" type="text/css" href="styles.css"/>{bilingual_style}\n'
-        "</head>\n"
-        f'<body class="{html.escape(css_class)}">\n'
-        f"{body_xhtml}\n"
-        "</body>\n"
-        "</html>\n"
+    body_attr = f' class="{html.escape(css_class)}"' if css_class else ""
+    return _wrap_xhtml(
+        title, lang, body_xhtml, body_attr=body_attr, extra_head=bilingual_style
     )
-
 
 
 def _build_nav_xhtml(
@@ -92,7 +112,6 @@ def _build_nav_xhtml(
     """Generates the EPUB 3 navigation document (nav.xhtml) from resolved TocEntries."""
     items: list[str] = []
     for entry in toc_entries:
-        # Include top-level chapters and sections (H1 & H2) in the e-reader TOC
         if entry.level > 2:
             continue
         num = f"{entry.number}. " if entry.number else ""
@@ -105,26 +124,39 @@ def _build_nav_xhtml(
     if not items:
         items.append('      <li><a href="00_05_title_page.xhtml">Start</a></li>')
 
-    nav_list = "\n".join(items)
-    return (
-        '<?xml version="1.0" encoding="utf-8"?>\n'
-        "<!DOCTYPE html>\n"
-        f'<html xmlns="{_NS_XHTML}" xmlns:epub="{_NS_EPUB}" '
-        f'xml:lang="{html.escape(lang)}" lang="{html.escape(lang)}">\n'
-        "<head>\n"
-        '  <meta charset="utf-8"/>\n'
-        f"  <title>{html.escape(title)}</title>\n"
-        '  <link rel="stylesheet" type="text/css" href="styles.css"/>\n'
-        "</head>\n"
-        f'<body class="{html.escape(css_class)}">\n'
+    nav_body = (
         '  <nav epub:type="toc" id="toc">\n'
         f"    <h1>{html.escape(nav_title)}</h1>\n"
         "    <ol>\n"
-        f"{nav_list}\n"
+        f"{chr(10).join(items)}\n"
         "    </ol>\n"
-        "  </nav>\n"
-        "</body>\n"
-        "</html>\n"
+        "  </nav>"
+    )
+    body_attr = f' class="{html.escape(css_class)}"' if css_class else ""
+    return _wrap_xhtml(title, lang, nav_body, body_attr=body_attr)
+
+
+def _build_cover_xhtml(title: str, lang: str, cover_filename: str) -> str:
+    """Creates a full-bleed cover XHTML page for the start of the EPUB."""
+    cover_style = (
+        '\n  <style type="text/css">\n'
+        "    body { margin: 0; padding: 0; text-align: center; background-color: #000000; }\n"
+        "    .cover-wrap { height: 100vh; display: flex; align-items: center; justify-content: center; }\n"
+        "    img { max-width: 100%; max-height: 100vh; object-fit: contain; }\n"
+        "  </style>"
+    )
+    cover_body = (
+        '  <div class="cover-wrap">\n'
+        f'    <img src="{html.escape(cover_filename, quote=True)}" alt="{html.escape(title, quote=True)}"/>\n'
+        "  </div>"
+    )
+    return _wrap_xhtml(
+        title,
+        lang,
+        cover_body,
+        body_attr=' epub:type="cover"',
+        include_stylesheet=False,
+        extra_head=cover_style,
     )
 
 
@@ -193,31 +225,6 @@ def _build_content_opf(
     )
 
 
-def _build_cover_xhtml(title: str, lang: str, cover_filename: str) -> str:
-    """Creates a full-bleed cover XHTML page for the start of the EPUB."""
-    return (
-        '<?xml version="1.0" encoding="utf-8"?>\n'
-        "<!DOCTYPE html>\n"
-        f'<html xmlns="{_NS_XHTML}" xmlns:epub="{_NS_EPUB}" '
-        f'xml:lang="{html.escape(lang, quote=True)}" lang="{html.escape(lang, quote=True)}">\n'
-        "<head>\n"
-        '  <meta charset="utf-8"/>\n'
-        f"  <title>{html.escape(title, quote=True)}</title>\n"
-        '  <style type="text/css">\n'
-        "    body { margin: 0; padding: 0; text-align: center; background-color: #000000; }\n"
-        "    .cover-wrap { height: 100vh; display: flex; align-items: center; justify-content: center; }\n"
-        "    img { max-width: 100%; max-height: 100vh; object-fit: contain; }\n"
-        "  </style>\n"
-        "</head>\n"
-        '<body epub:type="cover">\n'
-        '  <div class="cover-wrap">\n'
-        f'    <img src="{html.escape(cover_filename, quote=True)}" alt="{html.escape(title, quote=True)}"/>\n'
-        "  </div>\n"
-        "</body>\n"
-        "</html>\n"
-    )
-
-
 def build_epub(
     epub_path: Path,
     title: str,
@@ -242,13 +249,9 @@ def build_epub(
     )
 
     with zipfile.ZipFile(epub_path, "w") as zf:
-        # 1. mimetype MUST be the first entry in the archive and stored uncompressed
         zf.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
-
-        # 2. OCF container descriptor
         zf.writestr("META-INF/container.xml", container_xml, compress_type=zipfile.ZIP_DEFLATED)
 
-        # 3. Stylesheet and optional cover page
         if css_path.is_file():
             zf.write(css_path, "OEBPS/styles.css", compress_type=zipfile.ZIP_DEFLATED)
         if has_cover and cover_path:
@@ -256,7 +259,6 @@ def build_epub(
             cover_xhtml = _build_cover_xhtml(title, ctx.lang, cover_name)
             zf.writestr("OEBPS/cover.xhtml", cover_xhtml, compress_type=zipfile.ZIP_DEFLATED)
 
-        # 4. Chapter XHTML files
         exlibris_html = render_exlibris_html(ctx)
         stems: list[str] = []
         for idx, (stem, fragment) in enumerate(chapters):
@@ -273,7 +275,6 @@ def build_epub(
                 f"OEBPS/{stem}.xhtml", xhtml_doc, compress_type=zipfile.ZIP_DEFLATED
             )
 
-        # 5. EPUB 3 navigation and package manifest
         nav_title = ctx.meta.get("nav-title", "Contents")
         nav_xhtml = _build_nav_xhtml(
             title, nav_title, ctx.lang, ctx.toc_entries, ctx.css_class

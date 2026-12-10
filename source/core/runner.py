@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 import re
@@ -18,12 +19,12 @@ from .i18n_props import export_all_properties, load_target_translations
 from .models import (
     Block,
     CallBlock,
+    DocNode,
     HeadingBlock,
     ParagraphBlock,
     RenderContext,
     TocEntry,
     WatermarkInfo,
-    DocNode,
     strip_label,
 )
 from .obsidian_tree import build_book_tree, render_book_tree_to_files
@@ -32,6 +33,65 @@ from .paths import DEFAULT_CSS_PATH, TYPST_LIB_DIR
 from .toc import build_book_toc
 
 TranslationLookup = Callable[[str], dict[str, str]]
+
+
+@dataclass(frozen=True)
+class BuildJob:
+    """Encapsulates all shared configuration and data for building a single target edition."""
+
+    base_dir: Path
+    book_id: str
+    book_prefix: str
+    book_title: str
+    source_lang: str
+    target_lang: str
+    included_typ_files: list[str]
+    parsed_files: dict[str, list[Block]]
+    get_trans: TranslationLookup
+    meta: dict[str, str]
+    toc_entries: list[TocEntry]
+    label_to_stem: dict[str, str]
+    master_css: Path
+    watermark: WatermarkInfo | None
+    bilingual: bool = False
+    bilingual_breakpoint: int = 640
+
+    @property
+    def lang_tag(self) -> str:
+        return (
+            f"{self.source_lang}-{self.target_lang}"
+            if self.bilingual and self.source_lang
+            else self.target_lang
+        )
+
+    def iter_chapters(self) -> Iterator[tuple[str, list[Block], dict[str, str]]]:
+        for filename in self.included_typ_files:
+            if filename in self.parsed_files:
+                stem = Path(filename).stem
+                yield stem, self.parsed_files[filename], self.get_trans(stem)
+
+    def make_context(
+        self,
+        translations: dict[str, str] | None = None,
+        *,
+        use_labels: bool = True,
+        html_ext: str = ".html",
+        toc_tag: str = "nav",
+    ) -> RenderContext:
+        return RenderContext(
+            lang=self.target_lang,
+            translations=translations or {},
+            meta=self.meta,
+            toc_entries=self.toc_entries,
+            label_to_target=dict(self.label_to_stem) if use_labels else None,
+            html_ext=html_ext,
+            toc_tag=toc_tag,
+            watermark=self.watermark,
+            bilingual=self.bilingual,
+            source_lang=self.source_lang,
+            bilingual_breakpoint=self.bilingual_breakpoint,
+        )
+
 
 def ensure_typst_installed() -> None:
     """Verifies that the 'typst' CLI binary is available on the system PATH."""
@@ -82,11 +142,11 @@ def _copy_readonly(src: Path, dst: Path) -> None:
 
 def _resolve_master_css(base_dir: Path, project_cfg: dict) -> Path:
     """Resolves either a book-specific stylesheet override or the embedded default CSS."""
-    if project_cfg.get("stylesheet"):
-        master_css = (base_dir / project_cfg["stylesheet"]).resolve()
-    else:
-        master_css = DEFAULT_CSS_PATH
-
+    master_css = (
+        (base_dir / project_cfg["stylesheet"]).resolve()
+        if project_cfg.get("stylesheet")
+        else DEFAULT_CSS_PATH
+    )
     if not master_css.is_file():
         print(f"[WARNING] Stylesheet not found at: '{master_css}'")
     return master_css
@@ -96,50 +156,42 @@ def _resolve_target_meta(
     main_blocks: list[Block], main_trans: dict[str, str]
 ) -> dict[str, str]:
     """Extracts translated '#meta-set(_key: "...")' values from main.typ."""
-    meta: dict[str, str] = {}
-    for block in main_blocks:
-        if (
-            isinstance(block, CallBlock)
-            and block.func == "meta-set"
-            and "_key" in block.params
-            and block.body
-        ):
-            key = block.params["_key"]
-            meta[key] = main_trans.get(block.label, block.body.strip())
-    return meta
+    return {
+        block.params["_key"]: main_trans.get(block.label, block.body.strip())
+        for block in main_blocks
+        if isinstance(block, CallBlock)
+        and block.func == "meta-set"
+        and "_key" in block.params
+        and block.body
+    }
 
 
-def _build_typst_sources(
-    out_dir: Path,
-    parsed_files: dict[str, list[Block]],
-    get_trans: TranslationLookup,
-    source_lang: str,
-    target_lang: str,
-    watermark: WatermarkInfo | None,
-) -> None:
-    """Reconstructs translated .typ files for a target language."""
+def _write_rendered_typst(out_dir: Path, job: BuildJob) -> None:
+    """Renders all parsed .typ files into out_dir (monolingual or bilingual)."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    for filename, blocks in parsed_files.items():
-        trans = get_trans(Path(filename).stem)
+    for filename, blocks in job.parsed_files.items():
         rendered = render_typst_file(
-            filename, blocks, trans, source_lang, target_lang, watermark=watermark
+            filename=filename,
+            blocks=blocks,
+            translations=job.get_trans(Path(filename).stem),
+            source_lang=job.source_lang,
+            target_lang=job.target_lang,
+            watermark=job.watermark,
+            bilingual=job.bilingual,
         )
-        (out_dir / filename).write_text(rendered, encoding="utf-8")
-    print(f"[typst:{target_lang}] Updated sources in '{out_dir}'.")
+        target_file = out_dir / filename
+        target_file.parent.mkdir(parents=True, exist_ok=True)
+        target_file.write_text(rendered, encoding="utf-8")
+
+
+def _build_typst_sources(out_dir: Path, job: BuildJob) -> None:
+    """Reconstructs translated .typ files for a target language."""
+    _write_rendered_typst(out_dir, job)
+    print(f"[typst:{job.lang_tag}] Updated sources in '{out_dir}'.")
 
 
 def _build_pdf(
-    pdf_out: Path,
-    typst_source_folder: Path | None,
-    base_dir: Path,
-    target_lang: str,
-    *,
-    bilingual: bool = False,
-    source_lang: str = "",
-    included_typ_files: list[str] | None = None,
-    parsed_files: dict[str, list[Block]] | None = None,
-    get_trans: TranslationLookup | None = None,
-    watermark: WatermarkInfo | None = None,
+    pdf_out: Path, job: BuildJob, typst_source_folder: Path | None = None
 ) -> None:
     """Compiles a print-ready PDF (monolingual or bilingual) inside an isolated temporary root."""
     pdf_out.parent.mkdir(parents=True, exist_ok=True)
@@ -148,31 +200,13 @@ def _build_pdf(
     with tempfile.TemporaryDirectory(prefix="bookflow_typst_") as tmp_dir:
         tmp_root = Path(tmp_dir)
 
-        if bilingual:
-            # Zweisprachige .typ-Dateien direkt aus dem AST ins tmp_root schreiben
-            if bilingual:
-                assert parsed_files and get_trans
-                for filename, blocks in parsed_files.items():
-                    stem = Path(filename).stem
-                    typ_content = render_typst_file(
-                        filename=filename,
-                        blocks=blocks,
-                        translations=get_trans(stem),
-                        source_lang=source_lang,
-                        target_lang=target_lang,
-                        watermark=watermark,
-                        bilingual=True,
-                    )
-                    out_file = tmp_root / filename
-                    out_file.parent.mkdir(parents=True, exist_ok=True)
-                    out_file.write_text(typ_content, encoding="utf-8")
-
+        if job.bilingual:
+            _write_rendered_typst(tmp_root, job)
         else:
-            # Bestehender Weg für einsprachiges PDF
             assert typst_source_folder is not None
             shutil.copytree(typst_source_folder, tmp_root, dirs_exist_ok=True)
 
-        book_images_dir = base_dir / "images"
+        book_images_dir = job.base_dir / "images"
         if book_images_dir.is_dir():
             shutil.copytree(book_images_dir, tmp_root / "images", dirs_exist_ok=True)
 
@@ -195,229 +229,102 @@ def _build_pdf(
             encoding="utf-8",
         )
 
-    lang_label = f"{source_lang}-{target_lang}" if bilingual and source_lang else target_lang
     if result.returncode == 0:
-        print(f"[pdf:{lang_label}] Built PDF at '{pdf_out}'.")
+        print(f"[pdf:{job.lang_tag}] Built PDF at '{pdf_out}'.")
     else:
-        print(f"[ERROR pdf:{lang_label}] Typst compilation failed:\n{result.stderr}")
+        print(f"[ERROR pdf:{job.lang_tag}] Typst compilation failed:\n{result.stderr}")
 
 
-
-def _build_html(
-    html_dir: Path,
-    book_id: str,
-    book_title: str,
-    target_lang: str,
-    included_typ_files: list[str],
-    parsed_files: dict[str, list[Block]],
-    get_trans: TranslationLookup,
-    target_meta: dict[str, str],
-    toc_entries: list[TocEntry],
-    label_to_stem: dict[str, str],
-    master_css: Path,
-    watermark: WatermarkInfo | None,
-    source_lang: str = "",
-    bilingual= False,
-    bilingual_breakpoint: int = 640,
-) -> None:
+def _build_html(html_dir: Path, job: BuildJob) -> None:
     """Generates both per-chapter HTML files and a combined single-page HTML edition."""
     html_dir.mkdir(parents=True, exist_ok=True)
     book_out_root = html_dir.parent
-    css_name = master_css.name
-    _copy_readonly(master_css, book_out_root / css_name)
+    css_name = job.master_css.name
+    _copy_readonly(job.master_css, book_out_root / css_name)
 
     all_sections_html: list[str] = []
+    base_ctx = job.make_context(use_labels=False)
 
-    single_page_ctx = RenderContext(
-        lang=target_lang,
-        translations={},
-        meta=target_meta,
-        toc_entries=toc_entries,
-        label_to_target=None,
-        watermark=watermark,
-    )
-
-    for filename in included_typ_files:
-        if filename not in parsed_files:
-            continue
-        stem = Path(filename).stem
-        blocks = parsed_files[filename]
-        trans = get_trans(stem)
-
-        chapter_ctx = RenderContext(
-            lang=target_lang,
-            translations=trans,
-            meta=target_meta,
-            toc_entries=toc_entries,
-            label_to_target=label_to_stem,
-            watermark=watermark,
-            bilingual=bilingual,
-            source_lang=source_lang,
-            bilingual_breakpoint=bilingual_breakpoint,
-        )
-
-        chapter_fragment = render_html_fragment(blocks, chapter_ctx)
+    for stem, blocks, trans in job.iter_chapters():
+        chapter_ctx = job.make_context(trans, use_labels=True)
         chapter_doc = wrap_html_document(
-            book_title,
-            target_lang,
-            chapter_fragment,
+            job.book_title,
+            job.target_lang,
+            render_html_fragment(blocks, chapter_ctx),
             stylesheet=f"../{css_name}",
             ctx=chapter_ctx,
         )
         (html_dir / f"{stem}.html").write_text(chapter_doc, encoding="utf-8")
 
-        single_page_ctx = RenderContext(
-            lang=target_lang,
-            translations=trans,
-            meta=target_meta,
-            toc_entries=toc_entries,
-            label_to_target=None,
-            watermark=watermark,
-            bilingual=bilingual,
-            source_lang=source_lang,
-            bilingual_breakpoint=bilingual_breakpoint,
-        )
-        single_page_fragment = render_html_fragment(blocks, single_page_ctx)
+        single_ctx = job.make_context(trans, use_labels=False)
+        single_fragment = render_html_fragment(blocks, single_ctx)
         all_sections_html.append(
-            f'<section id="file-{stem}">\n{single_page_fragment}\n</section>'
+            f'<section id="file-{stem}">\n{single_fragment}\n</section>'
         )
 
-    lang_tag = (
-        f"{source_lang}-{target_lang}"
-        if bilingual and source_lang
-        else target_lang
-    )
-    full_book_path = book_out_root / f"{book_id}_{lang_tag}.html"
+    full_book_path = book_out_root / f"{job.book_id}_{job.lang_tag}.html"
     full_book_doc = wrap_html_document(
-        book_title,
-        target_lang,
+        job.book_title,
+        job.target_lang,
         "\n<hr>\n".join(all_sections_html),
         stylesheet=css_name,
-        ctx=single_page_ctx,
+        ctx=base_ctx,
     )
     full_book_path.write_text(full_book_doc, encoding="utf-8")
     print(
-        f"[html:{target_lang}] Built {len(included_typ_files)} chapters in '{html_dir}'"
+        f"[html:{job.lang_tag}] Built {len(all_sections_html)} chapters in '{html_dir}'"
         f" + '{full_book_path}'."
     )
 
 
-def _build_epub(
-    epub_out: Path,
-    base_dir: Path,
-    book_title: str,
-    target_lang: str,
-    included_typ_files: list[str],
-    parsed_files: dict[str, list[Block]],
-    get_trans: TranslationLookup,
-    target_meta: dict[str, str],
-    toc_entries: list[TocEntry],
-    label_to_stem: dict[str, str],
-    master_css: Path,
-    watermark: WatermarkInfo | None,
-    source_lang: str = "",
-    bilingual: bool = False,
-    bilingual_breakpoint: int = 640,
-) -> None:
+def _build_epub(epub_out: Path, job: BuildJob) -> None:
     """Packages all chapters, cover art, and stylesheet into a standards-compliant EPUB 3."""
-    book_author = target_meta.get("book-author", "Book-Flow")
-    cover_file = base_dir / "images" / "cover.jpeg"
+    book_author = job.meta.get("book-author", "Book-Flow")
+    cover_file = job.base_dir / "images" / "cover.jpeg"
+    base_ctx = job.make_context(html_ext=".xhtml", toc_tag="div")
 
-    epub_ctx = RenderContext(
-        lang=target_lang,
-        translations={},
-        meta=target_meta,
-        toc_entries=toc_entries,
-        label_to_target=label_to_stem,
-        html_ext=".xhtml",
-        toc_tag="div",
-        watermark=watermark,
-        bilingual=bilingual,
-        source_lang=source_lang,
-        bilingual_breakpoint=bilingual_breakpoint,
-    )
-
-    epub_chapters: list[tuple[str, str]] = []
-    for filename in included_typ_files:
-        if filename not in parsed_files:
-            continue
-        stem = Path(filename).stem
-        epub_ctx = RenderContext(
-            lang=target_lang,
-            translations=get_trans(stem),
-            meta=target_meta,
-            toc_entries=toc_entries,
-            label_to_target=label_to_stem,
-            html_ext=".xhtml",
-            toc_tag="div",
-            watermark=watermark,
-            bilingual=bilingual,
-            source_lang=source_lang,
-            bilingual_breakpoint=bilingual_breakpoint,
+    epub_chapters = [
+        (
+            stem,
+            render_html_fragment(
+                blocks,
+                job.make_context(trans, html_ext=".xhtml", toc_tag="div"),
+            ),
         )
-        fragment = render_html_fragment(parsed_files[filename], epub_ctx)
-        epub_chapters.append((stem, fragment))
-
+        for stem, blocks, trans in job.iter_chapters()
+    ]
 
     build_epub(
         epub_path=epub_out,
-        title=book_title,
+        title=job.book_title,
         author=book_author,
         chapters=epub_chapters,
-        css_path=master_css,
+        css_path=job.master_css,
         cover_path=cover_file if cover_file.is_file() else None,
-        ctx=epub_ctx,
+        ctx=base_ctx,
     )
-    print(f"[epub:{target_lang}] Packaged {len(epub_chapters)} chapters into '{epub_out}'.")
+    print(f"[epub:{job.lang_tag}] Packaged {len(epub_chapters)} chapters into '{epub_out}'.")
 
 
-def _build_obsidian(
-    obs_dir: Path,
-    book_title: str,
-    target_lang: str,
-    included_typ_files: list[str],
-    parsed_files: dict[str, list[Block]],
-    get_trans: TranslationLookup,
-    target_meta: dict[str, str],
-    toc_entries: list[TocEntry],
-    label_to_stem: dict[str, str],
-    master_css: Path,
-    watermark: WatermarkInfo | None,
-    source_lang: str = "",
-    bilingual: bool = False,
-    bilingual_breakpoint: int = 640,
-    book_prefix: str = "man",
-) -> None:
+def _build_obsidian(obs_dir: Path, job: BuildJob) -> None:
     """Generates a self-contained Obsidian Knowledge Vault with MOCs and enabled CSS snippet."""
     obs_dir.mkdir(parents=True, exist_ok=True)
 
-    if master_css.is_file():
+    if job.master_css.is_file():
         snippets_dir = obs_dir / ".obsidian" / "snippets"
         snippets_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(master_css, snippets_dir / master_css.name)
-        _enable_obsidian_snippet(snippets_dir, master_css.name)
+        shutil.copy2(job.master_css, snippets_dir / job.master_css.name)
+        _enable_obsidian_snippet(snippets_dir, job.master_css.name)
 
     merged_trans: dict[str, str] = {}
     chapter_files: list[tuple[str, list[Block]]] = []
-    for filename in included_typ_files:
-        if filename not in parsed_files:
-            continue
-        merged_trans.update(get_trans(Path(filename).stem))
-        chapter_files.append((filename, parsed_files[filename]))
+    for filename in job.included_typ_files:
+        if filename in job.parsed_files:
+            merged_trans.update(job.get_trans(Path(filename).stem))
+            chapter_files.append((filename, job.parsed_files[filename]))
 
-    obs_ctx = RenderContext(
-        lang=target_lang,
-        translations=merged_trans,
-        meta=target_meta,
-        toc_entries=toc_entries,
-        label_to_target=dict(label_to_stem),
-        watermark=watermark,
-        bilingual=bilingual,
-        source_lang=source_lang,
-        bilingual_breakpoint=bilingual_breakpoint,
-    )
-
-    book_root = build_book_tree(chapter_files, obs_ctx, book_prefix=book_prefix)
+    obs_ctx = job.make_context(merged_trans)
+    book_root = build_book_tree(chapter_files, obs_ctx, book_prefix=job.book_prefix)
 
     for sub in ("moc", "content"):
         sub_dir = obs_dir / sub
@@ -429,12 +336,12 @@ def _build_obsidian(
     for rel_path, md_content in md_files.items():
         (obs_dir / rel_path).write_text(md_content, encoding="utf-8")
 
-    toc_by_label = {entry.label: entry for entry in toc_entries}
+    toc_by_label = {entry.label: entry for entry in job.toc_entries}
 
     def _index_line(top_node: DocNode) -> str:
         entry = toc_by_label.get(top_node.label)
         if (
-            bilingual
+            job.bilingual
             and entry
             and entry.src_title
             and strip_label(entry.src_title) != strip_label(entry.title)
@@ -442,12 +349,12 @@ def _build_obsidian(
             return f"- [[{top_node.stem}|{entry.src_title} / {entry.title}]]"
         return f"- [[{top_node.stem}|{top_node.title}]]"
 
-    toc_lines = [f"# {book_title}", ""] + [
+    toc_lines = [f"# {job.book_title}", ""] + [
         _index_line(top_node) for top_node in book_root.children
     ]
     (obs_dir / "_Book_Index.md").write_text("\n".join(toc_lines) + "\n", encoding="utf-8")
     print(
-        f"[obsidian:{target_lang}] Created {len(md_files)} note files + _Book_Index.md in '{obs_dir}'."
+        f"[obsidian:{job.lang_tag}] Created {len(md_files)} note files + _Book_Index.md in '{obs_dir}'."
     )
 
 
@@ -486,15 +393,20 @@ def run_pipeline(
     included_typ_files = re.findall(r'#include\s+"([^"]+\.typ)"', main_raw)
     master_css = _resolve_master_css(base_dir, proj)
 
+    builders: list[tuple[str, bool, Callable[[Path, BuildJob], None]]] = [
+        ("html", False, _build_html),
+        ("html_bilingual", True, _build_html),
+        ("epub", False, _build_epub),
+        ("epub_bilingual", True, _build_epub),
+        ("obsidian", False, _build_obsidian),
+        ("obsidian_bilingual", True, _build_obsidian),
+    ]
+
     for target in config.get("targets", []):
         t_lang = target["lang"]
         t_prop_rel = target.get("i18n_target_dir")
         t_prop_dir = (base_dir / t_prop_rel).resolve() if t_prop_rel else None
         outputs = target.get("outputs", {})
-        stacked_funcs = set(
-            target.get("bilingual_stacked_funcs")
-            or proj.get("bilingual_stacked_funcs", [])
-        )
 
         def get_trans(
             stem: str, prop_dir: Path | None = t_prop_dir, lang: str = t_lang
@@ -503,16 +415,38 @@ def run_pipeline(
 
         target_meta = _resolve_target_meta(main_blocks, get_trans("main"))
         book_title = target_meta.get("book-title", f"Book ({t_lang})")
+        bp = int(target.get("bilingual_breakpoint", 640))
+
+        needs_toc = any(key in outputs for key, _, _ in builders)
+        toc_entries = (
+            build_book_toc(included_typ_files, parsed_files, get_trans)
+            if needs_toc
+            else []
+        )
+
+        mono_job = BuildJob(
+            base_dir=base_dir,
+            book_id=book_id,
+            book_prefix=book_prefix,
+            book_title=book_title,
+            source_lang=source_lang,
+            target_lang=t_lang,
+            included_typ_files=included_typ_files,
+            parsed_files=parsed_files,
+            get_trans=get_trans,
+            meta=target_meta,
+            toc_entries=toc_entries,
+            label_to_stem=label_to_stem,
+            master_css=master_css,
+            watermark=watermark,
+            bilingual=False,
+            bilingual_breakpoint=bp,
+        )
+        # Creates an exact copy of mono_job, but with `bilingual=True`
+        bi_job = replace(mono_job, bilingual=True)
 
         if "typst" in outputs:
-            _build_typst_sources(
-                (base_dir / outputs["typst"]).resolve(),
-                parsed_files,
-                get_trans,
-                source_lang,
-                t_lang,
-                watermark,
-            )
+            _build_typst_sources((base_dir / outputs["typst"]).resolve(), mono_job)
 
         if "pdf" in outputs:
             typst_src = (
@@ -520,101 +454,12 @@ def run_pipeline(
                 if "typst" in outputs
                 else src_dir
             )
-            _build_pdf(
-                (base_dir / outputs["pdf"]).resolve(),
-                typst_src,
-                base_dir,
-                t_lang,
-            )
+            _build_pdf((base_dir / outputs["pdf"]).resolve(), mono_job, typst_src)
 
         if "pdf_bilingual" in outputs:
-            _build_pdf(
-                (base_dir / outputs["pdf_bilingual"]).resolve(),
-                None,
-                base_dir,
-                t_lang,
-                bilingual=True,
-                source_lang=source_lang,
-                included_typ_files=included_typ_files,
-                parsed_files=parsed_files,
-                get_trans=get_trans,
-                watermark=watermark,
-            )
+            _build_pdf((base_dir / outputs["pdf_bilingual"]).resolve(), bi_job)
 
-        bp = int(target.get("bilingual_breakpoint", 640))
-
-        toc_entries = (
-            build_book_toc(included_typ_files, parsed_files, get_trans)
-            if any(
-                fmt in outputs
-                for fmt in (
-                    "html",
-                    "html_bilingual",
-                    "epub",
-                    "epub_bilingual",
-                    "obsidian",
-                    "obsidian_bilingual",
-                )
-            )
-            else []
-        )
-
-        for out_key, is_bilingual in (("html", False), ("html_bilingual", True)):
+        for out_key, is_bilingual, builder_fn in builders:
             if out_key in outputs:
-                _build_html(
-                    (base_dir / outputs[out_key]).resolve(),
-                    book_id,
-                    book_title,
-                    t_lang,
-                    included_typ_files,
-                    parsed_files,
-                    get_trans,
-                    target_meta,
-                    toc_entries,
-                    label_to_stem,
-                    master_css,
-                    watermark,
-                    source_lang=source_lang,
-                    bilingual=is_bilingual,
-                    bilingual_breakpoint=bp,
-                )
-
-        for out_key, is_bilingual in (("epub", False), ("epub_bilingual", True)):
-            if out_key in outputs:
-                _build_epub(
-                    (base_dir / outputs[out_key]).resolve(),
-                    base_dir,
-                    book_title,
-                    t_lang,
-                    included_typ_files,
-                    parsed_files,
-                    get_trans,
-                    target_meta,
-                    toc_entries,
-                    label_to_stem,
-                    master_css,
-                    watermark,
-                    source_lang=source_lang,
-                    bilingual=is_bilingual,
-                    bilingual_breakpoint=bp,
-                )
-
-        for out_key, is_bilingual in (("obsidian", False), ("obsidian_bilingual", True)):
-            if out_key in outputs:
-                _build_obsidian(
-                    (base_dir / outputs[out_key]).resolve(),
-                    book_title,
-                    t_lang,
-                    included_typ_files,
-                    parsed_files,
-                    get_trans,
-                    target_meta,
-                    toc_entries,
-                    label_to_stem,
-                    master_css,
-                    watermark,
-                    source_lang=source_lang,
-                    bilingual=is_bilingual,
-                    bilingual_breakpoint=bp,
-                    book_prefix=book_prefix,
-                )
+                job = bi_job if is_bilingual else mono_job
+                builder_fn((base_dir / outputs[out_key]).resolve(), job)

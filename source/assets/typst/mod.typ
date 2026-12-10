@@ -9,7 +9,9 @@
   layout-title-page,
   layout-mainmatter,
   make-header,
-  set-watermark, render-exlibris, watermark-footer,
+  set-watermark,
+  render-exlibris,
+  watermark-footer,
 )
 #import "elements.typ": apply-base-styles, intro-cursive
 #import "headings.typ": *
@@ -32,13 +34,13 @@
 
   set page(
     ..(if bilingual {
-      (width: 170mm, height: 240mm)
+      (width: bilingual-page-width, height: bilingual-page-height)
     } else {
       (paper: page-size)
     }),
     margin: (
-      inside: if bilingual { 2.0cm } else { margin-inside },
-      outside: if bilingual { 1.6cm } else { margin-outside },
+      inside: if bilingual { bilingual-margin-inside } else { margin-inside },
+      outside: if bilingual { bilingual-margin-outside } else { margin-outside },
       top: margin-y,
       bottom: margin-y,
     ),
@@ -75,6 +77,7 @@
   )
 }
 
+// 2. Bilingual headings with synchronized chapter numbering
 #let bilingual-head(src, tgt, numbered: auto) = {
   box(width: 100% + 12mm)[
     #grid(
@@ -84,24 +87,22 @@
         #src
       ],
       none,
-      // Schiebt die rechte Überschrift inklusive Nummer exakt 3mm nach links
       pad(left: -3mm)[
         #box(width: 100%)[
           #set text(hyphenate: true)
           #context {
             let show-num = if numbered == auto {
               let prev = query(selector(heading).before(here(), inclusive: true))
-              prev.len() > 0 and prev.last().has("label") and "cl-numbered" in str(prev.last().label)
+              prev.len() > 0 and is-numbered-heading(prev.last())
             } else {
               numbered
             }
 
             if show-num {
-              let num = cl-chapter-counter.get().first() + 1
               grid(
                 columns: (auto, 1fr),
                 column-gutter: 0.4em,
-                [#num.],
+                [#chapter-num-current()],
                 tgt,
               )
             } else {
@@ -120,6 +121,6 @@
     width: 100%,
     stroke: (left: 2pt + luma(180)),
     inset: (left: 1em, y: 0.2em),
-    tgt
+    tgt,
   )
 }

@@ -1,5 +1,3 @@
-
-// docs/lib/constants.typ
 // Key Design Guidelines for Typography, Colors, and Page Margins
 
 // Fonts
@@ -20,5 +18,14 @@
 #let margin-inside = 2.5cm
 #let margin-outside = 2cm
 #let margin-y = 2.5cm
+
+// Bilingual Edition Metrics
+#let bilingual-page-width = 170mm
+#let bilingual-page-height = 240mm
+#let bilingual-margin-inside = 2.0cm
+#let bilingual-margin-outside = 1.6cm
+
+// Layout Grid & Text Defaults
+#let axis-left = 20mm
 #let text-base-size = 10.5pt
 #let leading-space = 0.65em

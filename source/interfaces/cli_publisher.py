@@ -2,32 +2,25 @@
 
 from __future__ import annotations
 
-import argparse
 from pathlib import Path
 import sys
 
 from source.core.build_bundle import create_delivery_bundle
-from source.core.models import DeliveryOrder, TypstSubsetError, WatermarkInfo
+from source.core.models import DeliveryOrder, WatermarkInfo
 from source.core.runner import run_pipeline
+from .cli_common import (
+    create_base_parser,
+    resolve_config_path,
+    resolve_workspace_root,
+    run_cli_safe,
+)
 
 
 def main() -> None:
     """Entry point for the 'bookflow-publish' command-line tool."""
-    parser = argparse.ArgumentParser(
-        description="Book-Flow Publisher CLI: Batch production, Social DRM watermarking, and delivery ZIP bundles."
-    )
-    parser.add_argument(
-        "mode",
-        nargs="?",
-        default="all",
-        choices=["extract", "build", "all"],
-        help="Pipeline mode to execute (default: all)",
-    )
-    parser.add_argument(
-        "config",
-        nargs="?",
-        default="books/manual/config.yaml",
-        help="Path to the book config.yaml file (default: books/manual/config.yaml)",
+    parser = create_base_parser(
+        description="Book-Flow Publisher CLI: Batch production, Social DRM watermarking, and delivery ZIP bundles.",
+        default_mode="all",
     )
     parser.add_argument(
         "--all-books",
@@ -58,19 +51,17 @@ def main() -> None:
         if not configs:
             print("[ERROR] No books/*/config.yaml files found.", file=sys.stderr)
             sys.exit(1)
+        resolved_configs = [c.resolve() for c in configs]
     else:
-        configs = [Path(args.config)]
+        resolved_configs = [resolve_config_path(args.config)]
 
-    try:
-        for cfg in configs:
-            if not cfg.is_file():
-                print(f"[ERROR] Configuration file not found: '{cfg}'", file=sys.stderr)
-                sys.exit(1)
-
+    def _run_batch() -> None:
+        for cfg in resolved_configs:
             run_pipeline(cfg, mode=args.mode, watermark=watermark)
 
             if args.bundle:
                 book_dir = cfg.parent
+                workspace_root = resolve_workspace_root(cfg)
                 order = DeliveryOrder(
                     order_id=watermark.order_id if watermark else "PUBLISHER-BUILD",
                     customer_name=watermark.buyer_name if watermark else "Publisher",
@@ -80,14 +71,12 @@ def main() -> None:
                 )
                 bundle_path = create_delivery_bundle(
                     order=order,
-                    artifacts_dir=Path("out") / book_dir.name,
-                    bundle_output_dir=Path("workspace/bundles"),
+                    artifacts_dir=workspace_root / "out" / book_dir.name,
+                    bundle_output_dir=workspace_root / "workspace" / "bundles",
                 )
                 print(f"[BUNDLE] Created delivery package: {bundle_path}")
 
-    except TypstSubsetError as err:
-        print(f"\n[TYPST SUBSET SYNTAX ERROR] {err}", file=sys.stderr)
-        sys.exit(2)
+    run_cli_safe(_run_batch)
 
 
 if __name__ == "__main__":

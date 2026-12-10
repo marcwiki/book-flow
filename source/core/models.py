@@ -151,6 +151,16 @@ class DeliveryOrder:
         assert watermark is not None
         return watermark
 
+@dataclass(frozen=True)
+class BilingualText:
+    """Resolved source and target text pair for a translatable block."""
+
+    src: str
+    tgt: str
+
+    @property
+    def is_different(self) -> bool:
+        return strip_label(self.src) != strip_label(self.tgt)
 
 @dataclass
 class RenderContext:
@@ -181,8 +191,16 @@ class RenderContext:
                 return entry.number
         return None
 
-    def resolve_call_params(self, block: CallBlock) -> dict[str, str]:
+    def resolve_pair(self, label: str, src_text: str) -> BilingualText:
+        """Resolves (source, target) text pair for a label."""
+        return BilingualText(src=src_text, tgt=self.translations.get(label, src_text))
+
+    def resolve_call_params(
+        self, block: CallBlock, *, use_target: bool = True
+    ) -> dict[str, str]:
         """Resolves translatable named arguments on a CallBlock, preserving '_' parameters."""
+        if not use_target:
+            return dict(block.params)
         return {
             key: (
                 val
@@ -191,6 +209,7 @@ class RenderContext:
             )
             for key, val in block.params.items()
         }
+
 
 _LABEL_SUFFIX_RE = re.compile(r"\s*<[^>]+>\s*$")
 

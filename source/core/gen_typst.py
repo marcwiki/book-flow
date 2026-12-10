@@ -10,72 +10,134 @@ from .models import (
     HeadingBlock,
     ParagraphBlock,
     RawBlock,
+    RenderContext,
     WatermarkInfo,
     strip_label,
 )
+from .renderer_base import BaseBlockRenderer
 from .toc import detect_heading_level
 
-# Matches unescaped double quotes not preceded by a backslash
 _UNESCAPED_QUOTE = re.compile(r'(?<!\\)"')
+
 
 def _escape_typst_str(value: str) -> str:
     """Escapes unescaped double quotes inside Typst string literals."""
     return _UNESCAPED_QUOTE.sub(r'\"', value)
 
-def _render_call_block_single(
-    block: CallBlock, translations: dict[str, str], use_target: bool
-) -> str:
-    """Renders a single language version of a CallBlock without duplicate labels."""
-    if block.label.startswith("_outline_"):
-        return block.raw
 
-    param_parts: list[str] = []
-    for param_name, param_val in block.params.items():
-        if param_name.startswith("_") or not use_target:
-            final_val = param_val
-        else:
-            final_val = translations.get(f"{block.label}.{param_name}", param_val)
-        param_parts.append(f'{param_name}: "{_escape_typst_str(final_val)}"')
+class TypstRenderer(BaseBlockRenderer):
+    """Reconstructs valid Typst source files from AST blocks and RenderContext."""
 
-    args_str = f"({', '.join(param_parts)})" if param_parts else ""
-    label_suffix = f" <{block.label}>" if not use_target else ""  # Label nur 1x vergeben!
+    def __init__(self, ctx: RenderContext, filename: str = "") -> None:
+        super().__init__(ctx)
+        self.filename = filename
+        self._watermark_inserted = False
+        self._watermark_line: str | None = None
 
-    if block.body is None:
-        return f"#{block.func}{args_str}{label_suffix}"
+        if filename == "main.typ" and ctx.watermark is not None:
+            buyer = _escape_typst_str(ctx.watermark.buyer_name)
+            order = _escape_typst_str(ctx.watermark.order_id)
+            fp = _escape_typst_str(ctx.watermark.fingerprint)
+            self._watermark_line = (
+                f'#set-watermark(buyer: "{buyer}", order: "{order}", hash: "{fp}")'
+            )
 
-    body_text = (
-        translations.get(block.label, block.body.strip())
-        if use_target
-        else block.body.strip()
-    )
-    if "\n" in block.body:
-        return f"#{block.func}{args_str}[\n  {body_text}\n]{label_suffix}"
-    return f"#{block.func}{args_str}[{body_text}]{label_suffix}"
+    def _format_call(
+        self,
+        block: CallBlock,
+        *,
+        use_target: bool = True,
+        include_label: bool = True,
+    ) -> str:
+        """Formats a single CallBlock in source or target language."""
+        if block.label.startswith("_outline_"):
+            return block.raw
 
+        params = self.ctx.resolve_call_params(block, use_target=use_target)
+        args = ", ".join(f'{k}: "{_escape_typst_str(v)}"' for k, v in params.items())
+        args_str = f"({args})" if args else ""
+        label_str = f" <{block.label}>" if include_label else ""
 
-def _render_call_block(block: CallBlock, translations: dict[str, str]) -> str:
-    """Reconstructs a top-level Typst macro call with translated parameters and body."""
-    if block.label.startswith("_outline_"):
-        return block.raw
+        if block.body is None:
+            return f"#{block.func}{args_str}{label_str}"
 
-    param_parts: list[str] = []
-    for param_name, param_val in block.params.items():
-        if param_name.startswith("_"):
-            final_val = param_val
-        else:
-            final_val = translations.get(f"{block.label}.{param_name}", param_val)
-        param_parts.append(f'{param_name}: "{_escape_typst_str(final_val)}"')
+        pair = self.ctx.resolve_pair(block.label, block.body.strip())
+        body = pair.tgt if use_target else pair.src
+        if "\n" in block.body:
+            return f"#{block.func}{args_str}[\n  {body}\n]{label_str}"
+        return f"#{block.func}{args_str}[{body}]{label_str}"
 
-    args_str = f"({', '.join(param_parts)})" if param_parts else ""
+    def render_raw(self, block: RawBlock) -> str:
+        raw_text = block.raw
+        if self.filename != "main.typ":
+            return raw_text
 
-    if block.body is None:
-        return f"#{block.func}{args_str} <{block.label}>"
+        if "book-template.with" in raw_text:
+            if self.ctx.source_lang:
+                raw_text = raw_text.replace(
+                    f'lang: "{self.ctx.source_lang}"', f'lang: "{self.ctx.lang}"'
+                )
+            if self.ctx.bilingual:
+                raw_text = raw_text.replace(
+                    "book-template.with(", "book-template.with(bilingual: true, "
+                )
 
-    body_text = translations.get(block.label, block.body.strip())
-    if "\n" in block.body:
-        return f"#{block.func}{args_str}[\n  {body_text}\n] <{block.label}>"
-    return f"#{block.func}{args_str}[{body_text}] <{block.label}>"
+        if (
+            self._watermark_line
+            and not self._watermark_inserted
+            and "#import" not in raw_text
+            and not raw_text.strip().startswith("//")
+        ):
+            self._watermark_inserted = True
+            return f"{self._watermark_line}\n\n{raw_text}"
 
+        return raw_text
+
+    def render_heading(self, block: HeadingBlock) -> str:
+        pair = self.ctx.resolve_pair(block.label, block.text)
+        prefix = "=" * block.level
+        if self.ctx.bilingual and pair.is_different:
+            return f"{prefix} #bilingual-head[{pair.src}][{pair.tgt}] <{block.label}>"
+        text = pair.src if self.ctx.bilingual else pair.tgt
+        return f"{prefix} {text} <{block.label}>"
+
+    def render_paragraph(self, block: ParagraphBlock) -> str:
+        pair = self.ctx.resolve_pair(block.label, block.text)
+        if self.ctx.bilingual and pair.is_different:
+            return f"#bilingual-pair[\n  {pair.src}\n][\n  {pair.tgt}\n] <{block.label}>"
+        text = pair.src if self.ctx.bilingual else pair.tgt
+        return f"{text} <{block.label}>"
+
+    def render_call(self, block: CallBlock) -> str:
+        if not self.ctx.bilingual:
+            return self._format_call(block, use_target=True, include_label=True)
+
+        if block.label.startswith("_outline_"):
+            return block.raw
+
+        if detect_heading_level(block) is not None and block.body is not None:
+            pair = self.ctx.resolve_pair(block.label, block.body.strip())
+            if not pair.is_different:
+                return self._format_call(block, use_target=False, include_label=True)
+            params = self.ctx.resolve_call_params(block, use_target=True)
+            args = ", ".join(f'{k}: "{_escape_typst_str(v)}"' for k, v in params.items())
+            args_str = f"({args})" if args else ""
+            return f"#{block.func}{args_str}[#bilingual-head[{pair.src}][{pair.tgt}]] <{block.label}>"
+
+        if block.func == "meta-teaser" and block.body is not None:
+            pair = self.ctx.resolve_pair(block.label, block.body.strip())
+            if not pair.is_different:
+                return self._format_call(block, use_target=False, include_label=True)
+            return f"#meta-teaser[#bilingual-pair[{pair.src}][{pair.tgt}]] <{block.label}>"
+
+        src_call = self._format_call(block, use_target=False, include_label=True)
+        tgt_call = self._format_call(block, use_target=True, include_label=False)
+
+        if strip_label(src_call) == strip_label(tgt_call):
+            return src_call
+        if block.func.startswith(("grid_", "grid-")):
+            return f"{src_call}\n#bilingual-block[\n  {tgt_call}\n]"
+        return f"#bilingual-pair[\n  {src_call}\n][\n  {tgt_call}\n]"
 
 
 def render_typst_file(
@@ -86,123 +148,13 @@ def render_typst_file(
     target_lang: str,
     watermark: WatermarkInfo | None = None,
     bilingual: bool = False,
-        stacked_funcs: set[str] | None = None,
 ) -> str:
     """Reconstructs a valid Typst source file from AST blocks and target translations."""
-    out_chunks: list[str] = []
-
-    watermark_line: str | None = None
-    if filename == "main.typ" and watermark is not None:
-        buyer = _escape_typst_str(watermark.buyer_name)
-        order = _escape_typst_str(watermark.order_id)
-        fp = _escape_typst_str(watermark.fingerprint)
-        watermark_line = (
-            f'#set-watermark(buyer: "{buyer}", order: "{order}", hash: "{fp}")'
-        )
-
-    watermark_inserted = False
-    for block in blocks:
-        if isinstance(block, RawBlock):
-            raw_text = block.raw
-            if filename == "main.typ":
-                if "book-template.with" in raw_text:
-                    raw_text = raw_text.replace(
-                        f'lang: "{source_lang}"', f'lang: "{target_lang}"'
-                    )
-                    if bilingual:
-                        raw_text = raw_text.replace(
-                            "book-template.with(", "book-template.with(bilingual: true, "
-                        )
-                # Inject the Social DRM watermark right after #import (before #show rules)
-                if (
-                    watermark_line
-                    and not watermark_inserted
-                    and "#import" not in raw_text
-                    and not raw_text.strip().startswith("//")
-                ):
-                    out_chunks.append(watermark_line)
-                    watermark_inserted = True
-            out_chunks.append(raw_text)
-
-        elif isinstance(block, HeadingBlock):
-            if bilingual:
-                src_text = block.text
-                tgt_text = translations.get(block.label, src_text)
-                if strip_label(src_text) == strip_label(tgt_text):
-                    out_chunks.append(f"{'=' * block.level} {src_text} <{block.label}>")
-                else:
-                    # Überschrift zweisprachig (Label bleibt am deutschen Original für Verweise)
-                    out_chunks.append(
-                        f"{'=' * block.level} #bilingual-head[{src_text}][{tgt_text}] <{block.label}>"
-                    )
-            else:
-                text = translations.get(block.label, block.text)
-                out_chunks.append(f"{'=' * block.level} {text} <{block.label}>")
-
-        elif isinstance(block, ParagraphBlock):
-            if bilingual:
-                src_text = block.text
-                tgt_text = translations.get(block.label, src_text)
-                if strip_label(src_text) == strip_label(tgt_text):
-                    out_chunks.append(f"{src_text} <{block.label}>")
-                else:
-                    out_chunks.append(
-                        f"#bilingual-pair[\n  {src_text}\n][\n  {tgt_text}\n] <{block.label}>"
-                    )
-            else:
-                text = translations.get(block.label, block.text)
-                out_chunks.append(f"{text} <{block.label}>")
-
-        elif isinstance(block, CallBlock):
-            if bilingual:
-                if block.label.startswith("_outline_"):
-                    out_chunks.append(block.raw)
-                elif detect_heading_level(block) is not None and block.body is not None:
-                    # Übergreifende Behandlung für ALLE Heading-Makros (h1-*, h2-*, h3-*, h4-*, h5-*)
-                    src_body = block.body.strip()
-                    tgt_body = translations.get(block.label, src_body)
-                    if strip_label(src_body) == strip_label(tgt_body):
-                        out_chunks.append(_render_call_block(block, {}))
-                    else:
-                        param_parts = [
-                            f'{k}: "{_escape_typst_str(translations.get(f"{block.label}.{k}", v) if not k.startswith("_") else v)}"'
-                            for k, v in block.params.items()
-                        ]
-                        args_str = f"({', '.join(param_parts)})" if param_parts else ""
-                        out_chunks.append(
-                            f"#{block.func}{args_str}[#bilingual-head[{src_body}][{tgt_body}]] <{block.label}>"
-                        )
-                elif block.func == "meta-teaser" and block.body is not None:
-                    src_body = block.body.strip()
-                    tgt_body = translations.get(block.label, src_body)
-                    if strip_label(src_body) == strip_label(tgt_body):
-                        out_chunks.append(_render_call_block(block, {}))
-                    else:
-                        out_chunks.append(
-                            f"#meta-teaser[#bilingual-pair[{src_body}][{tgt_body}]] <{block.label}>"
-                        )
-
-                else:
-                    src_call = _render_call_block_single(block, translations, use_target=False)
-                    tgt_call = _render_call_block_single(block, translations, use_target=True)
-                    is_stacked = (
-                        block.func.startswith(("grid_", "grid-"))
-                        or (stacked_funcs is not None and block.func in stacked_funcs)
-                    )
-                    if strip_label(src_call) == strip_label(tgt_call):
-                        # Identischer Block (z. B. reines Bild ohne Text) -> nur 1x rendern
-                        out_chunks.append(src_call)
-                    elif is_stacked:
-                        # Nur explizit konfigurierte Grid-Makros untereinander setzen
-                        out_chunks.append(
-                            f"{src_call}\n#bilingual-block[\n  {tgt_call}\n]"
-                        )
-                    else:
-                        # Alle anderen Makros (Initiale, Einzüge etc.) nebeneinander
-                        out_chunks.append(
-                            f"#bilingual-pair[\n  {src_call}\n][\n  {tgt_call}\n]"
-                        )
-            else:
-                out_chunks.append(_render_call_block(block, translations))
-
-    return "\n\n".join(out_chunks) + "\n"
+    ctx = RenderContext(
+        lang=target_lang,
+        translations=translations,
+        watermark=watermark,
+        bilingual=bilingual,
+        source_lang=source_lang,
+    )
+    return TypstRenderer(ctx, filename=filename).render_blocks(blocks, separator="\n\n") + "\n"

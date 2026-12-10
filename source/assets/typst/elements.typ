@@ -1,8 +1,7 @@
-
-// docs/lib/elements.typ
 // Basic text and paragraph formatting, as well as chapter introductions
 
 #import "constants.typ": (
+  axis-left,
   color-primary,
   font-cursive,
   font-serif,
@@ -26,15 +25,14 @@
   body
 }
 
-/// Formats a calligraphic introductory text for the beginning of a chapter
-/// flush with the 20-mm grid.
+/// Formats a calligraphic introductory text flush with the central layout axis.
 #let intro-cursive(body) = {
   block(
     width: 100%,
     inset: (
       top: 10pt,
       bottom: 12pt,
-      left: 20mm,
+      left: axis-left,
       right: 15pt,
     ),
   )[

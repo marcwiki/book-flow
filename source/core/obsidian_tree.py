@@ -21,9 +21,6 @@ from .models import (
 )
 from .toc import detect_heading_level
 
-_FILE_CODE_PATTERN = re.compile(r"^([a-zA-Z0-9]+_[0-9]+)")
-
-
 def _extract_heading_info(
     block: Block, ctx: RenderContext
 ) -> tuple[int, str, str] | None:
@@ -45,15 +42,6 @@ def _extract_heading_info(
         return level, title, block.label
 
     return None
-
-
-def _extract_typst_file_code(filename: str) -> str:
-    """Extracts the sortable prefix from a Typst filename (e.g. '01_00_part_one.typ' -> '01-00')."""
-    stem = Path(filename).stem
-    match = _FILE_CODE_PATTERN.match(stem)
-    raw_code = match.group(1) if match else stem
-    return sanitize_obsidian_id(raw_code)
-
 
 def _create_headingless_file_node(
     filename: str, blocks: list[Block], ctx: RenderContext

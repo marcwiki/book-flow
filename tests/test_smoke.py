@@ -59,6 +59,17 @@ def test_parser_rejects_duplicate_labels_across_files(tmp_path: Path) -> None:
     with pytest.raises(TypstSubsetError, match="Duplicate label <dup:id>"):
         parse_folder(tmp_path)
 
+def test_properties_roundtrip_preserves_special_chars(tmp_path: Path) -> None:
+    prop_file = tmp_path / "chapter.properties"
+    entries = [
+        ("h1:intro", "Einführung: Übung = Erfolg"),
+        ("p:multiline", "First line\nSecond line with Кириллица"),
+        ("p:backslash", r"Path C:\notes\new_file and literal \n sequence"),
+    ]
+    write_properties(entries, prop_file)
+    loaded = read_properties(prop_file)
+
+    assert loaded == dict(entries)
 
 # ==============================================================================
 # 2. .PROPERTIES ROUND-TRIP TESTS
@@ -133,7 +144,7 @@ def test_full_manual_pipeline_and_delivery_bundle(tmp_path: Path) -> None:
         customer_name="Jane Reader",
         customer_email="jane@example.com",
         book_id="manual",
-        target_language="de",
+        target_language="en",
     )
     bundles_dir = tmp_path / "workspace" / "bundles"
     bundles_dir.mkdir(parents=True)
@@ -141,11 +152,45 @@ def test_full_manual_pipeline_and_delivery_bundle(tmp_path: Path) -> None:
     assert zip_path.is_file()
 
     with zipfile.ZipFile(zip_path, "r") as zf:
-        assert "manifest.json" in zf.namelist()
+        bundled_names = set(zf.namelist())
+        assert "manifest.json" in bundled_names
+        assert "manual_en.pdf" in bundled_names
+        assert "manual_de-en.pdf" in bundled_names
+        assert "manual_de-en.html" in bundled_names
+        assert any(name.startswith("manual_de-en_obsidian/") for name in bundled_names)
+        assert not any(name.startswith("manual_en_typst/") for name in bundled_names)
+
         manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
         assert manifest["order_id"] == "ORD-TEST-001"
         assert len(manifest["files"]) >= 5
 
+def test_bilingual_block_renderers() -> None:
+    """Verifies TypstRenderer, HtmlRenderer, and ObsidianRenderer via RenderContext."""
+    from source.core.gen_html import render_html_fragment
+    from source.core.gen_obsidian import render_obsidian_blocks
+    from source.core.gen_typst import render_typst_file
+    from source.core.models import RenderContext
+
+    blocks = parse_document(
+        "= Kapitel 1 <h1:k1>\n\nOriginaltext im Absatz. <p:k1>\n",
+        filename="01_k1.typ",
+    )
+    translations = {"h1:k1": "Chapter 1", "p:k1": "Translated paragraph."}
+
+    typst_out = render_typst_file(
+        "01_k1.typ", blocks, translations, "de", "en", bilingual=True
+    )
+    assert "#bilingual-head[Kapitel 1][Chapter 1] <h1:k1>" in typst_out
+    assert "#bilingual-pair[" in typst_out
+
+    ctx = RenderContext(
+        lang="en", source_lang="de", translations=translations, bilingual=True
+    )
+    html_out = render_html_fragment(blocks, ctx)
+    assert 'class="bilingual-row"' in html_out
+
+    obs_out = render_obsidian_blocks(blocks, ctx)
+    assert "> [!quote]- Original (DE)" in obs_out
 
 # ==============================================================================
 # 4. SHOP WEBHOOK SIGNATURE TESTS

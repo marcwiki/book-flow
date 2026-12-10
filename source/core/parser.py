@@ -32,7 +32,12 @@ _TRAILING_LABEL_PATTERN = re.compile(r"\s*<([a-zA-Z0-9_.:-]+)>\s*$")
 _FUNC_PATTERN = re.compile(r"^#([a-zA-Z_][a-zA-Z0-9_-]*)")
 _HEADING_PATTERN = re.compile(r"^(=+)\s+(.+)$")
 _ARG_PATTERN = re.compile(r'([a-zA-Z_][a-zA-Z0-9_-]*)\s*:\s*"((?:\\.|[^"\\])*)"')
+_QUOTED_STR_RE = re.compile(r'"(?:\\.|[^"\\])*"')
 
+def _count_unquoted_brackets(line: str) -> int:
+    """Returns net '[' minus ']' count outside quoted string literals."""
+    unquoted = _QUOTED_STR_RE.sub("", line)
+    return unquoted.count("[") - unquoted.count("]")
 
 def parse_args(arg_str: str) -> dict[str, str]:
     """Extracts named string parameters (key: "value") from a Typst argument list."""
@@ -78,7 +83,7 @@ def _split_into_chunks(source: str) -> list[str]:
             chunks.append(line)
             continue
 
-        bracket_depth += line.count("[") - line.count("]")
+        bracket_depth += _count_unquoted_brackets(line)
         if not stripped and bracket_depth == 0:
             if current:
                 chunks.append("\n".join(current))
@@ -177,37 +182,46 @@ def parse_document(source: str, filename: str = "") -> list[Block]:
             continue
 
         label_match = _TRAILING_LABEL_PATTERN.search(stripped)
+        label = label_match.group(1) if label_match else None
+        body_without_label = (
+            stripped[: label_match.start()].rstrip() if label_match else stripped
+        )
 
-        # 2. Unlabeled macro calls (outline macros or layout-only calls with '_' args)
-        if not label_match and func_match:
+        # 2. Macro calls (labeled or unlabeled outline / layout-only calls)
+        if func_match:
             func_name = func_match.group(1)
-            params, body = _extract_func_parts(
-                stripped, func_match.end(), func_name, filename
+            params, content_body = _extract_func_parts(
+                body_without_label, func_match.end(), label or func_name, filename
             )
 
-            if func_name in OUTLINE_FUNCS:
-                blocks.append(
-                    CallBlock(
-                        raw=chunk,
-                        func=func_name,
-                        label=f"_outline_{filename}_{len(blocks)}",
-                        params=params,
-                        body=body,
+            if label is None:
+                if func_name in OUTLINE_FUNCS:
+                    label = f"_outline_{filename}_{len(blocks)}"
+                elif content_body is None and not any(
+                    not key.startswith("_") for key in params
+                ):
+                    blocks.append(RawBlock(raw=chunk))
+                    continue
+                else:
+                    raise TypstSubsetError(
+                        f"[{filename}] Missing mandatory <label> in block:\n{stripped}"
                     )
+
+            blocks.append(
+                CallBlock(
+                    raw=chunk,
+                    func=func_name,
+                    label=label,
+                    params=params,
+                    body=content_body,
                 )
-                continue
+            )
+            continue
 
-            if body is None and not any(not key.startswith("_") for key in params):
-                blocks.append(RawBlock(raw=chunk))
-                continue
-
-        if not label_match:
+        if label is None:
             raise TypstSubsetError(
                 f"[{filename}] Missing mandatory <label> in block:\n{stripped}"
             )
-
-        label = label_match.group(1)
-        body_without_label = stripped[: label_match.start()].rstrip()
 
         # 3. Headings (=, ==, ...)
         heading_match = _HEADING_PATTERN.match(body_without_label)
@@ -222,27 +236,11 @@ def parse_document(source: str, filename: str = "") -> list[Block]:
             )
             continue
 
-        # 4. Labeled macro calls (#func(...) [...] <label>)
-        if func_match:
-            func_name = func_match.group(1)
-            params, content_body = _extract_func_parts(
-                body_without_label, func_match.end(), label, filename
-            )
-            blocks.append(
-                CallBlock(
-                    raw=chunk,
-                    func=func_name,
-                    label=label,
-                    params=params,
-                    body=content_body,
-                )
-            )
-            continue
-
-        # 5. Regular prose paragraph or list item
+        # 4. Regular prose paragraph or list item
         blocks.append(
             ParagraphBlock(raw=chunk, label=label, text=body_without_label)
         )
+
 
     return blocks
 

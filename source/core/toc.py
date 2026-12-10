@@ -43,24 +43,19 @@ def detect_heading_level(block: Block) -> int | None:
 
     return None
 
-
 def _find_following_teaser(
     following_blocks: list[Block], translations: dict[str, str]
-) -> str:
-    """Scans forward until the next heading for an optional #meta-teaser* block."""
+) -> tuple[str, str]:
+    """Scans forward until the next heading for an optional #meta-teaser* block -> (src, tgt)."""
     for block in following_blocks:
         if detect_heading_level(block) is not None:
             break
         if isinstance(block, CallBlock) and block.func.startswith("meta-teaser"):
             if block.body:
-                return translations.get(block.label, block.body.strip())
+                src = block.body.strip()
+                return src, translations.get(block.label, src)
             break
-    return ""
-
-def _format_toc_text(src: str, tgt: str, bilingual: bool, sep: str = " / ") -> str:
-    if not bilingual or strip_label(src) == strip_label(tgt):
-        return tgt
-    return f"{src}{sep}{tgt}"
+    return "", ""
 
 def build_book_toc(
     included_files: list[str],
@@ -107,8 +102,7 @@ def build_book_toc(
                 title = re.sub(rf"^{re.escape(num_str)}\.\s*", "", title)
                 src_title = re.sub(rf"^{re.escape(num_str)}\.\s*", "", src_title)
 
-            teaser = _find_following_teaser(blocks[idx + 1 :], trans)
-            src_teaser = _find_following_teaser(blocks[idx + 1 :], {})
+            src_teaser, teaser = _find_following_teaser(blocks[idx + 1 :], trans)
 
             entries.append(
                 TocEntry(

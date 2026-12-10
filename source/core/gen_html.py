@@ -14,8 +14,8 @@ from .models import (
     RawBlock,
     RenderContext,
     TocEntry,
-    strip_label,
 )
+from .renderer_base import BaseBlockRenderer
 from .toc import resolve_outline_entries
 
 HTML_IGNORED_CALLS: frozenset[str] = frozenset({
@@ -113,7 +113,6 @@ def render_toc_html(entries: list[TocEntry], ctx: RenderContext) -> str:
     if not entries:
         return ""
 
-    # 1. Single-Language: 100 % unverändert wie bisher
     if not ctx.bilingual:
         tag = ctx.toc_tag
         lines: list[str] = [f'<{tag} class="book-toc">', "  <ul>"]
@@ -138,7 +137,6 @@ def render_toc_html(entries: list[TocEntry], ctx: RenderContext) -> str:
         lines.extend(["  </ul>", f"</{tag}>"])
         return "\n".join(lines)
 
-    # 2. Bilingual: Responsive 2-Spalten-Layout analog zum Fließtext
     lines = ['<div class="book-toc book-toc-bilingual" role="navigation">']
     for entry in entries:
         href = _resolve_href(entry.label, ctx)
@@ -148,20 +146,21 @@ def render_toc_html(entries: list[TocEntry], ctx: RenderContext) -> str:
             else ""
         )
 
-        src_raw = entry.src_title or entry.title
-        tgt_raw = entry.title
-        src_title_html = inline_to_html(src_raw, ctx)
-        tgt_title_html = inline_to_html(tgt_raw, ctx)
+        src_title_html = inline_to_html(entry.src_title or entry.title, ctx)
+        tgt_title_html = inline_to_html(entry.title, ctx)
 
-        src_teaser_html = ""
-        tgt_teaser_html = ""
-        if entry.teaser or entry.src_teaser:
-            src_t_raw = entry.src_teaser or entry.teaser or ""
-            tgt_t_raw = entry.teaser or ""
-            if src_t_raw:
-                src_teaser_html = f'\n      <p class="toc-teaser">{inline_to_html(src_t_raw, ctx)}</p>'
-            if tgt_t_raw:
-                tgt_teaser_html = f'\n      <p class="toc-teaser">{inline_to_html(tgt_t_raw, ctx)}</p>'
+        src_t_raw = entry.src_teaser or entry.teaser or ""
+        tgt_t_raw = entry.teaser or ""
+        src_teaser_html = (
+            f'\n      <p class="toc-teaser">{inline_to_html(src_t_raw, ctx)}</p>'
+            if src_t_raw
+            else ""
+        )
+        tgt_teaser_html = (
+            f'\n      <p class="toc-teaser">{inline_to_html(tgt_t_raw, ctx)}</p>'
+            if tgt_t_raw
+            else ""
+        )
 
         lines.append(
             f'  <div class="bilingual-row toc-entry toc-level-{entry.level}">\n'
@@ -178,202 +177,197 @@ def render_toc_html(entries: list[TocEntry], ctx: RenderContext) -> str:
     return "\n".join(lines)
 
 
-def _format_heading_inner(
-    label: str, body_html: str, ctx: RenderContext
-) -> tuple[str, bool]:
-    """Formats heading inner HTML with an optional section number. Returns (html, is_numbered)."""
-    number = ctx.heading_number_for(label)
-    if not number:
-        return body_html, False
-    num_clean = number.rstrip(".")
-    inner = (
-        f'<span class="number">{html.escape(num_clean)}.</span>'
-        f'<span class="text">{body_html}</span>'
-    )
-    return inner, True
+class HtmlRenderer(BaseBlockRenderer):
+    """Renders AST blocks into semantic HTML5 or XHTML fragments."""
 
+    def _wrap_bilingual(self, source_html: str, target_html: str) -> str:
+        """Wraps source and target HTML blocks side-by-side when bilingual mode is active."""
+        if not self.ctx.bilingual or not source_html or source_html == target_html:
+            return target_html
 
-def render_call_to_html(block: CallBlock, ctx: RenderContext) -> str:
-    """Converts a Typst library macro call into semantic HTML."""
-    if block.func in HTML_IGNORED_CALLS or block.func.startswith("meta-teaser"):
-        return ""
+        src_lang_attr = (
+            f' lang="{html.escape(self.ctx.source_lang)}"'
+            if self.ctx.source_lang
+            else ""
+        )
+        tgt_lang_attr = (
+            f' lang="{html.escape(self.ctx.lang)}"' if self.ctx.lang else ""
+        )
+        return (
+            '<div class="bilingual-row">\n'
+            f'  <div class="bilingual-source"{src_lang_attr}>{source_html}</div>\n'
+            f'  <div class="bilingual-target"{tgt_lang_attr}>{target_html}</div>\n'
+            "</div>"
+        )
 
-    if block.func in OUTLINE_FUNCS:
-        if not ctx.toc_entries:
-            return ""
-        return render_toc_html(resolve_outline_entries(block, ctx.toc_entries), ctx)
+    def _format_heading_inner(self, label: str, body_html: str) -> tuple[str, bool]:
+        """Formats heading inner HTML with an optional section number."""
+        number = self.ctx.heading_number_for(label)
+        if not number:
+            return body_html, False
+        num_clean = number.rstrip(".")
+        inner = (
+            f'<span class="number">{html.escape(num_clean)}.</span>'
+            f'<span class="text">{body_html}</span>'
+        )
+        return inner, True
 
-    body_raw = ctx.text_for(block.label, block.body.strip()) if block.body else ""
-    body_html = inline_to_html(body_raw, ctx) if body_raw else ""
-    resolved_params = ctx.resolve_call_params(block)
+    def _render_paragraph_or_code(
+        self, raw_text: str, elem_id: str | None = None, cls_attr: str = ""
+    ) -> str:
+        """Renders fenced ``` or multiline ` code blocks as <pre><code> and normal text as <p>."""
+        id_attr = f' id="{elem_id}"' if elem_id else ""
+        stripped = raw_text.strip()
+        if stripped.startswith("```") and stripped.endswith("```") and len(stripped) >= 6:
+            lines = stripped.splitlines()
+            lang = lines[0][3:].strip()
+            lang_cls = f' class="language-{html.escape(lang)}"' if lang else ""
+            code_body = "\n".join(lines[1:-1])
+            return f"<pre{id_attr}{cls_attr}><code{lang_cls}>{html.escape(code_body)}</code></pre>"
 
-    if block.func == "meta-set":
-        meta_key = html.escape(resolved_params.get("_key", "meta"))
-        return f'<meta name="{meta_key}" content="{html.escape(body_raw)}">'
+        if stripped.startswith("`") and stripped.endswith("`") and "\n" in stripped:
+            code_body = stripped[1:-1].strip("\r\n")
+            return f"<pre{id_attr}{cls_attr}><code>{html.escape(code_body)}</code></pre>"
 
-    data_attrs = " ".join(
-        f'data-{k.lstrip("_")}="{html.escape(v)}"'
-        for k, v in resolved_params.items()
-        if k.startswith("_")
-    )
-    attr_str = f" {data_attrs}" if data_attrs else ""
+        return f"<p{id_attr}{cls_attr}>{inline_to_html(raw_text, self.ctx)}</p>"
 
-    # 1. Two-column grid macros (summary-box and two-column-row)
-    if block.func in TWO_COL_CALLS:
-        param_key, span_cls = TWO_COL_CALLS[block.func]
-        left_content = (
-            inline_to_html(resolved_params[param_key], ctx)
-            if param_key in resolved_params
+    def _format_single_call(
+        self, block: CallBlock, *, use_target: bool = True, include_id: bool = True
+    ) -> str:
+        """Renders a CallBlock in either source or target language."""
+        body_raw = ""
+        if block.body:
+            pair = self.ctx.resolve_pair(block.label, block.body.strip())
+            body_raw = pair.tgt if use_target else pair.src
+        body_html = inline_to_html(body_raw, self.ctx) if body_raw else ""
+        resolved_params = self.ctx.resolve_call_params(block, use_target=use_target)
+
+        if block.func == "meta-set":
+            meta_key = html.escape(resolved_params.get("_key", "meta"))
+            return f'<meta name="{meta_key}" content="{html.escape(body_raw)}">'
+
+        id_attr = f' id="{block.label}"' if include_id else ""
+        data_attrs = " ".join(
+            f'data-{k.lstrip("_")}="{html.escape(v)}"'
+            for k, v in resolved_params.items()
+            if k.startswith("_")
+        )
+        attr_str = f" {data_attrs}" if data_attrs else ""
+        if block.func in TWO_COL_CALLS:
+            param_key, span_cls = TWO_COL_CALLS[block.func]
+            left_content = (
+                inline_to_html(resolved_params[param_key], self.ctx)
+                if param_key in resolved_params
+                else ""
+            )
+            return (
+                f'<p{id_attr} class="{block.func} typst-{block.func}"{attr_str}>'
+                f'<span class="{span_cls}">{left_content}</span>'
+                f'<span class="text">{body_html}</span></p>'
+            )
+
+        if block.func in CALL_TAG_MAP:
+            tag, css_classes = CALL_TAG_MAP[block.func]
+            full_class = f"{css_classes} typst-{block.func}".strip()
+
+            if tag.startswith("h"):
+                inner, _ = self._format_heading_inner(block.label, body_html)
+            else:
+                prefix = (
+                    f'<span class="call-title">{inline_to_html(resolved_params["title"], self.ctx)}</span> '
+                    if "title" in resolved_params
+                    else ""
+                )
+                inner = f"{prefix}{body_html}"
+
+            return f'<{tag}{id_attr} class="{full_class}"{attr_str}>{inner}</{tag}>'
+
+        title_html = (
+            f'<div class="call-title">{inline_to_html(resolved_params["title"], self.ctx)}</div>\n  '
+            if "title" in resolved_params
             else ""
         )
         return (
-            f'<p id="{block.label}" class="{block.func} typst-{block.func}"{attr_str}>'
-            f'<span class="{span_cls}">{left_content}</span>'
-            f'<span class="text">{body_html}</span></p>'
+            f'<div{id_attr} class="typst-{block.func}"{attr_str}>\n'
+            f'  {title_html}<div class="call-body">{body_html}</div>\n'
+            f"</div>"
         )
 
-    # 2. Known semantic book elements (h1-h5, styled p)
-    if block.func in CALL_TAG_MAP:
-        tag, css_classes = CALL_TAG_MAP[block.func]
-        full_class = f"{css_classes} typst-{block.func}".strip()
+    def render_raw(self, block: RawBlock) -> str:
+        stripped = block.raw.strip()
+        if stripped.startswith("//"):
+            comment_text = stripped.lstrip("/").strip()
+            return f"<!-- {html.escape(comment_text)} -->"
+        return ""
 
-        if tag.startswith("h"):
-            inner, _ = _format_heading_inner(block.label, body_html, ctx)
-        else:
-            prefix = (
-                f'<span class="call-title">{inline_to_html(resolved_params["title"], ctx)}</span> '
-                if "title" in resolved_params
-                else ""
+    def render_heading(self, block: HeadingBlock) -> str:
+        lvl = min(max(block.level, 1), 6)
+        classes = list(block.css_classes)
+        pair = self.ctx.resolve_pair(block.label, block.text)
+
+        target_text = inline_to_html(pair.tgt, self.ctx)
+        inner_html, is_numbered = self._format_heading_inner(block.label, target_text)
+        if is_numbered and "numbered" not in classes:
+            classes.append("numbered")
+
+        class_attr = f' class="{" ".join(classes)}"' if classes else ""
+        heading_html = f'<h{lvl} id="{block.label}"{class_attr}>{inner_html}</h{lvl}>'
+
+        if (
+            lvl == 2
+            and "comment" in classes
+            and "h2-comment-second-line" in self.ctx.meta
+        ):
+            sub = inline_to_html(self.ctx.meta["h2-comment-second-line"], self.ctx)
+            heading_html += f'\n<p class="h2-comment-subtitle">{sub}</p>'
+
+        if self.ctx.bilingual:
+            src_text = inline_to_html(pair.src, self.ctx)
+            src_inner, _ = self._format_heading_inner(block.label, src_text)
+            src_html = f"<h{lvl}{class_attr}>{src_inner}</h{lvl}>"
+            return self._wrap_bilingual(src_html, heading_html)
+
+        return heading_html
+
+    def render_paragraph(self, block: ParagraphBlock) -> str:
+        cls_attr = f' class="{" ".join(block.css_classes)}"' if block.css_classes else ""
+        pair = self.ctx.resolve_pair(block.label, block.text)
+        target_el = self._render_paragraph_or_code(
+            pair.tgt, elem_id=block.label, cls_attr=cls_attr
+        )
+
+        if self.ctx.bilingual and pair.is_different:
+            src_el = self._render_paragraph_or_code(pair.src, cls_attr=cls_attr)
+            return self._wrap_bilingual(src_el, target_el)
+
+        return target_el
+
+    def render_call(self, block: CallBlock) -> str:
+        if block.func in HTML_IGNORED_CALLS or block.func.startswith("meta-teaser"):
+            return ""
+
+        if block.func in OUTLINE_FUNCS:
+            if not self.ctx.toc_entries:
+                return ""
+            return render_toc_html(
+                resolve_outline_entries(block, self.ctx.toc_entries), self.ctx
             )
-            inner = f"{prefix}{body_html}"
 
-        return f'<{tag} id="{block.label}" class="{full_class}"{attr_str}>{inner}</{tag}>'
+        target_html = self._format_single_call(
+            block, use_target=True, include_id=True
+        )
+        if self.ctx.bilingual and block.func != "meta-set":
+            source_html = self._format_single_call(
+                block, use_target=False, include_id=False
+            )
+            return self._wrap_bilingual(source_html, target_html)
 
-    # 3. Fallback container for custom/unknown macro calls
-    title_html = (
-        f'<div class="call-title">{inline_to_html(resolved_params["title"], ctx)}</div>\n  '
-        if "title" in resolved_params
-        else ""
-    )
-    return (
-        f'<div id="{block.label}" class="typst-{block.func}"{attr_str}>\n'
-        f'  {title_html}<div class="call-body">{body_html}</div>\n'
-        f"</div>"
-    )
-
-def _wrap_bilingual_pair(
-    source_html: str, target_html: str, ctx: RenderContext
-) -> str:
-    """Wraps source and target HTML blocks side-by-side when bilingual mode is active."""
-    if not ctx.bilingual or not source_html or source_html == target_html:
         return target_html
-
-    src_lang_attr = f' lang="{html.escape(ctx.source_lang)}"' if ctx.source_lang else ""
-    tgt_lang_attr = f' lang="{html.escape(ctx.lang)}"' if ctx.lang else ""
-    return (
-        '<div class="bilingual-row">\n'
-        f'  <div class="bilingual-source"{src_lang_attr}>{source_html}</div>\n'
-        f'  <div class="bilingual-target"{tgt_lang_attr}>{target_html}</div>\n'
-        "</div>"
-    )
-
-def _render_paragraph_or_code(
-    raw_text: str,
-    ctx: RenderContext,
-    elem_id: str | None = None,
-    cls_attr: str = "",
-) -> str:
-    """Renders fenced ``` or multiline ` code blocks as <pre><code> and normal text as <p>."""
-    id_attr = f' id="{elem_id}"' if elem_id else ""
-    stripped = raw_text.strip()
-    if stripped.startswith("```") and stripped.endswith("```") and len(stripped) >= 6:
-        lines = stripped.splitlines()
-        lang = lines[0][3:].strip()
-        lang_cls = f' class="language-{html.escape(lang)}"' if lang else ""
-        code_body = "\n".join(lines[1:-1])
-        return f"<pre{id_attr}{cls_attr}><code{lang_cls}>{html.escape(code_body)}</code></pre>"
-
-    if stripped.startswith("`") and stripped.endswith("`") and "\n" in stripped:
-        code_body = stripped[1:-1].strip("\r\n")
-        return f"<pre{id_attr}{cls_attr}><code>{html.escape(code_body)}</code></pre>"
-
-    return f"<p{id_attr}{cls_attr}>{inline_to_html(raw_text, ctx)}</p>"
 
 
 def render_html_fragment(blocks: list[Block], ctx: RenderContext) -> str:
     """Renders a list of AST blocks into a semantic HTML fragment."""
-    html_parts: list[str] = []
-
-    for block in blocks:
-        if isinstance(block, RawBlock):
-            stripped = block.raw.strip()
-            if stripped.startswith("//"):
-                comment_text = stripped.lstrip("/").strip()
-                html_parts.append(f"<!-- {html.escape(comment_text)} -->")
-            continue
-
-        if isinstance(block, HeadingBlock):
-            lvl = min(max(block.level, 1), 6)
-            classes = list(block.css_classes)
-            target_text = inline_to_html(ctx.text_for(block.label, block.text), ctx)
-            inner_html, is_numbered = _format_heading_inner(block.label, target_text, ctx)
-            if is_numbered and "numbered" not in classes:
-                classes.append("numbered")
-
-            class_attr = f' class="{" ".join(classes)}"' if classes else ""
-            heading_html = f'<h{lvl} id="{block.label}"{class_attr}>{inner_html}</h{lvl}>'
-
-            if (
-                lvl == 2
-                and "comment" in classes
-                and "h2-comment-second-line" in ctx.meta
-            ):
-                sub = inline_to_html(ctx.meta["h2-comment-second-line"], ctx)
-                heading_html += f'\n<p class="h2-comment-subtitle">{sub}</p>'
-
-            if ctx.bilingual:
-                src_text = inline_to_html(block.text, ctx)
-                src_inner, _ = _format_heading_inner(block.label, src_text, ctx)
-                src_html = f"<h{lvl}{class_attr}>{src_inner}</h{lvl}>"
-                html_parts.append(_wrap_bilingual_pair(src_html, heading_html, ctx))
-            else:
-                html_parts.append(heading_html)
-
-        elif isinstance(block, ParagraphBlock):
-            cls_attr = f' class="{" ".join(block.css_classes)}"' if block.css_classes else ""
-            tgt_raw = ctx.text_for(block.label, block.text)
-            target_el = _render_paragraph_or_code(tgt_raw, ctx, elem_id=block.label, cls_attr=cls_attr)
-
-            if ctx.bilingual and tgt_raw != block.text:
-                src_el = _render_paragraph_or_code(block.text, ctx, cls_attr=cls_attr)
-                html_parts.append(_wrap_bilingual_pair(src_el, target_el, ctx))
-            else:
-                html_parts.append(target_el)
-
-        elif isinstance(block, CallBlock):
-            rendered = render_call_to_html(block, ctx)
-            if not rendered:
-                continue
-            if ctx.bilingual and block.func not in OUTLINE_FUNCS and block.func != "meta-set":
-                src_ctx = RenderContext(
-                    lang=ctx.source_lang or ctx.lang,
-                    translations={},
-                    meta=ctx.meta,
-                    toc_entries=ctx.toc_entries,
-                    label_to_target=ctx.label_to_target,
-                    css_class=ctx.css_class,
-                    stylesheet=ctx.stylesheet,
-                    html_ext=ctx.html_ext,
-                    toc_tag=ctx.toc_tag,
-                )
-                src_rendered = re.sub(
-                    r'\s+id="[^"]+"', "", render_call_to_html(block, src_ctx), count=1
-                )
-                html_parts.append(_wrap_bilingual_pair(src_rendered, rendered, ctx))
-            else:
-                html_parts.append(rendered)
-
-    return "\n".join(html_parts)
+    return HtmlRenderer(ctx).render_blocks(blocks, separator="\n")
 
 
 def render_exlibris_html(ctx: RenderContext | None) -> str:
@@ -432,10 +426,10 @@ def wrap_html_document(
         f'  <meta name="viewport" content="width=device-width, initial-scale=1">{license_meta}\n'
         f"  <title>{html.escape(title)}</title>\n"
         f'  <link rel="stylesheet" href="{html.escape(stylesheet)}">{bilingual_style}\n'
-        
         "</head>\n"
         f"<body{body_attr}>\n"
         f"{exlibris_block}{body_html}\n"
         "</body>\n"
         "</html>\n"
     )
+

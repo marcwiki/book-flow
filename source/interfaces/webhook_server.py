@@ -19,6 +19,7 @@ from source.core.runner import run_pipeline
 app = FastAPI(title="Book-Flow Publishing & Delivery Webhook")
 
 WEBHOOK_SECRET = os.getenv("SHOP_WEBHOOK_SECRET", "change_me_in_production")
+WORKSPACE_ROOT = Path(os.getenv("BOOKFLOW_WORKSPACE", ".")).resolve()
 BUILD_LOCK = threading.Lock()
 
 
@@ -48,9 +49,9 @@ def verify_signature(payload_body: bytes, signature_header: str | None) -> bool:
 
 def process_order_pipeline(order: DeliveryOrder) -> None:
     """Background worker: watermark -> build -> package ZIP -> send email."""
-    cfg = Path("books") / order.book_id / "config.yaml"
-    artifacts_dir = Path("out") / order.book_id
-    bundles_dir = Path("workspace/bundles")
+    cfg = WORKSPACE_ROOT / "books" / order.book_id / "config.yaml"
+    artifacts_dir = WORKSPACE_ROOT / "out" / order.book_id
+    bundles_dir = WORKSPACE_ROOT / "workspace" / "bundles"
     bundles_dir.mkdir(parents=True, exist_ok=True)
 
     try:

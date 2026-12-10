@@ -14,6 +14,8 @@ from .models import (
 )
 
 _KEY_VAL_SPLIT = re.compile(r"(?<!\\)[=:]")
+_PROP_UNESCAPE_RE = re.compile(r"\\(.)")
+_PROP_ESCAPE_MAP = {"n": "\n", "t": "\t", "r": "\r"}
 
 
 def escape_prop_key(key: str) -> str:
@@ -22,9 +24,16 @@ def escape_prop_key(key: str) -> str:
 
 
 def unescape_prop_key(key: str) -> str:
-    """Reverses .properties key escaping."""
-    return key.replace("\\:", ":").replace("\\=", "=").replace("\\\\", "\\")
+    """Reverses .properties key escaping in a single pass."""
+    return _PROP_UNESCAPE_RE.sub(r"\1", key)
 
+
+def _unescape_prop_value(raw_val: str) -> str:
+    """Unescapes Java .properties value sequences in a single pass."""
+    return _PROP_UNESCAPE_RE.sub(
+        lambda m: _PROP_ESCAPE_MAP.get(m.group(1), m.group(1)),
+        raw_val.lstrip(),
+    )
 
 def write_properties(entries: list[tuple[str, str]], prop_path: Path) -> None:
     """Writes key-value pairs as a UTF-8-BOM .properties file for CAT tools."""
@@ -68,15 +77,7 @@ def read_properties(prop_path: Path) -> dict[str, str]:
             continue
         idx = match.start()
         key = unescape_prop_key(line[:idx].strip())
-        val = (
-            line[idx + 1 :]
-            .lstrip()
-            .replace("\\n", "\n")
-            .replace("\\t", "\t")
-            .replace("\\:", ":")
-            .replace("\\=", "=")
-            .replace("\\\\", "\\")
-        )
+        val = _unescape_prop_value(line[idx + 1 :])
         if val.strip():
             translations[key] = val
 
