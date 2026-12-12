@@ -1,10 +1,20 @@
-name: CI
+name: CI & Manual Deployment
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -35,3 +45,60 @@ jobs:
 
       - name: Run pytest suite
         run: pytest -v
+
+      - name: Build Manual (DE, EN & Bilingual)
+        run: bookflow-publish build books/manual/config.yaml
+
+      - name: Prepare GitHub Pages site structure
+        run: |
+          mkdir -p _site/de _site/en _site/de-en _site/downloads
+          cp -r out/manual/manual_de_html/* _site/de/
+          cp -r out/manual/manual_en_html/* _site/en/
+          cp -r out/manual/manual_de-en_html/* _site/de-en/
+          cp out/manual/*.pdf out/manual/*.epub _site/downloads/
+
+          cat << 'EOF' > _site/index.html
+          <!DOCTYPE html>
+          <html lang="de">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Book-Flow Documentation</title>
+            <style>
+              body { font-family: system-ui, sans-serif; max-width: 600px; margin: 4rem auto; padding: 0 1.5rem; line-height: 1.6; color: #222; }
+              h1 { border-bottom: 2px solid #eee; padding-bottom: 0.5rem; }
+              .card { border: 1px solid #ddd; border-radius: 8px; padding: 1.25rem; margin: 1rem 0; }
+              a { color: #0969da; text-decoration: none; font-weight: 600; }
+              a:hover { text-decoration: underline; }
+              .links { margin-top: 0.5rem; font-size: 0.95rem; }
+            </style>
+          </head>
+          <body>
+            <h1>Book-Flow Manual</h1>
+            <div class="card">
+              <div><strong>Deutsch (DE)</strong></div>
+              <div class="links">
+                <a href="./de/">Online lesen (HTML)</a> &middot;
+                <a href="./downloads/manual_de.pdf">PDF</a> &middot;
+                <a href="./downloads/manual_de.epub">EPUB</a>
+              </div>
+            </div>
+            <div class="card">
+              <div><strong>English (EN)</strong></div>
+              <div class="links">
+                <a href="./en/">Read Online (HTML)</a> &middot;
+                <a href="./downloads/manual_en.pdf">PDF</a> &middot;
+                <a href="./downloads/manual_en.epub">EPUB</a>
+              </div>
+            </div>
+            <div class="card">
+              <div><strong>Zweisprachig / Bilingual (DE–EN)</strong></div>
+              <div class="links">
+                <a href="./de-en/">Synopse (HTML)</a> &middot;
+                <a href="./downloads/manual_de-en.pdf">PDF</a> &middot;
+                <a href="./downloads/manual_de-en.epub">EPUB</a>
+              </div>
+            </div>
+          </body>
+          </html>
+          EOF

@@ -61,9 +61,24 @@
 
 - *Auslieferungsfertige ZIP-Bundles (`--bundle`)*: Bündelt PDF, EPUB, HTML und den kompletten Obsidian-Vault der gewählten Zielsprache zusammen mit einer `manifest.json` inklusive SHA-256-Prüfsummen aller Dateien. <p:verlag-drm-list-3>
 
-#h3-cursive[Automatisierter Shop-Webhook] <h2:shop-webhook>
+- *`pod`* (optional): Definiert die physischen Druckspezifikationen für Print-on-Demand-Ausgaben (`trim_width_mm`, `trim_height_mm`, `bleed_mm` für den Beschnitt sowie `paper_thickness_mm` zur automatischen Berechnung der Buchrückenbreite). <p:cfg-pod-1>
 
-#dropcap-par[Für den vollautomatischen Verkauf ohne manuelle Zwischenschritte stellt Book-Flow einen FastAPI-Webhook (`source.interfaces.webhook_server`) bereit. Eingehende Bestellungen aus Online-Shops (z. B. Shopify, WooCommerce oder Stripe) werden per HMAC-SHA256-Signatur verifiziert, lösen im Hintergrund den personalisierten Build aus und stellen das fertige ZIP-Bundle in rund einer Sekunde zur Auslieferung bereit.] <p:webhook-1>
+#h3-cursive[Print-on-Demand (PoD) und automatische Umschlagberechnung] <h2:pod-workflow>
+
+#dropcap-par[Neben digitalen Formaten erzeugt Book-Flow vollautomatisch druckfertige Buchblöcke und exakt berechnete Umschlagdateien (Cover, Buchrücken und Rückseite) für Print-on-Demand-Dienstleister wie Gelato und Lulu:] <p:pod-1>
+
+- *Dynamische Buchrücken-Berechnung*: Nach dem Satz des Buchblocks ermittelt die PoD-Engine (`gen_pod.py`) automatisch die exakte Seitenzahl, multipliziert sie mit der konfigurierten Papierstärke (`paper_thickness_mm`) und rendert über `pod-cover.typ` ein millimetergenaues Gesamt-Cover inklusive Beschnittzugabe (`bleed_mm`). <p:pod-list-1>
+
+- *Multi-Provider-Routing (`pod_router.py`)*: Über eine einheitliche Schnittstelle lassen sich Druckaufträge flexibel an verschiedene Druckdienstleister wie *Gelato* (`gelato_provider.py`) oder *Lulu* (`lulu_provider.py`) weiterleiten. <p:pod-list-2>
+
+#h3-cursive[Automatisierter Shop-Webhook & Stripe-Integration] <h2:shop-webhook>
+
+#dropcap-par[Für den vollautomatischen Verkauf digitaler und gedruckter Ausgaben stellt Book-Flow einen FastAPI-Webhook (`source.interfaces.webhook_server`) mit nativer Stripe-Unterstützung (`stripe_adapter.py`) bereit. Eingehende Bestellungen werden kryptografisch verifiziert und vollautomatisch abgewickelt:] <p:webhook-1>
+
+- *Produktkatalog (`shop_catalog.yaml`)*: Verknüpft Shop-Artikelnummern (SKUs) mit den jeweiligen Buch-Konfigurationen, Zielsprachen sowie der Versandart (digitales ZIP-Bundle mit Social DRM oder physischer PoD-Druckauftrag). <p:webhook-list-1>
+
+- *Stripe Checkout & Fulfillment*: Nach erfolgreicher Zahlung (`checkout.session.completed`) prüft der Server die Webhook-Signatur, erzeugt bei digitalen Produkten das personalisierte ZIP-Bundle und übermittelt bei Print-Bestellungen den Druckauftrag mitsamt Lieferadresse direkt an den hinterlegten PoD-Provider. <p:webhook-list-2>
+
 
 #summary-box(
   title: "Fazit für Verlage:",
