@@ -52,7 +52,7 @@ jobs:
       - name: Prepare GitHub Pages site structure
         run: |
           pip install markdown
-          python scripts/build_pages.py
+          python source/scripts/build_pages.py
 
       - name: Upload Manual Build Artifacts
         uses: actions/upload-artifact@v4
