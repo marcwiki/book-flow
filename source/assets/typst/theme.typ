@@ -129,13 +129,14 @@
 
 /// Formats an introductory guiding question.
 #let question-cursive(body) = _axis-block[
+  #v(0.5em)
   #set text(font: font-cursive)
   #body
+  #v(0.2em)
 ]
 
 /// Starts a paragraph with a 20-mm indent and a decorative initial on the first word.
 #let dropcap-par(body) = {
-  v(-2mm)
   h(axis-left)
   show regex("^\\p{Letter}+"): it => initial(it)
   body
@@ -154,7 +155,8 @@
     #grid(
       columns: (axis-left - 2mm, 1fr),
       gutter: 2mm,
-      align(left)[
+      align(right)[
+        #set par(justify: false)
         #set text(weight: "bold", size: 0.85em)
         #title
       ],

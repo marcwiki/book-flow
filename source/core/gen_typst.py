@@ -28,19 +28,26 @@ def _escape_typst_str(value: str) -> str:
 class TypstRenderer(BaseBlockRenderer):
     """Reconstructs valid Typst source files from AST blocks and RenderContext."""
 
-    def __init__(self, ctx: RenderContext, filename: str = "") -> None:
+    def __init__(
+        self, ctx: RenderContext, filename: str = "", *, pod: bool = False
+    ) -> None:
         super().__init__(ctx)
         self.filename = filename
-        self._watermark_inserted = False
-        self._watermark_line: str | None = None
+        self.pod = pod
+        self._prologue_inserted = False
+        self._prologue_lines: list[str] = []
 
-        if filename == "main.typ" and ctx.watermark is not None:
-            buyer = _escape_typst_str(ctx.watermark.buyer_name)
-            order = _escape_typst_str(ctx.watermark.order_id)
-            fp = _escape_typst_str(ctx.watermark.fingerprint)
-            self._watermark_line = (
-                f'#set-watermark(buyer: "{buyer}", order: "{order}", hash: "{fp}")'
-            )
+        if filename == "main.typ":
+            if ctx.watermark is not None:
+                buyer = _escape_typst_str(ctx.watermark.buyer_name)
+                order = _escape_typst_str(ctx.watermark.order_id)
+                fp = _escape_typst_str(ctx.watermark.fingerprint)
+                self._prologue_lines.append(
+                    f'#set-watermark(buyer: "{buyer}", order: "{order}", hash: "{fp}")'
+                )
+            if pod:
+                self._prologue_lines.append("#set-pod()")
+
 
     def _format_call(
         self,
@@ -50,7 +57,7 @@ class TypstRenderer(BaseBlockRenderer):
         include_label: bool = True,
     ) -> str:
         """Formats a single CallBlock in source or target language."""
-        if block.label.startswith("_outline_"):
+        if block.label.startswith("_"):
             return block.raw
 
         params = self.ctx.resolve_call_params(block, use_target=use_target)
@@ -81,15 +88,20 @@ class TypstRenderer(BaseBlockRenderer):
                 raw_text = raw_text.replace(
                     "book-template.with(", "book-template.with(bilingual: true, "
                 )
+            if self.pod:
+                raw_text = raw_text.replace(
+                    "book-template.with(", "book-template.with(pod: true, "
+                )
 
         if (
-            self._watermark_line
-            and not self._watermark_inserted
-            and "#import" not in raw_text
-            and not raw_text.strip().startswith("//")
+                self._prologue_lines
+                and not self._prologue_inserted
+                and "#import" not in raw_text
+                and not raw_text.strip().startswith("//")
         ):
-            self._watermark_inserted = True
-            return f"{self._watermark_line}\n\n{raw_text}"
+            self._prologue_inserted = True
+            prologue = "\n".join(self._prologue_lines)
+            return f"{prologue}\n\n{raw_text}"
 
         return raw_text
 
@@ -112,7 +124,7 @@ class TypstRenderer(BaseBlockRenderer):
         if not self.ctx.bilingual:
             return self._format_call(block, use_target=True, include_label=True)
 
-        if block.label.startswith("_outline_"):
+        if block.label.startswith("_"):
             return block.raw
 
         if detect_heading_level(block) is not None and block.body is not None:
@@ -148,6 +160,7 @@ def render_typst_file(
     target_lang: str,
     watermark: WatermarkInfo | None = None,
     bilingual: bool = False,
+    pod: bool = False,
 ) -> str:
     """Reconstructs a valid Typst source file from AST blocks and target translations."""
     ctx = RenderContext(
@@ -157,4 +170,4 @@ def render_typst_file(
         bilingual=bilingual,
         source_lang=source_lang,
     )
-    return TypstRenderer(ctx, filename=filename).render_blocks(blocks, separator="\n\n") + "\n"
+    return TypstRenderer(ctx, filename=filename, pod=pod).render_blocks(blocks, separator="\n\n") + "\n"

@@ -12,6 +12,8 @@
   set-watermark,
   render-exlibris,
   watermark-footer,
+  set-pod,
+  finalize-pod-pages,
 )
 #import "elements.typ": apply-base-styles, intro-cursive
 #import "headings.typ": *
@@ -26,8 +28,12 @@
 #let book-template(
   lang: "de",
   bilingual: false,
+  pod: false,
   body,
 ) = {
+  if pod {
+    set-pod()
+  }
   show: apply-outline-styles
   show: apply-heading-styles
   show: apply-base-styles.with(lang: lang)
@@ -57,7 +63,12 @@
   )
 
   body
+  if pod {
+    finalize-pod-pages()
+  }
 }
+
+
 
 #let chapter-counter-reset() = cl-chapter-counter.update(0)
 

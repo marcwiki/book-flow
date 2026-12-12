@@ -16,6 +16,16 @@
 
 - *Obsidian Knowledge Graph*: Zerlegt Bücher bis zur fünften Überschriftenebene (H1–H5) in atomare, bidirektional verlinkte Markdown-Notizen (Maps of Content & Einzelknoten) inklusive fertig konfiguriertem `.obsidian/snippets/styles.css`. <p:pub-fmt-list-4>
 
+#h3-cursive[Zweisprachige Ausgaben (Parallel- & Synopse-Editionen)] <h2:pub-bilingual>
+
+#dropcap-par[Für Sprachlern-Ausgaben, wissenschaftliche Editionen oder zweisprachige Fachbücher kombiniert Book-Flow die Originalsprache und eine Zielsprache vollautomatisch aus demselben Single Source of Truth – ohne doppelte Pflege von Text oder Layout:] <p:pub-bi-1>
+
+- *Zweisprachiges Print-PDF (`pdf_bilingual`)*: Synchronisierter Parallelsatz beider Sprachen über Typst für den hochwertigen Buchdruck. <p:pub-bi-list-1>
+
+- *Zweisprachiges EPUB 3 & Web-HTML (`epub_bilingual`, `html_bilingual`)*: Nebeneinanderliegende Parallel-Spalten, die auf schmalen Bildschirmen automatisch unterhalb eines konfigurierbaren Schwellenwerts (`bilingual_breakpoint`, Standard: `640px`) in eine zeilenweise Interlinear-Ansicht wechseln. <p:pub-bi-list-2>
+
+- *Zweisprachiger Obsidian-Vault (`obsidian_bilingual`)*: Atomare Markdown-Notizen in der Zielsprache, ergänzt um aufklappbare Callout-Blöcke mit dem jeweiligen Originaltext zum direkten Nachschlagen. <p:pub-bi-list-3>
+
 #h3-cursive[Konfigurations-Referenz (`config.yaml`)] <h2:konfiguration>
 
 #dropcap-par[Das gesamte Verhalten der Export- und Build-Pipeline wird über eine zentrale YAML-Datei gesteuert, die direkt an `bookflow-xlate` oder `bookflow-publish` übergeben wird.] <p:cfg-1>
@@ -26,7 +36,9 @@
 
 - *`project.stylesheet`* (optional): Pfad zu einer eigenen CSS-Datei, falls das eingebettete Standard-Stylesheet (`styles.css`) überschrieben werden soll. <p:cfg-proj-list-3>
 
-- *`targets`*: Liste aller Zielsprachen (`lang`), der zugehörigen Übersetzungsordner (`i18n_target_dir`) sowie der gewünschten Ausgabeziele unter `outputs` (`pdf`, `epub`, `html`, `obsidian`, `typst`). <p:cfg-tgt-1>
+- *`targets`*: Liste aller Zielsprachen (`lang`), der zugehörigen Übersetzungsordner (`i18n_target_dir`) sowie der gewünschten Ausgabeziele unter `outputs` (`pdf`, `pdf_bilingual`, `epub`, `epub_bilingual`, `html`, `html_bilingual`, `obsidian`, `obsidian_bilingual`, `typst`). <p:cfg-tgt-1>
+
+- *`bilingual_breakpoint`* (optional): Bildschirmbreite in Pixeln (Standard: `640`), unterhalb derer zweisprachige HTML- und EPUB-Ausgaben von der Spaltenansicht auf Interlinear-Satz umschalten. <p:cfg-tgt-2>
 
 - *Unterstrich-Konvention (`_`)*: Layout-Makros und technische String-Argumente mit führendem Unterstrich (z. B. `_key: "book-title"`) werden beim Übersetzungsexport automatisch übersprungen. <p:cfg-hide-1>
 
@@ -49,7 +61,7 @@
 
 - *Auslieferungsfertige ZIP-Bundles (`--bundle`)*: Bündelt PDF, EPUB, HTML und den kompletten Obsidian-Vault der gewählten Zielsprache zusammen mit einer `manifest.json` inklusive SHA-256-Prüfsummen aller Dateien. <p:verlag-drm-list-3>
 
-[Automatisierter Shop-Webhook] <h2:shop-webhook>
+#h3-cursive[Automatisierter Shop-Webhook] <h2:shop-webhook>
 
 #dropcap-par[Für den vollautomatischen Verkauf ohne manuelle Zwischenschritte stellt Book-Flow einen FastAPI-Webhook (`source.interfaces.webhook_server`) bereit. Eingehende Bestellungen aus Online-Shops (z. B. Shopify, WooCommerce oder Stripe) werden per HMAC-SHA256-Signatur verifiziert, lösen im Hintergrund den personalisierten Build aus und stellen das fertige ZIP-Bundle in rund einer Sekunde zur Auslieferung bereit.] <p:webhook-1>
 

@@ -210,6 +210,46 @@ class RenderContext:
             for key, val in block.params.items()
         }
 
+@dataclass(frozen=True)
+class ShippingAddress:
+    """Normalized physical shipping destination."""
+
+    name: str
+    street: str
+    city: str
+    postal_code: str
+    country_code: str  # ISO 3166-1 alpha-2, e.g. "CH", "DE", "AT"
+    street2: str = ""
+    state: str = ""
+    phone: str = ""
+
+
+@dataclass(frozen=True)
+class ProductSpec:
+    """Catalog mapping from an external shop product ID to Book-Flow outputs."""
+
+    product_id: str
+    book_id: str
+    lang: str
+    fulfillment: str = "print"  # "print" | "digital" | "both"
+    lulu_pod_package_id: str = ""
+    gelato_product_uid: str = ""
+
+
+@dataclass(frozen=True)
+class FulfillmentOrder:
+    """Unified order model decoupled from any specific shop or print provider."""
+
+    order_id: str
+    customer_name: str
+    customer_email: str
+    items: list[tuple[ProductSpec, int]]  # (ProductSpec, quantity)
+    shipping: ShippingAddress | None = None
+
+    def to_watermark(self) -> WatermarkInfo:
+        watermark = WatermarkInfo.from_raw(f"{self.customer_name}|{self.order_id}")
+        assert watermark is not None
+        return watermark
 
 _LABEL_SUFFIX_RE = re.compile(r"\s*<[^>]+>\s*$")
 

@@ -7,6 +7,17 @@
 // Global state for personalized store instances (default: none)
 #let watermark-state = state("watermark", none)
 
+// Global state for Print-on-Demand interior builds (default: false)
+#let pod-state = state("pod", false)
+
+/// Ensures an even total page count for duplex PoD printing.
+#let finalize-pod-pages() = context {
+  if calc.odd(here().page()) {
+      pagebreak()
+      box(height: 1pt)
+  }
+}
+
 /// Enables the Social DRM watermark (injected at the top of main.typ).
 #let set-watermark(buyer: "", order: "", hash: "") = {
   watermark-state.update((buyer: buyer, order: order, hash: hash))
@@ -45,21 +56,23 @@
   }
 }
 
-/// Displays a full-page cover image on the first page with no margins.
-#let layout-cover(_image-path: none) = {
-  page(
-    paper: page-size,
-    margin: 0cm,
-    header: none,
-    footer: none,
-    background: image(
-      _image-path,
-      width: 100%,
-      height: 100%,
-      fit: "cover",
-    ),
-  )[]
+#let layout-cover(_image-path: none) = context {
+  if not pod-state.get() {
+    page(
+      paper: page-size,
+      margin: 0cm,
+      header: none,
+      footer: none,
+      background: image(
+        _image-path,
+        width: 100%,
+        height: 100%,
+        fit: "cover",
+      ),
+    )[]
+  }
 }
+
 
 /// Layout for cover pages or legal notice pages without header and footer.
 #let layout-frontmatter(body) = {
@@ -131,14 +144,15 @@
 }
 
 /// Standard layout for the main body of the book (A5, adhesive binding).
-#let layout-mainmatter(body) = {
+#let layout-mainmatter(body) = context {
+  let inner-margin = if pod-state.get() { 22mm } else { 20mm }
   set page(
     paper: page-size,
-    margin: (inside: 20mm, outside: 14mm, top: 18mm, bottom: 18mm),
+    margin: (inside: inner-margin, outside: 14mm, top: 18mm, bottom: 18mm),
     header: context make-header(),
     footer: context {
       let page-num = counter(page).get().first()
-      set text(size: 8.5pt, fill: rgb("#444444"))
+      set text(size: 8.5pt, fill: luma(68))
       if calc.odd(page-num) {
         grid(
           columns: (1fr, auto),
@@ -158,3 +172,9 @@
   )
   body
 }
+
+/// Enables PoD interior rules (suppresses single-page PDF cover, widens gutter, pads trailing blank page).
+#let set-pod() = {
+  pod-state.update(true)
+}
+

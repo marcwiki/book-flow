@@ -31,6 +31,7 @@ from .obsidian_tree import build_book_tree, render_book_tree_to_files
 from .parser import parse_folder
 from .paths import DEFAULT_CSS_PATH, TYPST_LIB_DIR
 from .toc import build_book_toc
+from .gen_pod import PodDimensions, build_pod_cover
 
 TranslationLookup = Callable[[str], dict[str, str]]
 
@@ -55,6 +56,7 @@ class BuildJob:
     watermark: WatermarkInfo | None
     bilingual: bool = False
     bilingual_breakpoint: int = 640
+    pod_dims: PodDimensions = PodDimensions()
 
     @property
     def lang_tag(self) -> str:
@@ -166,7 +168,7 @@ def _resolve_target_meta(
     }
 
 
-def _write_rendered_typst(out_dir: Path, job: BuildJob) -> None:
+def _write_rendered_typst(out_dir: Path, job: BuildJob, *, pod: bool = False) -> None:
     """Renders all parsed .typ files into out_dir (monolingual or bilingual)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     for filename, blocks in job.parsed_files.items():
@@ -178,10 +180,12 @@ def _write_rendered_typst(out_dir: Path, job: BuildJob) -> None:
             target_lang=job.target_lang,
             watermark=job.watermark,
             bilingual=job.bilingual,
+            pod=pod,
         )
         target_file = out_dir / filename
         target_file.parent.mkdir(parents=True, exist_ok=True)
         target_file.write_text(rendered, encoding="utf-8")
+
 
 
 def _build_typst_sources(out_dir: Path, job: BuildJob) -> None:
@@ -191,7 +195,11 @@ def _build_typst_sources(out_dir: Path, job: BuildJob) -> None:
 
 
 def _build_pdf(
-    pdf_out: Path, job: BuildJob, typst_source_folder: Path | None = None
+    pdf_out: Path,
+    job: BuildJob,
+    typst_source_folder: Path | None = None,
+    *,
+    pod: bool = False,
 ) -> None:
     """Compiles a print-ready PDF (monolingual or bilingual) inside an isolated temporary root."""
     pdf_out.parent.mkdir(parents=True, exist_ok=True)
@@ -200,8 +208,8 @@ def _build_pdf(
     with tempfile.TemporaryDirectory(prefix="bookflow_typst_") as tmp_dir:
         tmp_root = Path(tmp_dir)
 
-        if job.bilingual:
-            _write_rendered_typst(tmp_root, job)
+        if job.bilingual or pod:
+            _write_rendered_typst(tmp_root, job, pod=pod)
         else:
             assert typst_source_folder is not None
             shutil.copytree(typst_source_folder, tmp_root, dirs_exist_ok=True)
@@ -234,6 +242,39 @@ def _build_pdf(
     else:
         print(f"[ERROR pdf:{job.lang_tag}] Typst compilation failed:\n{result.stderr}")
 
+def _build_pod(
+    pod_interior_out: Path,
+    job: BuildJob,
+    typst_source_folder: Path | None = None,
+) -> None:
+    """Compiles a PoD interior PDF and a matching dynamic-spine full-wrap cover PDF."""
+    _build_pdf(pod_interior_out, job, typst_source_folder, pod=True)
+    if not pod_interior_out.is_file():
+        return
+
+    # Allow a book-specific cover template override in books/<id>/cover.typ
+    book_cover_tpl = job.base_dir / "cover.typ"
+    cover_template = (
+        book_cover_tpl if book_cover_tpl.is_file() else (TYPST_LIB_DIR / "pod-cover.typ")
+    )
+    cover_out = pod_interior_out.with_name(f"{pod_interior_out.stem}_cover.pdf")
+
+    pages, spine_mm = build_pod_cover(
+        cover_typ_template=cover_template,
+        interior_pdf=pod_interior_out,
+        output_cover_pdf=cover_out,
+        title=job.book_title,
+        subtitle=job.meta.get("book-subtitle", ""),
+        author=job.meta.get("book-author", ""),
+        blurb=job.meta.get("book-blurb", ""),
+        isbn=job.meta.get("book-isbn", ""),
+        dims=job.pod_dims,
+        typst_root=TYPST_LIB_DIR.parent,
+    )
+    print(
+        f"[pod:{job.lang_tag}] Built interior ({pages} pages) + cover "
+        f"(spine {spine_mm} mm) at '{cover_out}'."
+    )
 
 def _build_html(html_dir: Path, job: BuildJob) -> None:
     """Generates both per-chapter HTML files and a combined single-page HTML edition."""
@@ -417,6 +458,15 @@ def run_pipeline(
         book_title = target_meta.get("book-title", f"Book ({t_lang})")
         bp = int(target.get("bilingual_breakpoint", 640))
 
+        pod_cfg = target.get("pod", config.get("pod", {}))
+        pod_dims = PodDimensions(
+            trim_width_mm=float(pod_cfg.get("trim_width_mm", 148.0)),
+            trim_height_mm=float(pod_cfg.get("trim_height_mm", 210.0)),
+            bleed_mm=float(pod_cfg.get("bleed_mm", 3.0)),
+            paper_thickness_mm=float(pod_cfg.get("paper_thickness_mm", 0.11)),
+            cover_board_mm=float(pod_cfg.get("cover_board_mm", 0.6)),
+        )
+
         needs_toc = any(key in outputs for key, _, _ in builders)
         toc_entries = (
             build_book_toc(included_typ_files, parsed_files, get_trans)
@@ -441,23 +491,31 @@ def run_pipeline(
             watermark=watermark,
             bilingual=False,
             bilingual_breakpoint=bp,
+            pod_dims=pod_dims,
         )
         # Creates an exact copy of mono_job, but with `bilingual=True`
         bi_job = replace(mono_job, bilingual=True)
 
+        typst_src = (
+            (base_dir / outputs["typst"]).resolve()
+            if "typst" in outputs
+            else src_dir
+        )
+
         if "typst" in outputs:
-            _build_typst_sources((base_dir / outputs["typst"]).resolve(), mono_job)
+            _build_typst_sources(typst_src, mono_job)
 
         if "pdf" in outputs:
-            typst_src = (
-                (base_dir / outputs["typst"]).resolve()
-                if "typst" in outputs
-                else src_dir
-            )
             _build_pdf((base_dir / outputs["pdf"]).resolve(), mono_job, typst_src)
 
         if "pdf_bilingual" in outputs:
             _build_pdf((base_dir / outputs["pdf_bilingual"]).resolve(), bi_job)
+
+        if "pdf_pod" in outputs:
+            _build_pod((base_dir / outputs["pdf_pod"]).resolve(), mono_job, typst_src)
+
+        if "pdf_pod_bilingual" in outputs:
+            _build_pod((base_dir / outputs["pdf_pod_bilingual"]).resolve(), bi_job)
 
         for out_key, is_bilingual, builder_fn in builders:
             if out_key in outputs:

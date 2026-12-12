@@ -4,7 +4,7 @@
 
 #meta-teaser[Welche Typst-Konstrukte Book-Flow verlustfrei parst, übersetzt und in alle Zielformate überträgt.] <teaser:subset>
 
-#h3-cursive[Struktur auf oberster Eben] <h2:subset-top-level>
+#h3-cursive[Struktur auf oberster Ebene] <h2:subset-top-level>
 
 #dropcap-par[Um eine verlustfreie Rückübersetzung und präzise Konvertierung in alle Zielformate zu garantieren, verarbeitet Book-Flow eine klar definierte Teilmenge der Typst-Syntax. Alle Elemente ausserhalb dieses Textbereichs – etwa Layout-Direktiven – werden unverändert durchgereicht.] <p:subset-1>
 
@@ -35,6 +35,10 @@
 - *Flache Dokumentstruktur*: Kapitel oder mehrere Absätze dürfen nicht in äussere Container-Klammern (`[...]`) eingeschlossen werden. Layout-Wechsel erfolgen ausschliesslich über `#show:`-Anweisungen. <p:subset-rules-list-1>
 
 - *Labels am Blockende*: Ein Segment-Label wie `<p:absatz-1>` muss immer ganz am Ende eines Absatzes oder Funktionsaufrufs stehen und darf keine Leerzeichen, Backticks oder weitere spitze Klammern enthalten. <p:subset-rules-list-2>
+
+- *Strukturelle Labels mit führendem Unterstrich (`_`)*: Labels wie `<_outline_toc>` unterdrücken den Export in die `.properties`-Datei und sorgen dafür, dass der Typst-Reconstructor den gesamten Aufruf inklusive unquotierter Typst-Argumente (z. B. `h1-font: font-serif`) unverändert in die Zieldatei durchreicht. Bei Inhaltsverzeichnis-Makros (`#layout-main-toc`, `#layout-sub-toc` usw.) vergibt der Parser ein solches `_outline_`-Label automatisch, falls keines angegeben wird. <p:subset-rules-list-3>
+
+
 
 #h3-cursive[Typst für die Übersetzung strukturieren] <h2:best-practices>
 

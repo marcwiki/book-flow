@@ -2,9 +2,12 @@ project:
   book_prefix: "man"
   source_dir: "src_de"
   i18n_source_dir: "i18n/source"
-  bilingual_stacked_funcs:
-    - "summary-box"
-    - "two-column-row"
+
+pod:
+  trim_width_mm: 148.0
+  trim_height_mm: 210.0
+  bleed_mm: 3.0
+  paper_thickness_mm: 0.11   # z.B. 100g/m² Werkdruckpapier
 
 targets:
   - lang: "de"

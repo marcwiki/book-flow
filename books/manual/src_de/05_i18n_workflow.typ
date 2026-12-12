@@ -41,7 +41,7 @@ Die einzelnen Verzeichnisse erfüllen folgende Aufgaben: <p:dir-2>
 
 - *`i18n/target_en/` und `i18n/target_ru/`*: Übersetzte `.properties`-Dateien aus dem CAT-Tool. <p:dir-list-5>
 
-- *`out/`*: Fertig gebaute Zielformate (`.pdf`, `.epub`, `.html`, Obsidian-Vault sowie optional rekonstruierte `.typ`-Dateien). <p:dir-list-6>
+- *`out/`*: Fertig gebaute Zielformate (einsprachige und zweisprachige `.pdf`-, `.epub`-, `.html`-Ausgaben, Obsidian-Vaults sowie optional rekonstruierte `.typ`-Dateien). <p:dir-list-6>
 
 #h3-cursive[Schnellstart für Übersetzer (`bookflow-xlate`)] <h2:schnellstart>
 

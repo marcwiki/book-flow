@@ -3,10 +3,9 @@
 [![CI](https://github.com/marcwiki/book-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/marcwiki/book-flow/actions/workflows/ci.yml)
 [![License: GPL v3](https://shields.io/badge/License-GPLv3-blue.svg)](https://gnu.org/licenses/gpl-3.0)
 
+**Single-Source-of-Truth (SSoT) Multi-Language, Bilingual & Multi-Channel Book Publishing.**
 
-**Single-Source-of-Truth (SSoT) Multi-Language & Multi-Channel Book Publishing.**
-
-Write and structure your book once — and automatically publish synchronized, multi-language editions across **Print-ready PDF**, **EPUB 3**, **Web HTML**, and **linked Obsidian Knowledge Graphs**, complete with **on-demand Social DRM watermarking** and **shop delivery bundles** for direct-to-reader sales.
+Write and structure your book once — and automatically publish synchronized monolingual and **parallel bilingual editions** across **Print-ready PDF**, **EPUB 3**, **Web HTML**, and **linked Obsidian Knowledge Graphs**, complete with **on-demand Social DRM watermarking** and **shop delivery bundles** for direct-to-reader sales.
 
 ---
 
@@ -14,7 +13,7 @@ Write and structure your book once — and automatically publish synchronized, m
 
 Publishers, independent authors, and translators face a common dilemma when maintaining books across multiple languages and formats:
 
-* **Markdown converters (Quarto, Pandoc)** support multiple outputs, but translating usually means duplicating entire document trees—leading to layout drift and broken cross-references.
+* **Markdown converters (Quarto, Pandoc)** support multiple outputs, but translating or aligning bilingual texts usually means duplicating entire document trees—leading to layout drift and broken cross-references.
 * **Documentation engines (mdBook, Docusaurus)** handle translations well, but lack real book typography, print pagination, and EPUB 3 packaging.
 * **Manual workflows** make keeping Print, E-Book, Web, and Knowledge Base editions in sync across languages slow and error-prone.
 
@@ -27,9 +26,15 @@ Publishers, independent authors, and translators face a common dilemma when main
    * **EPUB 3:** Validated e-books with full-bleed cover, native reader navigation, and consistent styling.
    * **Web HTML:** Both single-page editions and chapter-by-chapter websites.
    * **Obsidian Knowledge Graph:** Splits books down to H5 into atomic, bidirectionally linked Markdown notes (MOCs & Leaves) sharing the exact same visual styling.
-4. **Unified Styling (`styles.css`):** A single embedded master stylesheet drives Web HTML, EPUB 3, and Obsidian snippets identically.
-5. **On-Demand Social DRM & Delivery Bundles:** Generates personalized buyer editions (visible Exlibris + forensic metadata/fingerprints) and SHA-256-verified ZIP delivery bundles in ~1 second at purchase time—no complex DRM server required.
-6. **Configurable Bilingual Editions:** Generate parallel side-by-side HTML and EPUB 3 editions (with automatic responsive fallback to interlinear layout below a configurable breakpoint, default `640px`) as well as Obsidian vaults with collapsible original-language callouts (`html_bilingual`, `epub_bilingual`, `obsidian_bilingual`).
+4. **Native Bilingual Editions (`*_bilingual`):** Automatically pair any target translation with the source language without duplicating content:
+   * **`pdf_bilingual`:** Synchronized side-by-side print typesetting powered by Typst.
+   * **`html_bilingual` & `epub_bilingual`:** Side-by-side parallel reading layouts that adapt responsively to an interlinear layout on smaller screens (`bilingual_breakpoint`, default `640px`).
+   * **`obsidian_bilingual`:** Atomic knowledge vault notes enriched with collapsible original-language callouts for seamless reference and language learning.
+5. **Unified Styling (`styles.css`):** A single embedded master stylesheet drives Web HTML, EPUB 3, Obsidian snippets, and bilingual parallel grids identically.
+6. **On-Demand Social DRM & Delivery Bundles:** Generates personalized buyer editions (visible Exlibris + forensic metadata/fingerprints) and SHA-256-verified ZIP delivery bundles in ~1 second at purchase time—no complex DRM server required.
+7. **All-in-One Print-on-Demand & Direct Sales (`pdf_pod`):** Built for small publishers and independent authors (up to ~20 titles) who want maximum author/publisher margins without marketplace commissions:
+   * **Dynamic Full-Wrap Covers:** Automatically compiles `pdf_pod` (and `pdf_pod_bilingual`) interiors padded to an even page count alongside a matching `_cover.pdf` whose spine width is calculated from the exact page count.
+   * **Pluggable Shop & Hybrid PoD Routing:** Ships with a **Stripe Checkout** webhook adapter (`/webhooks/stripe`) and a country-aware print router that sends **Swiss (`CH`)** orders to **Gelato** (local Swiss printing, zero customs friction) and **EU / UK / US / worldwide** orders to **Lulu Print API**—serving staged PDFs via time-limited HMAC-signed URLs without external S3 storage.
 
 ---
 
@@ -43,12 +48,15 @@ books/manual/src_<lang>/*.typ   (Semantic Single Source of Truth)
                │
                ├──► extract ──► i18n/*.properties  (CAT-Tool Translation Workflow)
                │
-               ├──► build   ──► out/
-               │                  ├── <book>_<lang>.pdf        (Print-ready PDF)
-               │                  ├── <book>_<lang>.epub       (EPUB 3 with cover & nav)
-               │                  ├── <book>_<lang>.html       (Single-page Web edition)
-               │                  ├── <book>_<lang>_html/      (Chapter-by-chapter Web edition)
-               │                  └── <book>_<lang>_obsidian/  (Linked MOCs & atomic notes)
+               ├──► build   ──► out/<book>/
+               │                  ├── <book>_<lang>.pdf                  (Print-ready PDF)
+               │                  ├── <book>_<src>-<lang>.pdf            (Parallel Bilingual PDF)
+               │                  ├── <book>_<lang>.epub                 (EPUB 3 with cover & nav)
+               │                  ├── <book>_<src>-<lang>.epub           (Parallel Bilingual EPUB 3)
+               │                  ├── <book>_<lang>_html/                (Web HTML edition)
+               │                  ├── <book>_<src>-<lang>_html/          (Parallel Bilingual Web HTML)
+               │                  ├── <book>_<lang>_obsidian/            (Linked MOCs & atomic notes)
+               │                  └── <book>_<src>-<lang>_obsidian/      (Vault with collapsible source callouts)
                │
                └──► bundle  ──► workspace/bundles/bundle_<order_id>_<lang>.zip
 ```
@@ -97,7 +105,7 @@ Book-Flow ships with a complete multi-chapter user manual under `books/manual/`:
 # Extract translatable strings into .properties files
 bookflow-xlate extract books/manual/config.yaml
 
-# Build all configured formats & languages (PDF, EPUB 3, HTML, Obsidian Vault)
+# Build all configured formats & languages (PDF, EPUB 3, HTML, Obsidian Vault & Bilingual editions)
 bookflow-xlate all books/manual/config.yaml
 ```
 
@@ -138,26 +146,139 @@ bookflow-server
 
 ```text
 book-flow/
-├── pyproject.toml               # Package metadata, dependencies & CLI entry points
+├── pyproject.toml                   # Package metadata, dependencies & CLI entry points
+├── dockerfile                       # Container image definition
+├── docker-compose.yml               # Multi-container orchestration for server deployment
+├── .env.example                     # Environment variable template for Stripe, Gelato, Lulu & SMTP
+├── shop_catalog.example.yaml        # Sample Stripe product -> Book-Flow edition mapping
 ├── source/
-│   ├── core/                    # Pure Python engine (linter, parser, i18n, builders, bundler)
-│   ├── interfaces/              # CLI tools (translator, publisher) & FastAPI shop webhook
-│   └── assets/                  # Embedded Typst library (/lib) & master stylesheet (styles.css)
-└── books/
-    └── manual/                  # Self-contained sample book & integration test
-        ├── config.yaml
-        ├── src_de/
-        └── i18n/
+│   ├── core/                        # Pure Python engine (parser, i18n, generators, bundler)
+│   │   ├── parser.py                # Semantic Typst AST/element parser
+│   │   ├── i18n_props.py            # .properties extraction & translation injection
+│   │   ├── gen_typst.py             # Typst & Print PDF generator
+│   │   ├── gen_pod.py               # Print-on-Demand interior & dynamic-spine cover generator
+│   │   ├── gen_epub.py              # EPUB 3 & bilingual EPUB generator
+│   │   ├── gen_html.py              # Single/multi-page HTML & bilingual HTML generator
+│   │   ├── gen_obsidian.py          # Obsidian Knowledge Graph & bilingual vault generator
+│   │   ├── build_bundle.py          # Social DRM watermarking & SHA-256 ZIP bundler
+│   │   └── runner.py                # Build orchestration & pipeline runner
+│   ├── interfaces/                  # CLI tools, FastAPI webhook server & pluggable adapters
+│   │   ├── cli_doctor.py            # Environment & dependency checker (bookflow-doctor)
+│   │   ├── cli_translator.py        # Translator CLI (bookflow-xlate)
+│   │   ├── cli_publisher.py         # Publisher batch & DRM CLI (bookflow-publish)
+│   │   ├── pod_ports.py             # ShopAdapter & PrintProvider protocols + signed PDF URLs
+│   │   ├── pod_router.py            # Country-based PoD router & SQLite idempotency ledger
+│   │   ├── shops/
+│   │   │   └── stripe_adapter.py    # Stripe Checkout webhook signature & order parser
+│   │   ├── printers/
+│   │   │   ├── gelato_provider.py   # Gelato Order API v4 client (local CH fulfillment)
+│   │   │   └── lulu_provider.py     # Lulu Print API OAuth2 client (EU/worldwide fulfillment)
+│   │   └── webhook_server.py        # FastAPI server (/webhooks/stripe, /webhooks/shop-order)
+│   └── assets/                      # Embedded Typst library & unified master stylesheet
+│       ├── typst/                   # Core Typst layout modules (mod.typ, theme.typ, etc.)
+│       │   ├── pod-cover.typ        # Dynamic full-wrap cover template (Back + Spine + Front)
+│       │   └── ...
+│       └── styles.css               # Shared CSS for HTML, EPUB 3, Obsidian & bilingual grids
+├── books/
+│   └── manual/                      # Self-contained sample book & integration test
+│       ├── config.yaml              # Book & output format configuration
+│       ├── src_de/                  # German Typst source chapters (*.typ)
+│       └── i18n/                    # CAT-tool translation files
+│           ├── source/              # Extracted source strings (*.properties)
+│           └── target_en/           # English translations (*_en_US.properties)
+└── tests/
+    └── test_smoke.py                # Automated end-to-end integration tests
 ```
+
+---
+
+## Configuration (`config.yaml`)
+
+Each book is configured via a declarative `config.yaml` that defines the source language, translation directories, and target output formats—including parallel bilingual editions (`pdf_bilingual`, `epub_bilingual`, `html_bilingual`, and `obsidian_bilingual`):
+
+```yaml
+targets:
+  - lang: "de"
+    outputs:
+      pdf: "../../out/manual/manual_de.pdf"
+      epub: "../../out/manual/manual_de.epub"
+      html: "../../out/manual/manual_de_html"
+      obsidian: "../../out/manual/manual_de_obsidian"
+
+  - lang: "en"
+    i18n_target_dir: "i18n/target_en"
+    bilingual_breakpoint: 640   # Switch from side-by-side to interlinear below 640px
+    outputs:
+      typst: "../../out/manual/manual_en_typst"
+      pdf: "../../out/manual/manual_en.pdf"
+      pdf_bilingual: "../../out/manual/manual_de-en.pdf"
+      epub: "../../out/manual/manual_en.epub"
+      epub_bilingual: "../../out/manual/manual_de-en.epub"
+      html: "../../out/manual/manual_en_html"
+      html_bilingual: "../../out/manual/manual_de-en_html"
+      obsidian: "../../out/manual/manual_en_obsidian"
+      obsidian_bilingual: "../../out/manual/manual_de-en_obsidian"
+```
+
+---
+
+## Docker Deployment (Shop Webhook & Production Server)
+
+Book-Flow includes a `dockerfile` and `docker-compose.yml` with both Python and the Typst CLI pre-installed for isolated production builds and automated shop fulfillment:
+
+```bash
+# Build and start the webhook server in the background
+docker compose up -d --build
+
+# Check service logs
+docker compose logs -f
+```
+---
+
+## All-in-One Print-on-Demand Setup (Stripe + Gelato / Lulu)
+
+For small publishers and indie authors selling directly via **Stripe Checkout** or **Stripe Payment Links**, Book-Flow runs as a single self-hosted container with SQLite order idempotency (`workspace/orders.db`) and signed PDF ingestion (`/pod-files/`):
+
+1. **Configure environment variables:**
+   ```bash
+   cp .env.example .env
+   # Fill in STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GELATO_API_KEY, LULU_CLIENT_KEY/SECRET, and SMTP_*
+   ```
+
+2. **Map your Stripe product IDs in `workspace/shop_catalog.yaml`:**
+   ```bash
+   cp shop_catalog.example.yaml workspace/shop_catalog.yaml
+   ```
+   ```yaml
+   routing:
+     default_provider: "lulu"
+     country_overrides:
+       CH: "gelato"   # Local printing & domestic post in Switzerland
+
+   products:
+     prod_YourStripeProductId:
+       book_id: "manual"
+       lang: "de"          # Use "de-en" for bilingual editions
+       fulfillment: "both" # "print" | "digital" | "both"
+       lulu_pod_package_id: "0583X0827BWSTDPB060UW444MXX"
+       gelato_product_uid: "book_pf_a5_pt_100-gsm-uncoated_cl_4-4_bt_glued-left_ct_matt-lamination"
+   ```
+
+3. **Start the server:**
+   ```bash
+   docker compose up -d --build
+   ```
 
 ## History
 
-Book-Flow is the Python successor to [typst-xlatory](https://github.com), an earlier Haskell tool for lossless round-trip translation between Typst and CAT tools. Book-Flow expands that single-source translation concept into a full multi-channel publishing engine—adding native **EPUB 3**, **Web HTML**, **linked Obsidian Knowledge Graphs**, **Social DRM watermarking**, and **automated shop delivery bundles**.
+Book-Flow is the Python successor to [typst-xlatory](https://github.com/marcwiki/typst-xlatory), an earlier Haskell tool for lossless round-trip translation between Typst and CAT tools. Book-Flow expands that single-source translation concept into a full multi-channel publishing engine—adding native **EPUB 3**, **Web HTML**, **parallel bilingual editions**, **linked Obsidian Knowledge Graphs**, **Social DRM watermarking**, and **automated shop delivery bundles**.
+
+## Roadmap
 
 ## Roadmap
 
 * **Additional Manual Translations:** Expand `books/manual/` into more languages (e.g., French, Russian) via community `.properties` contributions.
-* **Automated Print-on-Demand (PoD) Fulfillment:** Optional `pdf_pod` and auto-spine `cover.pdf` outputs with a pluggable fulfillment client (e.g., **Gelato** or **Lulu Print API**) in `bookflow-server` for local printing and direct shipping.
+* **Additional Shop Adapters:** Add plug-and-play `ShopAdapter` implementations for **WooCommerce** and **Shopify** alongside the existing Stripe Checkout adapter.
 
 ## License
 

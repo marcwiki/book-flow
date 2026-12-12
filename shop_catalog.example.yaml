@@ -1,0 +1,32 @@
+# Copy this file to 'workspace/shop_catalog.yaml' and map your Stripe Product IDs
+# (e.g. prod_...) to your Book-Flow editions.
+
+routing:
+  # Default print provider for EU, UK, US, and rest of the world
+  default_provider: "lulu"
+  # Country-specific overrides (ISO 3166-1 alpha-2)
+  country_overrides:
+    CH: "gelato"   # Local printing & domestic Swiss Post delivery (no customs)
+
+products:
+  # 1. Monolingual Print Edition (compiles pdf_pod + dynamic _cover.pdf)
+  prod_ReplaceWithStripePrintId:
+    book_id: "manual"
+    lang: "de"
+    fulfillment: "print"        # "print" | "digital" | "both"
+    lulu_pod_package_id: "0583X0827BWSTDPB060UW444MXX"
+    gelato_product_uid: "book_pf_a5_pt_100-gsm-uncoated_cl_4-4_bt_glued-left_ct_matt-lamination"
+
+  # 2. Bilingual Print + Digital Bundle (sends print job + Social DRM ZIP via email)
+  prod_ReplaceWithStripeBilingualBundleId:
+    book_id: "manual"
+    lang: "de-en"
+    fulfillment: "both"
+    lulu_pod_package_id: "0583X0827BWSTDPB060UW444MXX"
+    gelato_product_uid: "book_pf_a5_pt_100-gsm-uncoated_cl_4-4_bt_glued-left_ct_matt-lamination"
+
+  # 3. Digital-Only Edition (personalized Social DRM ZIP bundle via email)
+  prod_ReplaceWithStripeDigitalId:
+    book_id: "manual"
+    lang: "de"
+    fulfillment: "digital"

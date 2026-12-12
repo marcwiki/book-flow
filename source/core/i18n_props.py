@@ -40,15 +40,16 @@ def write_properties(entries: list[tuple[str, str]], prop_path: Path) -> None:
     lines: list[str] = []
     for key, text in entries:
         safe_key = escape_prop_key(key)
-        # Preserve line breaks as \n while collapsing repeated spaces per line
-        cleaned_lines = [" ".join(line.split()) for line in text.splitlines()]
-        normalized = "\\n".join(cleaned_lines).replace("\\", "\\\\")
-        normalized = normalized.replace("\\\\n", "\\n")
+        # Escape backslashes per line first, then join line breaks as \n
+        cleaned_lines = [
+            " ".join(line.split()).replace("\\", "\\\\")
+            for line in text.splitlines()
+        ]
+        normalized = "\\n".join(cleaned_lines)
         lines.append(f"{safe_key}={normalized}")
 
     content = ("\n".join(lines) + "\n") if lines else ""
     prop_path.write_text(content, encoding="utf-8-sig")
-
 
 def read_properties(prop_path: Path) -> dict[str, str]:
     """Reads a .properties file, supporting multi-line backslash continuations."""
