@@ -50,6 +50,7 @@ jobs:
         run: bookflow-publish build books/manual/config.yaml
 
       - name: Prepare GitHub Pages site structure
+      - name: Prepare GitHub Pages site structure
         run: |
           mkdir -p _site/de _site/en _site/de-en _site/downloads
           cp -r out/manual/manual_de_html/* _site/de/
@@ -57,51 +58,83 @@ jobs:
           cp -r out/manual/manual_de-en_html/* _site/de-en/
           cp out/manual/*.pdf out/manual/*.epub _site/downloads/
 
-          cat << 'EOF' > _site/index.html
-          <!DOCTYPE html>
-          <html lang="de">
+          pip install markdown
+          python - << 'EOF'
+          import markdown
+
+          with open("README.md", "r", encoding="utf-8") as f:
+              readme_html = markdown.markdown(
+                  f.read(),
+                  extensions=["fenced_code", "tables", "toc"]
+              )
+
+          html = f"""<!DOCTYPE html>
+          <html lang="en">
           <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>Book-Flow Documentation</title>
+            <title>Book-Flow – Documentation & Project Overview</title>
             <style>
-              body { font-family: system-ui, sans-serif; max-width: 600px; margin: 4rem auto; padding: 0 1.5rem; line-height: 1.6; color: #222; }
-              h1 { border-bottom: 2px solid #eee; padding-bottom: 0.5rem; }
-              .card { border: 1px solid #ddd; border-radius: 8px; padding: 1.25rem; margin: 1rem 0; }
-              a { color: #0969da; text-decoration: none; font-weight: 600; }
-              a:hover { text-decoration: underline; }
-              .links { margin-top: 0.5rem; font-size: 0.95rem; }
+              body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1f2328; line-height: 1.6; margin: 0; background: #fff; }}
+              .hero {{ background: #f6f8fa; border-bottom: 1px solid #d0d7de; padding: 2rem 1.5rem; }}
+              .container {{ max-width: 920px; margin: 0 auto; }}
+              .hero h1 {{ margin: 0 0 0.5rem 0; font-size: 1.8rem; }}
+              .hero p {{ margin: 0 0 1.25rem 0; color: #57606a; }}
+              .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; }}
+              .card {{ background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 1rem 1.25rem; }}
+              .card-title {{ font-weight: 600; margin-bottom: 0.4rem; }}
+              .links a {{ color: #0969da; text-decoration: none; font-weight: 500; font-size: 0.92rem; }}
+              .links a:hover {{ text-decoration: underline; }}
+              main {{ padding: 2rem 1.5rem 4rem; }}
+              pre {{ background: #f6f8fa; padding: 1rem; border-radius: 6px; overflow-x: auto; border: 1px solid #d0d7de; }}
+              code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }}
+              h2 {{ border-bottom: 1px solid #d8dee4; padding-bottom: 0.3rem; margin-top: 2rem; }}
+              a {{ color: #0969da; }}
             </style>
           </head>
           <body>
-            <h1>Book-Flow Manual</h1>
-            <div class="card">
-              <div><strong>Deutsch (DE)</strong></div>
-              <div class="links">
-                <a href="./de/">Online lesen (HTML)</a> &middot;
-                <a href="./downloads/manual_de.pdf">PDF</a> &middot;
-                <a href="./downloads/manual_de.epub">EPUB</a>
+            <header class="hero">
+              <div class="container">
+                <h1>Book-Flow Manual &amp; Downloads</h1>
+                <p>Read the complete user manual online or download print-ready PDF and EPUB 3 editions.</p>
+                <div class="grid">
+                  <div class="card">
+                    <div class="card-title">Deutsch (DE)</div>
+                    <div class="links">
+                      <a href="./de/">Online lesen (HTML)</a> &middot;
+                      <a href="./downloads/manual_de.pdf">PDF</a> &middot;
+                      <a href="./downloads/manual_de.epub">EPUB</a>
+                    </div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">English (EN)</div>
+                    <div class="links">
+                      <a href="./en/">Read Online (HTML)</a> &middot;
+                      <a href="./downloads/manual_en.pdf">PDF</a> &middot;
+                      <a href="./downloads/manual_en.epub">EPUB</a>
+                    </div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">Bilingual (DE&ndash;EN)</div>
+                    <div class="links">
+                      <a href="./de-en/">Synopsis (HTML)</a> &middot;
+                      <a href="./downloads/manual_de-en.pdf">PDF</a> &middot;
+                      <a href="./downloads/manual_de-en.epub">EPUB</a>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div class="card">
-              <div><strong>English (EN)</strong></div>
-              <div class="links">
-                <a href="./en/">Read Online (HTML)</a> &middot;
-                <a href="./downloads/manual_en.pdf">PDF</a> &middot;
-                <a href="./downloads/manual_en.epub">EPUB</a>
-              </div>
-            </div>
-            <div class="card">
-              <div><strong>Zweisprachig / Bilingual (DE–EN)</strong></div>
-              <div class="links">
-                <a href="./de-en/">Synopse (HTML)</a> &middot;
-                <a href="./downloads/manual_de-en.pdf">PDF</a> &middot;
-                <a href="./downloads/manual_de-en.epub">EPUB</a>
-              </div>
-            </div>
+            </header>
+            <main class="container">
+              {readme_html}
+            </main>
           </body>
-          </html>
+          </html>"""
+
+          with open("_site/index.html", "w", encoding="utf-8") as f:
+              f.write(html)
           EOF
+
 
       - name: Upload Manual Build Artifacts
         uses: actions/upload-artifact@v4
