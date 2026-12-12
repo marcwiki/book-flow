@@ -1,6 +1,6 @@
 # Book-Flow
 
-[![CI](https://github.com/marcwiki/book-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/marcwiki/book-flow/actions/workflows/ci.yml)
+[![CI](https://github.com/marcwiki/book-flow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/marcwiki/book-flow/actions/workflows/ci.yml)
 [![License: GPL v3](https://shields.io/badge/License-GPLv3-blue.svg)](https://gnu.org/licenses/gpl-3.0)
 
 **Single-Source-of-Truth (SSoT) Multi-Language, Bilingual & Multi-Channel Book Publishing.**
@@ -272,8 +272,6 @@ For small publishers and indie authors selling directly via **Stripe Checkout** 
 ## History
 
 Book-Flow is the Python successor to [typst-xlatory](https://github.com/marcwiki/typst-xlatory), an earlier Haskell tool for lossless round-trip translation between Typst and CAT tools. Book-Flow expands that single-source translation concept into a full multi-channel publishing engine—adding native **EPUB 3**, **Web HTML**, **parallel bilingual editions**, **linked Obsidian Knowledge Graphs**, **Social DRM watermarking**, and **automated shop delivery bundles**.
-
-## Roadmap
 
 ## Roadmap
 
