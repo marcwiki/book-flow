@@ -92,11 +92,27 @@ def main() -> None:
           </div>
         </div>
         <div class="card">
+          <div class="card-title">Russian (RU)</div>
+          <div class="links">
+            <a href="./manual_ru.html">Read Online (HTML)</a> &middot;
+            <a href="./downloads/manual_ru.pdf">PDF</a> &middot;
+            <a href="./downloads/manual_ru.epub">EPUB</a>
+          </div>
+        </div>
+        <div class="card">
           <div class="card-title">Bilingual (DE&ndash;EN)</div>
           <div class="links">
             <a href="./manual_de-en.html">Synopsis (HTML)</a> &middot;
             <a href="./downloads/manual_de-en.pdf">PDF</a> &middot;
             <a href="./downloads/manual_de-en.epub">EPUB</a>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Bilingual (DE&ndash;RU)</div>
+          <div class="links">
+            <a href="./manual_de-ru.html">Synopsis (HTML)</a> &middot;
+            <a href="./downloads/manual_de-ru.pdf">PDF</a> &middot;
+            <a href="./downloads/manual_de-ru.epub">EPUB</a>
           </div>
         </div>
       </div>

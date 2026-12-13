@@ -275,7 +275,7 @@ Book-Flow is the Python successor to [typst-xlatory](https://github.com/marcwiki
 
 ## Roadmap
 
-* **Additional Manual Translations:** Expand `books/manual/` into more languages (e.g., French, Russian) via community `.properties` contributions.
+* **Additional Manual Translations:** Expand `books/manual/` into more languages (e.g., French, Spanish) via community `.properties` contributions.
 * **Additional Shop Adapters:** Add plug-and-play `ShopAdapter` implementations for **WooCommerce** and **Shopify** alongside the existing Stripe Checkout adapter.
 
 ## License

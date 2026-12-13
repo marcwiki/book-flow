@@ -30,3 +30,17 @@ targets:
       html_bilingual: "../../out/manual/manual_de-en_html"
       obsidian: "../../out/manual/manual_en_obsidian"
       obsidian_bilingual: "../../out/manual/manual_de-en_obsidian"
+
+  - lang: "ru"
+    i18n_target_dir: "i18n/target_ru"
+    bilingual_breakpoint: 640
+    outputs:
+      typst: "../../out/manual/manual_ru_typst"
+      pdf: "../../out/manual/manual_ru.pdf"
+      pdf_bilingual: "../../out/manual/manual_de-ru.pdf"
+      epub: "../../out/manual/manual_ru.epub"
+      epub_bilingual: "../../out/manual/manual_de-ru.epub"
+      html: "../../out/manual/manual_ru_html"
+      html_bilingual: "../../out/manual/manual_de-ru_html"
+      obsidian: "../../out/manual/manual_ru_obsidian"
+      obsidian_bilingual: "../../out/manual/manual_de-ru_obsidian"
