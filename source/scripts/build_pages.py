@@ -1,34 +1,41 @@
+import html
+import json
 from pathlib import Path
 import shutil
-import markdown
 
 
 def main() -> None:
   site_dir = Path("_site")
   out_dir = Path("out/manual")
 
-  for sub in ("de", "en", "de-en", "downloads"):
-    (site_dir / sub).mkdir(parents=True, exist_ok=True)
+  if site_dir.exists():
+    shutil.rmtree(site_dir)
 
-  shutil.copytree(
-      out_dir / "manual_de_html", site_dir / "de", dirs_exist_ok=True
-  )
-  shutil.copytree(
-      out_dir / "manual_en_html", site_dir / "en", dirs_exist_ok=True
-  )
-  shutil.copytree(
-      out_dir / "manual_de-en_html", site_dir / "de-en", dirs_exist_ok=True
-  )
+  site_dir.mkdir(parents=True, exist_ok=True)
+  (site_dir / "downloads").mkdir(parents=True, exist_ok=True)
 
+  # 1. styles.css auf oberster Ebene (_site/styles.css) kopieren
+  if (out_dir / "styles.css").exists():
+    shutil.copy2(out_dir / "styles.css", site_dir / "styles.css")
+
+  # 2. Single-File HTMLs auf oberster Ebene kopieren -> <link href="styles.css"> stimmt zu 100 %
+  for html_file in out_dir.glob("*.html"):
+    shutil.copy2(html_file, site_dir / html_file.name)
+
+  # 3. Multi-Page HTML-Ordner ebenfalls kopieren -> <link href="../styles.css"> stimmt auch zu 100 %
+  for html_dir in out_dir.glob("*_html"):
+    if html_dir.is_dir():
+      shutil.copytree(html_dir, site_dir / html_dir.name, dirs_exist_ok=True)
+
+  # 4. PDF & EPUB Downloads kopieren
   for file_path in list(out_dir.glob("*.pdf")) + list(out_dir.glob("*.epub")):
     shutil.copy2(file_path, site_dir / "downloads" / file_path.name)
 
   readme_text = Path("README.md").read_text(encoding="utf-8")
-  readme_html = markdown.markdown(
-      readme_text, extensions=["fenced_code", "tables", "toc"]
-  )
+  readme_json = json.dumps(readme_text)
+  readme_fallback = html.escape(readme_text)
 
-  html = f"""<!DOCTYPE html>
+  page_html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -49,6 +56,9 @@ def main() -> None:
     pre {{ background: #f6f8fa; padding: 1rem; border-radius: 6px; overflow-x: auto; border: 1px solid #d0d7de; }}
     code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }}
     h2 {{ border-bottom: 1px solid #d8dee4; padding-bottom: 0.3rem; margin-top: 2rem; }}
+    table {{ border-collapse: collapse; width: 100%; margin: 1rem 0; }}
+    th, td {{ border: 1px solid #d0d7de; padding: 0.5rem 0.75rem; text-align: left; }}
+    th {{ background: #f6f8fa; }}
     a {{ color: #0969da; }}
   </style>
 </head>
@@ -61,7 +71,7 @@ def main() -> None:
         <div class="card">
           <div class="card-title">Deutsch (DE)</div>
           <div class="links">
-            <a href="./de/">Online lesen (HTML)</a> &middot;
+            <a href="./manual_de.html">Online lesen (HTML)</a> &middot;
             <a href="./downloads/manual_de.pdf">PDF</a> &middot;
             <a href="./downloads/manual_de.epub">EPUB</a>
           </div>
@@ -69,7 +79,7 @@ def main() -> None:
         <div class="card">
           <div class="card-title">English (EN)</div>
           <div class="links">
-            <a href="./en/">Read Online (HTML)</a> &middot;
+            <a href="./manual_en.html">Read Online (HTML)</a> &middot;
             <a href="./downloads/manual_en.pdf">PDF</a> &middot;
             <a href="./downloads/manual_en.epub">EPUB</a>
           </div>
@@ -77,7 +87,7 @@ def main() -> None:
         <div class="card">
           <div class="card-title">Bilingual (DE&ndash;EN)</div>
           <div class="links">
-            <a href="./de-en/">Synopsis (HTML)</a> &middot;
+            <a href="./manual_de-en.html">Synopsis (HTML)</a> &middot;
             <a href="./downloads/manual_de-en.pdf">PDF</a> &middot;
             <a href="./downloads/manual_de-en.epub">EPUB</a>
           </div>
@@ -85,14 +95,22 @@ def main() -> None:
       </div>
     </div>
   </header>
-  <main class="container">
-    {readme_html}
+  <main class="container" id="readme-content">
+    <pre>{readme_fallback}</pre>
   </main>
+  <script src="https://jsdelivr.net"></script>
+  <script>
+    const rawMarkdown = {readme_json};
+    if (window.marked) {{
+      document.getElementById("readme-content").innerHTML = marked.parse(rawMarkdown);
+    }}
+  </script>
 </body>
 </html>
 """
-  (site_dir / "index.html").write_text(html, encoding="utf-8")
+  (site_dir / "index.html").write_text(page_html, encoding="utf-8")
 
 
 if __name__ == "__main__":
   main()
+
