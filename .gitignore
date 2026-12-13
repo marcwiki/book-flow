@@ -16,6 +16,7 @@ htmlcov/
 
 # Book-Flow Build and Delivery Folders
 out/
+_site/
 workspace/
 
 # IDE (PyCharm / VS Code)

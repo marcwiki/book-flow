@@ -1,15 +1,19 @@
-import html
-import json
+import markdown
 from pathlib import Path
 import shutil
+import os
+import stat
 
+def remove_readonly(func, path, excinfo):
+  os.chmod(path, stat.S_IWRITE)
+  func(path)
 
 def main() -> None:
   site_dir = Path("_site")
   out_dir = Path("out/manual")
 
   if site_dir.exists():
-    shutil.rmtree(site_dir)
+    shutil.rmtree(site_dir, onexc=remove_readonly)
 
   site_dir.mkdir(parents=True, exist_ok=True)
   (site_dir / "downloads").mkdir(parents=True, exist_ok=True)
@@ -32,8 +36,11 @@ def main() -> None:
     shutil.copy2(file_path, site_dir / "downloads" / file_path.name)
 
   readme_text = Path("README.md").read_text(encoding="utf-8")
-  readme_json = json.dumps(readme_text)
-  readme_fallback = html.escape(readme_text)
+  # Converts Markdown—including tables and code blocks—directly to HTML
+  readme_html = markdown.markdown(
+    readme_text,
+    extensions=["tables", "fenced_code"]
+  )
 
   page_html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -96,15 +103,8 @@ def main() -> None:
     </div>
   </header>
   <main class="container" id="readme-content">
-    <pre>{readme_fallback}</pre>
+      {readme_html}
   </main>
-  <script src="https://jsdelivr.net"></script>
-  <script>
-    const rawMarkdown = {readme_json};
-    if (window.marked) {{
-      document.getElementById("readme-content").innerHTML = marked.parse(rawMarkdown);
-    }}
-  </script>
 </body>
 </html>
 """
