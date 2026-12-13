@@ -26,7 +26,7 @@ server = [
 dev = [
     "pytest>=8.0",
     "httpx>=0.27",
-    "markdow>=3.5",
+    "markdown>=3.5",
 ]
 
 # Globale Terminal-Befehle auf Windows, macOS und Linux

@@ -1,7 +1,14 @@
+# OS generated files
+.DS_Store
+Thumbs.db
+
 # Secrets & local configuration
 .env
 .env.*
 !.env.example
+
+# Local shop mapping (keep shop_catalog.example.yaml tracked)
+shop_catalog.yaml
 
 # Python
 .venv/
