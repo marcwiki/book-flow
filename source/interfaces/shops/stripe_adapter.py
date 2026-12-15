@@ -5,15 +5,15 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import os
 import time
 from typing import Any
 
 import httpx
 
+from source.core.config import Settings, get_settings
 from source.core.models import FulfillmentOrder, ProductSpec, ShippingAddress
 
-STRIPE_API_BASE = "https://stripe.com"
+STRIPE_API_BASE = "https://api.stripe.com/v1"
 
 
 class StripeShopAdapter:
@@ -24,9 +24,17 @@ class StripeShopAdapter:
         webhook_secret: str | None = None,
         api_key: str | None = None,
         tolerance_seconds: int = 300,
+        settings: Settings | None = None,
     ) -> None:
-        self.webhook_secret = webhook_secret or os.getenv("STRIPE_WEBHOOK_SECRET", "")
-        self.api_key = api_key or os.getenv("STRIPE_SECRET_KEY", "")
+        cfg = settings or get_settings()
+        self.webhook_secret = (
+            webhook_secret
+            if webhook_secret is not None
+            else cfg.stripe_webhook_secret.get_secret_value()
+        )
+        self.api_key = (
+            api_key if api_key is not None else cfg.stripe_secret_key.get_secret_value()
+        )
         self.tolerance_seconds = tolerance_seconds
 
     def verify_signature(self, raw_body: bytes, headers: dict[str, str]) -> bool:

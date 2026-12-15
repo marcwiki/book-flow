@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import os
 from typing import Any
 
 import httpx
 
+from source.core.config import Settings, get_settings
 from source.core.models import FulfillmentOrder, ProductSpec
 
 
@@ -22,17 +22,23 @@ class LuluPrintProvider:
         contact_email: str | None = None,
         sandbox: bool | None = None,
         shipping_level: str = "MAIL",
+        settings: Settings | None = None,
     ) -> None:
-        self.client_key = client_key or os.getenv("LULU_CLIENT_KEY", "")
-        self.client_secret = client_secret or os.getenv("LULU_CLIENT_SECRET", "")
-        self.contact_email = contact_email or os.getenv("LULU_CONTACT_EMAIL", "orders@example.com")
-        use_sandbox = (
-            sandbox
-            if sandbox is not None
-            else os.getenv("LULU_SANDBOX", "false").lower() in ("1", "true", "yes")
+        cfg = settings or get_settings()
+        self.client_key = client_key if client_key is not None else cfg.lulu_client_key
+        self.client_secret = (
+            client_secret
+            if client_secret is not None
+            else cfg.lulu_client_secret.get_secret_value()
         )
+        self.contact_email = (
+            contact_email
+            if contact_email is not None
+            else (cfg.lulu_contact_email or "orders@example.com")
+        )
+        use_sandbox = sandbox if sandbox is not None else cfg.lulu_sandbox
         self.base_url = (
-            "https://lulu.com" if use_sandbox else "https://lulu.com"
+            "https://api.lulu.com" if use_sandbox else "https://api.sandbox.lulu.com"
         )
         self.shipping_level = shipping_level
 

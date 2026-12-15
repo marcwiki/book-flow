@@ -11,13 +11,6 @@ import re
 
 from .models import DeliveryOrder
 
-def _manifest_entry(file_path: Path, staging_dir: Path) -> dict[str, str | int]:
-    """Builds a manifest dictionary entry with relative path, size, and SHA-256."""
-    return {
-        "filename": file_path.relative_to(staging_dir).as_posix(),
-        "size_bytes": file_path.stat().st_size,
-        "sha256": calculate_sha256(file_path),
-    }
 
 def calculate_sha256(filepath: Path) -> str:
     """Computes the hex SHA-256 checksum for a file in 4 KB chunks."""

@@ -4,15 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import os
-from pathlib import Path
 import time
-from typing import Any, Protocol
+from typing import Protocol
 
+from source.core.config import Settings, get_settings
 from source.core.models import FulfillmentOrder, ProductSpec
-
-POD_FILE_SECRET = os.getenv("POD_FILE_SECRET", os.getenv("SHOP_WEBHOOK_SECRET", "change_me"))
-PUBLIC_BASE_URL = os.getenv("BOOKFLOW_PUBLIC_URL", "http://localhost:8000").rstrip("/")
 
 
 class ShopAdapter(Protocol):
@@ -39,18 +35,32 @@ class PrintProvider(Protocol):
     ) -> str: ...
 
 
-def sign_pod_file_url(rel_path: str, ttl_seconds: int = 86400) -> str:
+def sign_pod_file_url(
+    rel_path: str,
+    ttl_seconds: int = 86400,
+    settings: Settings | None = None,
+) -> str:
     """Creates a time-limited HMAC-signed HTTPS URL for Gelato/Lulu PDF ingestion."""
+    cfg = settings or get_settings()
+    secret = cfg.pod_file_secret.get_secret_value().encode("utf-8")
     expires = int(time.time()) + ttl_seconds
     msg = f"{rel_path}:{expires}".encode("utf-8")
-    sig = hmac.new(POD_FILE_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
-    return f"{PUBLIC_BASE_URL}/pod-files/{rel_path}?expires={expires}&sig={sig}"
+    sig = hmac.new(secret, msg, hashlib.sha256).hexdigest()
+    return f"{cfg.public_base_url}/pod-files/{rel_path}?expires={expires}&sig={sig}"
 
 
-def verify_pod_file_token(rel_path: str, expires: int, sig: str) -> bool:
+def verify_pod_file_token(
+    rel_path: str,
+    expires: int,
+    sig: str,
+    settings: Settings | None = None,
+) -> bool:
     """Validates a signed download request from a Print-on-Demand server."""
     if time.time() > expires:
         return False
+    cfg = settings or get_settings()
+    secret = cfg.pod_file_secret.get_secret_value().encode("utf-8")
     msg = f"{rel_path}:{expires}".encode("utf-8")
-    expected = hmac.new(POD_FILE_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    expected = hmac.new(secret, msg, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, sig)
+

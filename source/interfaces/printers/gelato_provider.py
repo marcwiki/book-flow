@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import os
 from typing import Any
 
 import httpx
 
+from source.core.config import Settings, get_settings
 from source.core.models import FulfillmentOrder, ProductSpec
 
-GELATO_ORDER_API = "https://gelatoapis.com"
+GELATO_ORDER_API = "https://order.gelatoapis.com/v4/orders"
 
 
 class GelatoPrintProvider:
@@ -22,8 +22,10 @@ class GelatoPrintProvider:
         api_key: str | None = None,
         currency: str = "CHF",
         shipment_method_uid: str = "normal",
+        settings: Settings | None = None,
     ) -> None:
-        self.api_key = api_key or os.getenv("GELATO_API_KEY", "")
+        cfg = settings or get_settings()
+        self.api_key = api_key if api_key is not None else cfg.gelato_api_key.get_secret_value()
         self.currency = currency
         self.shipment_method_uid = shipment_method_uid
 

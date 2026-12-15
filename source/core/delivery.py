@@ -3,20 +3,24 @@
 from __future__ import annotations
 
 from email.message import EmailMessage
-import os
 from pathlib import Path
 import smtplib
 
+from .config import Settings, get_settings
 from .models import DeliveryOrder
 
 # Standard attachment size limit across most email providers (20 MB)
 MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024
 
 
-def send_bundle_email(order: DeliveryOrder, bundle_path: Path) -> None:
+def send_bundle_email(
+    order: DeliveryOrder,
+    bundle_path: Path,
+    settings: Settings | None = None,
+) -> None:
     """Sends a personalized ZIP delivery bundle to the buyer via SMTP."""
-    smtp_host = os.getenv("SMTP_HOST")
-    if not smtp_host:
+    cfg = settings or get_settings()
+    if not cfg.smtp_host:
         print(
             f"[DELIVERY-SKIP] SMTP_HOST is not set. Bundle saved locally at: {bundle_path}"
         )
@@ -29,11 +33,8 @@ def send_bundle_email(order: DeliveryOrder, bundle_path: Path) -> None:
             "and exceeds the 20 MB email attachment limit."
         )
 
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_user = os.getenv("SMTP_USER", "")
-    smtp_pass = os.getenv("SMTP_PASS", "")
-    sender = os.getenv("SMTP_FROM", smtp_user or "noreply@example.com")
-    use_tls = os.getenv("SMTP_STARTTLS", "true").lower() in ("1", "true", "yes")
+    smtp_pass = cfg.smtp_pass.get_secret_value()
+    sender = cfg.smtp_from or cfg.smtp_user or "noreply@example.com"
 
     msg = EmailMessage()
     msg["Subject"] = f"Your Personal Book Edition (Order {order.order_id})"
@@ -54,11 +55,11 @@ def send_bundle_email(order: DeliveryOrder, bundle_path: Path) -> None:
         filename=bundle_path.name,
     )
 
-    with smtplib.SMTP(smtp_host, smtp_port, timeout=30) as server:
-        if use_tls:
+    with smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=30) as server:
+        if cfg.smtp_starttls:
             server.starttls()
-        if smtp_user and smtp_pass:
-            server.login(smtp_user, smtp_pass)
+        if cfg.smtp_user and smtp_pass:
+            server.login(cfg.smtp_user, smtp_pass)
         server.send_message(msg)
 
     print(

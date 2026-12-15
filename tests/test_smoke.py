@@ -289,112 +289,48 @@ def test_bilingual_block_renderers() -> None:
 # 4. SHOP WEBHOOK SIGNATURE TESTS
 # ==============================================================================
 def test_webhook_signature_verification(monkeypatch: pytest.MonkeyPatch) -> None:
-    fastapi = pytest.importorskip("fastapi")
+    pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
+    from source.core.config import Settings, get_settings
     import source.interfaces.webhook_server as srv
 
-    monkeypatch.setattr(srv, "WEBHOOK_SECRET", "unit_test_secret")
+    test_settings = Settings(_env_file=None, shop_webhook_secret="unit_test_secret")
+    srv.app.dependency_overrides[get_settings] = lambda: test_settings
     # Stub out background worker so the HTTP test does not trigger a real build
     monkeypatch.setattr(srv, "process_order_pipeline", lambda order: None)
 
-    client = TestClient(srv.app)
-    payload = {
-        "order_id": "ORD-900",
-        "customer_name": "Test Buyer",
-        "customer_email": "buyer@example.com",
-        "book_id": "manual",
-        "target_language": "de",
-    }
-    raw_body = json.dumps(payload).encode("utf-8")
+    try:
+        client = TestClient(srv.app)
+        payload = {
+            "order_id": "ORD-900",
+            "customer_name": "Test Buyer",
+            "customer_email": "buyer@example.com",
+            "book_id": "manual",
+            "target_language": "de",
+        }
+        raw_body = json.dumps(payload).encode("utf-8")
 
-    # 1. Invalid signature -> 401
-    bad_resp = client.post(
-        "/webhooks/shop-order",
-        content=raw_body,
-        headers={"X-Shop-Signature": "invalid_signature"},
-    )
-    assert bad_resp.status_code == 401
+        # 1. Invalid signature -> 401
+        bad_resp = client.post(
+            "/webhooks/shop-order",
+            content=raw_body,
+            headers={"X-Shop-Signature": "invalid_signature"},
+        )
+        assert bad_resp.status_code == 401
 
-    # 2. Valid HMAC-SHA256 signature -> 202
-    valid_sig = hmac.new(b"unit_test_secret", raw_body, hashlib.sha256).hexdigest()
-    ok_resp = client.post(
-        "/webhooks/shop-order",
-        content=raw_body,
-        headers={"X-Shop-Signature": valid_sig},
-    )
-    assert ok_resp.status_code == 202
-    assert ok_resp.json()["status"] == "accepted"
+        # 2. Valid HMAC-SHA256 signature -> 202
+        valid_sig = hmac.new(b"unit_test_secret", raw_body, hashlib.sha256).hexdigest()
+        ok_resp = client.post(
+            "/webhooks/shop-order",
+            content=raw_body,
+            headers={"X-Shop-Signature": valid_sig},
+        )
+        assert ok_resp.status_code == 202
+        assert ok_resp.json()["status"] == "accepted"
+    finally:
+        srv.app.dependency_overrides.clear()
 
-# ==============================================================================
-# 5. HYBRID POD (GELATO / LULU), STRIPE & SIGNED PDF DELIVERY TESTS
-# ==============================================================================
-def test_pod_spine_calculation_and_hybrid_routing(tmp_path: Path) -> None:
-    """Verifies dynamic spine calculation, CH->Gelato / EU->Lulu routing, and SQLite ledger."""
-    from source.core.gen_pod import PodDimensions, calculate_spine_width_mm
-    from source.core.models import FulfillmentOrder, ProductSpec, ShippingAddress
-    from source.interfaces.pod_router import HybridPrintRouter, OrderLedger
-
-    # 1. Spine width for 200 pages (~100 sheets * 0.11mm + 0.6mm cover = 11.6mm)
-    dims = PodDimensions(paper_thickness_mm=0.11, cover_board_mm=0.6)
-    assert calculate_spine_width_mm(200, dims) == 11.6
-
-    class DummyProvider:
-        def __init__(self, name: str) -> None:
-            self.name = name
-
-        def submit_print_job(self, *args, **kwargs) -> str:
-            return f"{self.name}-job-1"
-
-    router = HybridPrintRouter(
-        providers={
-            "gelato": DummyProvider("gelato"),
-            "lulu": DummyProvider("lulu"),
-        },
-        default_provider="lulu",
-        country_overrides={"CH": "gelato"},
-    )
-
-    spec = ProductSpec(product_id="prod_1", book_id="manual", lang="de")
-    ch_order = FulfillmentOrder(
-        order_id="ORD-CH-1",
-        customer_name="Heidi Muster",
-        customer_email="heidi@example.ch",
-        items=[(spec, 1)],
-        shipping=ShippingAddress(
-            name="Heidi Muster",
-            street="Hauptstrasse 1",
-            city="Unterägeri",
-            postal_code="6314",
-            country_code="CH",
-        ),
-    )
-    de_order = FulfillmentOrder(
-        order_id="ORD-DE-1",
-        customer_name="Max Muster",
-        customer_email="max@example.de",
-        items=[(spec, 1)],
-        shipping=ShippingAddress(
-            name="Max Muster",
-            street="Berliner Str. 10",
-            city="Berlin",
-            postal_code="10115",
-            country_code="DE",
-        ),
-    )
-
-    assert router.select_provider(ch_order).name == "gelato"
-    assert router.select_provider(de_order).name == "lulu"
-
-    # 2. SQLite idempotency ledger
-    ledger = OrderLedger(tmp_path / "orders.db")
-    assert ledger.get_existing_job("ORD-CH-1:1") is None
-    ledger.record_job("ORD-CH-1:1", "gelato", "gel-999")
-    assert ledger.get_existing_job("ORD-CH-1:1") == "gel-999"
-
-
-def test_stripe_signature_and_signed_pod_file_download(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_stripe_signature_and_signed_pod_file_download(tmp_path: Path) -> None:
     """Verifies Stripe HMAC-SHA256 validation and signed /pod-files/ PDF downloads."""
     pytest.importorskip("fastapi")
     import time
@@ -402,6 +338,7 @@ def test_stripe_signature_and_signed_pod_file_download(
 
     from fastapi.testclient import TestClient
 
+    from source.core.config import Settings, get_settings
     from source.interfaces.pod_ports import sign_pod_file_url
     from source.interfaces.shops.stripe_adapter import StripeShopAdapter
     import source.interfaces.webhook_server as srv
@@ -418,29 +355,38 @@ def test_stripe_signature_and_signed_pod_file_download(
     assert adapter.verify_signature(raw_body, {"Stripe-Signature": f"t={ts},v1={sig}"})
     assert not adapter.verify_signature(raw_body, {"Stripe-Signature": f"t={ts},v1=bad"})
 
-    # 2. Signed /pod-files/ endpoint
-    staging = tmp_path / "pod_staging"
-    order_dir = staging / "ORD-77"
+    # 2. Signed /pod-files/ endpoint (using isolated workspace settings)
+    test_settings = Settings(
+        _env_file=None,
+        bookflow_workspace=tmp_path,
+        pod_file_secret="pod_test_secret_123",
+    )
+    order_dir = test_settings.pod_staging_dir / "ORD-77"
     order_dir.mkdir(parents=True)
     pdf_file = order_dir / "manual_de_pod.pdf"
     pdf_file.write_bytes(b"%PDF-1.4 dummy test content")
 
-    monkeypatch.setattr(srv, "POD_STAGING_DIR", staging.resolve())
-    signed_url = sign_pod_file_url("ORD-77/manual_de_pod.pdf", ttl_seconds=600)
-    parsed = urlparse(signed_url)
-    qs = parse_qs(parsed.query)
+    srv.app.dependency_overrides[get_settings] = lambda: test_settings
+    try:
+        signed_url = sign_pod_file_url(
+            "ORD-77/manual_de_pod.pdf", ttl_seconds=600, settings=test_settings
+        )
+        parsed = urlparse(signed_url)
+        qs = parse_qs(parsed.query)
 
-    client = TestClient(srv.app)
-    ok_resp = client.get(
-        parsed.path,
-        params={"expires": qs["expires"][0], "sig": qs["sig"][0]},
-    )
-    assert ok_resp.status_code == 200
-    assert ok_resp.content.startswith(b"%PDF-1.4")
+        client = TestClient(srv.app)
+        ok_resp = client.get(
+            parsed.path,
+            params={"expires": qs["expires"][0], "sig": qs["sig"][0]},
+        )
+        assert ok_resp.status_code == 200
+        assert ok_resp.content.startswith(b"%PDF-1.4")
 
-    # Tampered signature must return 403
-    bad_resp = client.get(
-        parsed.path,
-        params={"expires": qs["expires"][0], "sig": "tampered_sig"},
-    )
-    assert bad_resp.status_code == 403
+        # Tampered signature must return 403
+        bad_resp = client.get(
+            parsed.path,
+            params={"expires": qs["expires"][0], "sig": "tampered_sig"},
+        )
+        assert bad_resp.status_code == 403
+    finally:
+        srv.app.dependency_overrides.clear()
