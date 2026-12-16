@@ -501,3 +501,59 @@ def test_sqlite_job_queue_retry_backoff_and_max_attempts(tmp_path: Path) -> None
     assert row[0] == "failed"
     assert row[1] == 2
     assert "Upstream PoD API timeout" in row[2]
+
+def test_sqlite_job_queue_inspection_and_cli_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Verifies listing failed jobs and retrying them via SqliteJobQueue and cli_queue."""
+    from source.core.config import Settings
+    from source.core.fulfillment import DeliveryOrder
+    from source.interfaces import cli_queue
+    from source.services.job_queue import SqliteJobQueue
+
+    test_settings = Settings(_env_file=None, bookflow_workspace=tmp_path)
+
+    queue = SqliteJobQueue(tmp_path / "workspace" / "orders.db")
+    order = DeliveryOrder(
+        order_id="ORD-CLI-1",
+        customer_name="Clara Leser",
+        customer_email="clara@example.ch",
+        book_id="manual",
+        target_language="de",
+    )
+    job_id = queue.enqueue_digital_order(order, max_attempts=1)
+
+    class FailingService:
+        def process_digital_order(self, item: DeliveryOrder) -> Path:
+            raise RuntimeError("Temporary SMTP outage")
+
+    # Job fails permanently after 1 attempt
+    assert queue.process_one(FailingService()) is True  # type: ignore[arg-type]
+    failed_jobs = queue.list_jobs(status="failed")
+    assert len(failed_jobs) == 1
+    assert failed_jobs[0]["id"] == job_id
+    assert "Temporary SMTP outage" in str(failed_jobs[0]["last_error"])
+
+    # 1. CLI list --status failed shows the job
+    assert cli_queue.main(["list", "--status", "failed"], settings=test_settings) == 0
+    out_list = capsys.readouterr().out
+    assert f"#{job_id} [FAILED]" in out_list
+    assert "Temporary SMTP outage" in out_list
+
+    # 2. CLI retry <job_id> resets status to 'pending' and clears error
+    assert cli_queue.main(["retry", str(job_id)], settings=test_settings) == 0
+    out_retry = capsys.readouterr().out
+    assert f"Job #{job_id} reset to 'pending'" in out_retry
+
+
+    # 3. Worker can now pick up and complete the retried job
+    completed: list[str] = []
+
+    class WorkingService:
+        def process_digital_order(self, item: DeliveryOrder) -> Path:
+            completed.append(item.order_id)
+            return tmp_path / "bundle.zip"
+
+    assert queue.process_one(WorkingService()) is True  # type: ignore[arg-type]
+    assert completed == ["ORD-CLI-1"]
+    assert queue.list_jobs(status="failed") == []

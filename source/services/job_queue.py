@@ -291,6 +291,54 @@ class SqliteJobQueue:
             self.mark_failed(job, str(exc))
         return True
 
+    def list_jobs(
+        self, status: str | None = None, limit: int = 50
+    ) -> list[dict[str, object]]:
+        """Returns recent jobs, optionally filtered by status ('pending', 'running', 'completed', 'failed')."""
+        with self._connect() as conn:
+            conn.row_factory = sqlite3.Row
+            if status:
+                rows = conn.execute(
+                    """
+                    SELECT id, job_type, dedupe_key, status, attempts, max_attempts, next_run_at, last_error, updated_at
+                    FROM fulfillment_jobs
+                    WHERE status = ?
+                    ORDER BY id DESC
+                    LIMIT ?
+                    """,
+                    (status, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT id, job_type, dedupe_key, status, attempts, max_attempts, next_run_at, last_error, updated_at
+                    FROM fulfillment_jobs
+                    ORDER BY id DESC
+                    LIMIT ?
+                    """,
+                    (limit,),
+                ).fetchall()
+            return [dict(r) for r in rows]
+
+    def retry_job(self, job_id: int) -> bool:
+        """Resets a failed (or stuck) job back to 'pending' with attempts=0 for immediate execution."""
+        now = _to_iso(_utc_now())
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE;")
+            try:
+                cur = conn.execute(
+                    """
+                    UPDATE fulfillment_jobs
+                    SET status = 'pending', attempts = 0, next_run_at = ?, last_error = NULL, updated_at = ?
+                    WHERE id = ? AND status IN ('failed', 'pending')
+                    """,
+                    (now, now, job_id),
+                )
+                conn.execute("COMMIT;")
+                return cur.rowcount > 0
+            except Exception:
+                conn.execute("ROLLBACK;")
+                raise
 
 class OutboxWorkerThread:
     """Background polling loop running inside the FastAPI server process."""

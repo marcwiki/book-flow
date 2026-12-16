@@ -36,6 +36,7 @@ bookflow-xlate = "source.interfaces.cli_translator:main"
 bookflow-publish = "source.interfaces.cli_publisher:main"
 bookflow-doctor = "source.interfaces.cli_doctor:main"
 bookflow-server = "source.interfaces.webhook_server:main"
+bookflow-queue = "source.interfaces.cli_queue:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["source"]
