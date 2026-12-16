@@ -275,34 +275,3 @@ class FulfillmentService:
             else:
                 self.ledger.record_job(item_key, "digital-email", "sent")
 
-        def register_queue_handlers(self, queue: SqliteJobQueue) -> None:
-            """Binds digital and print fulfillment handlers to the given job queue."""
-            queue.register_handler(
-                "digital",
-                lambda raw: self.process_digital_order(deserialize_delivery_order(raw)),
-            )
-            queue.register_handler(
-                "fulfillment",
-                lambda raw: self.process_fulfillment_order(deserialize_fulfillment_order(raw)),
-            )
-
-        def enqueue_digital(
-            self, queue: SqliteJobQueue, order: DeliveryOrder, max_attempts: int = 5
-        ) -> int:
-            return queue.enqueue(
-                job_type="digital",
-                dedupe_key=f"digital:{order.order_id}:{order.book_id}:{order.target_language}",
-                payload_json=serialize_delivery_order(order),
-                max_attempts=max_attempts,
-            )
-
-        def enqueue_fulfillment(
-            self, queue: SqliteJobQueue, order: FulfillmentOrder, max_attempts: int = 5
-        ) -> int:
-            return queue.enqueue(
-                job_type="fulfillment",
-                dedupe_key=f"fulfillment:{order.order_id}",
-                payload_json=serialize_fulfillment_order(order),
-                max_attempts=max_attempts,
-            )
-

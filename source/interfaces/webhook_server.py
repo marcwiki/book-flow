@@ -36,12 +36,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     queue = SqliteJobQueue(settings.workspace_root / "workspace" / "orders.db")
     service = FulfillmentService(settings=settings)
-    worker = OutboxWorkerThread(queue=queue, service=service)
+    service.register_queue_handlers(queue)
+    worker = OutboxWorkerThread(queue=queue)
     worker.start()
     try:
         yield
     finally:
         worker.stop()
+
 
 
 app = FastAPI(
@@ -121,7 +123,7 @@ async def handle_stripe_webhook(
     if order is None:
         return {"status": "ignored", "message": "Event type or product not configured."}
 
-    job_id = queue.enqueue_fulfillment_order(order)
+    job_id = service.enqueue_fulfillment(queue, order)
     return {
         "status": "accepted",
         "order_id": order.order_id,
