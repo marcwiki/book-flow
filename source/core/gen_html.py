@@ -17,62 +17,12 @@ from .models import (
 )
 from .renderer_base import BaseBlockRenderer
 from .toc import resolve_outline_entries
+from .html_shared import CALL_TAG_MAP, TWO_COL_CALLS, build_bilingual_media_css, render_exlibris_html
 
 HTML_IGNORED_CALLS: frozenset[str] = frozenset({
     "layout-cover",
     "chapter-counter-reset",
 })
-
-# Two-column grid macros: func_name -> (typst_param_name, inner_span_class)
-TWO_COL_CALLS: dict[str, tuple[str, str]] = {
-    "summary-box": ("title", "title"),
-    "two-column-row": ("label", "label"),
-}
-
-# Mapping of Typst layout macro names to (html_tag, css_classes)
-CALL_TAG_MAP: dict[str, tuple[str, str]] = {
-    # Headings (h1 through h5)
-    "h1-serif": ("h1", "h1-serif"),
-    "h1-serif-large": ("h1", "h1-serif-large"),
-    "h1-cursive": ("h1", "h1-cursive"),
-    "h1-comment": ("h1", "comment-title giant-font"),
-    "h2-comment": ("h2", "comment numbered"),
-    "h3-cursive": ("h3", "cursive"),
-    "h3-caps": ("h3", "caps"),
-    "h3-comment-cursive": ("h3", "comment cursive"),
-    "h3-comment-serif": ("h3", "comment serif"),
-    "h3-main-title": ("p", "comment serif h3-main-title"),
-    "h4-cursive": ("h4", "cursive"),
-    "h4-comment-cursive": ("h4", "comment cursive"),
-    "h4-comment-serif": ("h4", "comment serif"),
-    "h4-main-title": ("p", "comment serif h4-main-title"),
-    "h5-comment": ("h5", "comment"),
-    "h5-serif": ("h5", "serif"),
-    # Styled body paragraphs (p)
-    "dropcap-par": ("p", "first-normal wide"),
-    "first-normal": ("p", "first-normal"),
-    "extract": ("p", "extract"),
-    "stichwort": ("p", "stichwort"),
-    "no-indent": ("p", "no-indent"),
-    "double-indent": ("p", "double-indent"),
-    "title-author": ("p", "title-author"),
-    "title-main": ("p", "title-main"),
-    "title-sub": ("p", "title-sub"),
-    "title-publisher": ("p", "title-publisher"),
-    "align-right": ("p", "align-right"),
-    "small-note": ("p", "small-note"),
-    "intro-cursive": ("p", "intro-cursive"),
-    "speaker": ("p", "speaker"),
-    "par-h1-subcaps": ("p", "par-h1-subcaps"),
-    "par-h1-subtitle": ("p", "par-h1-subtitle"),
-    "meta-teaser-h3-caps": ("p", "meta-teaser-h3-caps"),
-    "par-h2-lead": ("p", "par-h2-lead"),
-    "par-h1-lead": ("p", "par-h1-lead"),
-    "question-cursive": ("p", "question-cursive"),
-    "dropcap-par-compact": ("p", "dropcap-par-compact"),
-    "meta-teaser-h4-caps": ("p", "meta-teaser-h4-caps"),
-    "meta-teaser-h5-cursive": ("p", "meta-teaser-h5-cursive"),
-}
 
 _INTERNAL_LINK_RE = re.compile(r"#link\(&lt;([a-zA-Z0-9_.:-]+)&gt;\)\[([^\]]+)\]")
 _EXTERNAL_LINK_RE = re.compile(r'#link\("([^"]+)"\)\[([^\]]+)\]')
@@ -409,14 +359,8 @@ def wrap_html_document(
     if ctx is not None and ctx.bilingual:
         bp = max(int(ctx.bilingual_breakpoint), 200)
         if bp != 640:
-            bilingual_style = (
-                "\n  <style>\n"
-                f"    @media (max-width: {bp}px) {{\n"
-                "      .bilingual-row { grid-template-columns: 1fr; gap: 0.4rem; }\n"
-                "      .bilingual-source { border-right: none; border-left: 2px solid rgba(128, 128, 128, 0.35); padding-right: 0; padding-left: 0.75rem; font-size: 0.92em; }\n"
-                "    }\n"
-                "  </style>"
-            )
+            media_css = build_bilingual_media_css(bp)
+            bilingual_style = f"\n  <style>\n{media_css}  </style>"
 
     return (
         "<!DOCTYPE html>\n"

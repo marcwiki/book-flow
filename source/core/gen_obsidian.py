@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .gen_html import CALL_TAG_MAP, TWO_COL_CALLS
+from .html_shared import CALL_TAG_MAP, TWO_COL_CALLS
 from .models import (
     BilingualText,
     Block,

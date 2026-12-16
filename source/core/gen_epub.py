@@ -9,7 +9,7 @@ import re
 import uuid
 import zipfile
 
-from .gen_html import render_exlibris_html
+from .html_shared import build_bilingual_media_css, render_exlibris_html
 from .models import RenderContext, TocEntry
 
 _VOID_TAGS_RE = re.compile(r"<(meta|link|br|hr|img)(\b[^>]*?)(?<!/)>", re.IGNORECASE)
@@ -82,19 +82,17 @@ def _wrap_xhtml_chapter(
     body_xhtml = _sanitize_xml_ids(_to_xhtml(body_html))
     bilingual_style = ""
     if ctx is not None and ctx.bilingual:
-        bp = max(int(ctx.bilingual_breakpoint), 200)
+        media_css = build_bilingual_media_css(ctx.bilingual_breakpoint)
         bilingual_style = (
             '\n  <style type="text/css">\n'
             "    .bilingual-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; margin-bottom: 1em; }\n"
             "    .bilingual-source { opacity: 0.82; border-right: 1px solid rgba(128, 128, 128, 0.25); padding-right: 1rem; }\n"
             "    .bilingual-row > div > :first-child { margin-top: 0; }\n"
             "    .bilingual-row > div > :last-child { margin-bottom: 0; }\n"
-            f"    @media (max-width: {bp}px) {{\n"
-            "      .bilingual-row { grid-template-columns: 1fr; gap: 0.4rem; }\n"
-            "      .bilingual-source { border-right: none; border-left: 2px solid rgba(128, 128, 128, 0.35); padding-right: 0; padding-left: 0.75rem; font-size: 0.92em; }\n"
-            "    }\n"
+            f"{media_css}"
             "  </style>"
         )
+
 
     body_attr = f' class="{html.escape(css_class)}"' if css_class else ""
     return _wrap_xhtml(
