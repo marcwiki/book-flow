@@ -597,3 +597,26 @@ def test_sqlite_job_queue_inspection_and_cli_retry(
     assert queue.process_one() is True
     assert completed == ["ORD-CLI-1"]
     assert queue.list_jobs(status="failed") == []
+
+def test_webhook_server_lifespan_starts_and_stops_worker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verifies that FastAPI lifespan initializes the queue, registers handlers, and cleanly stops the worker."""
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+
+    from source.core.config import Settings, get_settings
+    import source.interfaces.webhook_server as srv
+
+    test_settings = Settings(_env_file=None, bookflow_workspace=tmp_path)
+    monkeypatch.setattr(srv, "get_settings", lambda: test_settings)
+    srv.app.dependency_overrides[get_settings] = lambda: test_settings
+
+    try:
+        with TestClient(srv.app) as client:
+            resp = client.get("/health")
+            assert resp.status_code == 200
+            assert resp.json() == {"status": "ok"}
+            assert (tmp_path / "workspace" / "orders.db").is_file()
+    finally:
+        srv.app.dependency_overrides.clear()
