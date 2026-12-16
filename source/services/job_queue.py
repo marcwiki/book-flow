@@ -1,29 +1,20 @@
-"""Persistent SQLite-backed outbox job queue with retries and multi-worker lease locking."""
+"""Persistent SQLite-backed outbox job queue with retries, leases, and handler registry."""
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-import json
 import os
 from pathlib import Path
 import socket
 import threading
-from typing import TYPE_CHECKING
+from typing import Callable
 import uuid
 
-from source.core.fulfillment import (
-    DeliveryOrder,
-    FulfillmentOrder,
-    ProductSpec,
-    ShippingAddress,
-)
 from .db import sqlite_connection, sqlite_transaction
 
-if TYPE_CHECKING:
-    from source.services.fulfillment_service import FulfillmentService
-
-DEFAULT_LEASE_SECONDS = 300  # 5 Minuten Lease pro Job
+DEFAULT_LEASE_SECONDS = 300
+JobHandler = Callable[[str], None]
 
 
 def _utc_now() -> datetime:
@@ -41,54 +32,15 @@ def _generate_worker_id() -> str:
 @dataclass(frozen=True)
 class QueuedJob:
     id: int
-    job_type: str  # "digital" | "fulfillment"
+    job_type: str
     dedupe_key: str
     payload_json: str
     attempts: int
     max_attempts: int
 
 
-def serialize_delivery_order(order: DeliveryOrder) -> str:
-    return json.dumps(asdict(order), ensure_ascii=False)
-
-
-def deserialize_delivery_order(raw: str) -> DeliveryOrder:
-    return DeliveryOrder(**json.loads(raw))
-
-
-def serialize_fulfillment_order(order: FulfillmentOrder) -> str:
-    data = {
-        "order_id": order.order_id,
-        "customer_name": order.customer_name,
-        "customer_email": order.customer_email,
-        "items": [
-            {"spec": asdict(spec), "quantity": qty} for spec, qty in order.items
-        ],
-        "shipping": asdict(order.shipping) if order.shipping else None,
-    }
-    return json.dumps(data, ensure_ascii=False)
-
-
-def deserialize_fulfillment_order(raw: str) -> FulfillmentOrder:
-    data = json.loads(raw)
-    items = [
-        (ProductSpec(**entry["spec"]), int(entry["quantity"]))
-        for entry in data["items"]
-    ]
-    shipping = (
-        ShippingAddress(**data["shipping"]) if data.get("shipping") else None
-    )
-    return FulfillmentOrder(
-        order_id=data["order_id"],
-        customer_name=data["customer_name"],
-        customer_email=data["customer_email"],
-        items=items,
-        shipping=shipping,
-    )
-
-
 class SqliteJobQueue:
-    """Durable SQLite outbox queue supporting multiple worker processes via leases."""
+    """Durable, domain-agnostic SQLite outbox queue supporting multiple worker processes."""
 
     def __init__(
         self,
@@ -99,6 +51,7 @@ class SqliteJobQueue:
         self.db_path = db_path
         self.lease_seconds = lease_seconds
         self.worker_id = worker_id or _generate_worker_id()
+        self._handlers: dict[str, JobHandler] = {}
 
         with sqlite_transaction(self.db_path) as conn:
             conn.execute(
@@ -136,33 +89,18 @@ class SqliteJobQueue:
                 """
             )
 
-    def enqueue_digital_order(
-        self, order: DeliveryOrder, max_attempts: int = 5
-    ) -> int:
-        return self._enqueue(
-            job_type="digital",
-            dedupe_key=f"digital:{order.order_id}:{order.book_id}:{order.target_language}",
-            payload_json=serialize_delivery_order(order),
-            max_attempts=max_attempts,
-        )
+    def register_handler(self, job_type: str, handler: JobHandler) -> None:
+        """Registers an execution callback for a specific job_type."""
+        self._handlers[job_type] = handler
 
-    def enqueue_fulfillment_order(
-        self, order: FulfillmentOrder, max_attempts: int = 5
-    ) -> int:
-        return self._enqueue(
-            job_type="fulfillment",
-            dedupe_key=f"fulfillment:{order.order_id}",
-            payload_json=serialize_fulfillment_order(order),
-            max_attempts=max_attempts,
-        )
-
-    def _enqueue(
+    def enqueue(
         self,
         job_type: str,
         dedupe_key: str,
         payload_json: str,
-        max_attempts: int,
+        max_attempts: int = 5,
     ) -> int:
+        """Persists a job idempotently by dedupe_key and returns its job ID."""
         now = _to_iso(_utc_now())
         with sqlite_transaction(self.db_path) as conn:
             conn.execute(
@@ -251,7 +189,6 @@ class SqliteJobQueue:
             next_run = now
         else:
             status = "pending"
-            # Exponential backoff: 30s, 120s, 480s, ...
             delay_seconds = 30 * (4 ** (job.attempts - 1))
             next_run = _to_iso(now_dt + timedelta(seconds=delay_seconds))
 
@@ -270,26 +207,19 @@ class SqliteJobQueue:
                 (status, next_run, error_message[:2000], now, job.id, self.worker_id),
             )
 
-    def process_one(self, service: FulfillmentService) -> bool:
-        """Claims and executes a single due job. Returns True if a job was processed."""
+    def process_one(self) -> bool:
+        """Claims and executes a single due job via its registered handler."""
         job = self.claim_next_job()
         if job is None:
             return False
 
         try:
-            if job.job_type == "digital":
-                order = deserialize_delivery_order(job.payload_json)
-                bundle_path = service.process_digital_order(order)
-                print(
-                    f"[QUEUE-OK] Job #{job.id} digital bundle '{bundle_path}' -> {order.customer_email}"
-                )
-            elif job.job_type == "fulfillment":
-                order = deserialize_fulfillment_order(job.payload_json)
-                service.process_fulfillment_order(order)
-                print(f"[QUEUE-OK] Job #{job.id} fulfillment order {order.order_id}")
-            else:
-                raise ValueError(f"Unknown job_type: {job.job_type}")
+            handler = self._handlers.get(job.job_type)
+            if handler is None:
+                raise ValueError(f"No handler registered for job_type: '{job.job_type}'")
 
+            handler(job.payload_json)
+            print(f"[QUEUE-OK] Job #{job.id} ({job.job_type}, key={job.dedupe_key})")
             self.mark_completed(job.id)
         except Exception as exc:
             print(
@@ -301,7 +231,7 @@ class SqliteJobQueue:
     def list_jobs(
         self, status: str | None = None, limit: int = 50
     ) -> list[dict[str, object]]:
-        """Returns recent jobs, optionally filtered by status ('pending', 'running', 'completed', 'failed')."""
+        """Returns recent jobs, optionally filtered by status."""
         with sqlite_connection(self.db_path) as conn:
             if status:
                 rows = conn.execute(
@@ -329,7 +259,7 @@ class SqliteJobQueue:
             return [dict(r) for r in rows]
 
     def retry_job(self, job_id: int) -> bool:
-        """Resets a failed (or stuck) job back to 'pending' with attempts=0 for immediate execution."""
+        """Resets a failed (or stuck) job back to 'pending' with attempts=0."""
         now = _to_iso(_utc_now())
         with sqlite_transaction(self.db_path) as conn:
             cur = conn.execute(
@@ -348,18 +278,15 @@ class SqliteJobQueue:
             )
             return cur.rowcount > 0
 
-
 class OutboxWorkerThread:
     """Background polling loop running inside the FastAPI server process."""
 
     def __init__(
-        self,
-        queue: SqliteJobQueue,
-        service: FulfillmentService,
-        poll_interval: float = 1.0,
+            self,
+            queue: SqliteJobQueue,
+            poll_interval: float = 1.0,
     ) -> None:
         self.queue = queue
-        self.service = service
         self.poll_interval = poll_interval
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -377,9 +304,10 @@ class OutboxWorkerThread:
     def _run_loop(self) -> None:
         while not self._stop_event.is_set():
             try:
-                worked = self.queue.process_one(self.service)
+                worked = self.queue.process_one()
                 if not worked:
                     self._stop_event.wait(self.poll_interval)
             except Exception as exc:
                 print(f"[QUEUE-WORKER-ERROR] {exc}")
                 self._stop_event.wait(self.poll_interval)
+

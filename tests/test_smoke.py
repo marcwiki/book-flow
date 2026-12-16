@@ -401,9 +401,16 @@ def test_stripe_signature_and_signed_pod_file_download(tmp_path: Path) -> None:
 # ==============================================================================
 def test_sqlite_job_queue_deduplication_and_completion(tmp_path: Path) -> None:
     """Ensures duplicate webhook deliveries return the same job ID and complete cleanly."""
+    from source.core.config import Settings
     from source.core.fulfillment import DeliveryOrder
+    from source.services.fulfillment_service import (
+        FulfillmentService,
+        deserialize_delivery_order,
+    )
     from source.services.job_queue import SqliteJobQueue
 
+    test_settings = Settings(_env_file=None, bookflow_workspace=tmp_path)
+    service = FulfillmentService(settings=test_settings)
     queue = SqliteJobQueue(tmp_path / "orders.db")
     order = DeliveryOrder(
         order_id="ORD-Q-001",
@@ -414,29 +421,34 @@ def test_sqlite_job_queue_deduplication_and_completion(tmp_path: Path) -> None:
     )
 
     # Enqueue twice -> must deduplicate to the exact same job ID
-    job_id_1 = queue.enqueue_digital_order(order)
-    job_id_2 = queue.enqueue_digital_order(order)
+    job_id_1 = service.enqueue_digital(queue, order)
+    job_id_2 = service.enqueue_digital(queue, order)
     assert job_id_1 == job_id_2
 
     processed_orders: list[str] = []
 
-    class DummyService:
-        def process_digital_order(self, item: DeliveryOrder) -> Path:
-            processed_orders.append(item.order_id)
-            return tmp_path / "bundle.zip"
+    def handle_digital(raw: str) -> None:
+        item = deserialize_delivery_order(raw)
+        processed_orders.append(item.order_id)
 
-    assert queue.process_one(DummyService()) is True  # type: ignore[arg-type]
+    queue.register_handler("digital", handle_digital)
+
+    assert queue.process_one() is True
     assert processed_orders == ["ORD-Q-001"]
     # Queue is now empty
-    assert queue.process_one(DummyService()) is False  # type: ignore[arg-type]
+    assert queue.process_one() is False
 
 
 def test_sqlite_job_queue_crash_recovery(tmp_path: Path) -> None:
     """Ensures active leases are respected across instances and expired leases are reclaimed."""
+    from source.core.config import Settings
     from source.core.fulfillment import DeliveryOrder
     from source.services.db import sqlite_transaction
+    from source.services.fulfillment_service import FulfillmentService
     from source.services.job_queue import SqliteJobQueue
 
+    test_settings = Settings(_env_file=None, bookflow_workspace=tmp_path)
+    service = FulfillmentService(settings=test_settings)
     db_path = tmp_path / "orders.db"
     queue = SqliteJobQueue(db_path, lease_seconds=300)
     order = DeliveryOrder(
@@ -446,7 +458,7 @@ def test_sqlite_job_queue_crash_recovery(tmp_path: Path) -> None:
         book_id="manual",
         target_language="en",
     )
-    job_id = queue.enqueue_digital_order(order)
+    job_id = service.enqueue_digital(queue, order)
 
     # Simulate worker claiming the job
     claimed = queue.claim_next_job()
@@ -472,9 +484,17 @@ def test_sqlite_job_queue_crash_recovery(tmp_path: Path) -> None:
 
 def test_sqlite_job_queue_retry_backoff_and_max_attempts(tmp_path: Path) -> None:
     """Ensures transient errors schedule a delayed retry and permanent failures stop at max_attempts."""
+    from source.core.config import Settings
     from source.core.fulfillment import FulfillmentOrder, ProductSpec
+    from source.services.db import sqlite_connection, sqlite_transaction
+    from source.services.fulfillment_service import (
+        FulfillmentService,
+        deserialize_fulfillment_order,
+    )
     from source.services.job_queue import SqliteJobQueue
 
+    test_settings = Settings(_env_file=None, bookflow_workspace=tmp_path)
+    service = FulfillmentService(settings=test_settings)
     queue = SqliteJobQueue(tmp_path / "orders.db")
     spec = ProductSpec(product_id="prod_1", book_id="manual", lang="de")
     order = FulfillmentOrder(
@@ -483,14 +503,16 @@ def test_sqlite_job_queue_retry_backoff_and_max_attempts(tmp_path: Path) -> None
         customer_email="max@example.de",
         items=[(spec, 1)],
     )
-    job_id = queue.enqueue_fulfillment_order(order, max_attempts=2)
+    job_id = service.enqueue_fulfillment(queue, order, max_attempts=2)
 
-    class FailingService:
-        def process_fulfillment_order(self, item: FulfillmentOrder) -> None:
-            raise RuntimeError("Upstream PoD API timeout")
+    def failing_handler(raw: str) -> None:
+        deserialize_fulfillment_order(raw)
+        raise RuntimeError("Upstream PoD API timeout")
+
+    queue.register_handler("fulfillment", failing_handler)
 
     # 1st attempt fails -> rescheduled into the future (not immediately due)
-    assert queue.process_one(FailingService()) is True  # type: ignore[arg-type]
+    assert queue.process_one() is True
     assert queue.claim_next_job() is None
 
     # Force next_run_at back into the past to simulate backoff elapsed
@@ -501,7 +523,7 @@ def test_sqlite_job_queue_retry_backoff_and_max_attempts(tmp_path: Path) -> None
         )
 
     # 2nd (final) attempt fails -> permanently marked as 'failed'
-    assert queue.process_one(FailingService()) is True  # type: ignore[arg-type]
+    assert queue.process_one() is True
     with sqlite_connection(queue.db_path) as conn:
         row = conn.execute(
             "SELECT status, attempts, last_error FROM fulfillment_jobs WHERE id = ?",
@@ -512,6 +534,7 @@ def test_sqlite_job_queue_retry_backoff_and_max_attempts(tmp_path: Path) -> None
     assert row[1] == 2
     assert "Upstream PoD API timeout" in row[2]
 
+
 def test_sqlite_job_queue_inspection_and_cli_retry(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -519,9 +542,14 @@ def test_sqlite_job_queue_inspection_and_cli_retry(
     from source.core.config import Settings
     from source.core.fulfillment import DeliveryOrder
     from source.interfaces import cli_queue
+    from source.services.fulfillment_service import (
+        FulfillmentService,
+        deserialize_delivery_order,
+    )
     from source.services.job_queue import SqliteJobQueue
 
     test_settings = Settings(_env_file=None, bookflow_workspace=tmp_path)
+    service = FulfillmentService(settings=test_settings)
 
     queue = SqliteJobQueue(tmp_path / "workspace" / "orders.db")
     order = DeliveryOrder(
@@ -531,14 +559,16 @@ def test_sqlite_job_queue_inspection_and_cli_retry(
         book_id="manual",
         target_language="de",
     )
-    job_id = queue.enqueue_digital_order(order, max_attempts=1)
+    job_id = service.enqueue_digital(queue, order, max_attempts=1)
 
-    class FailingService:
-        def process_digital_order(self, item: DeliveryOrder) -> Path:
-            raise RuntimeError("Temporary SMTP outage")
+    def failing_handler(raw: str) -> None:
+        deserialize_delivery_order(raw)
+        raise RuntimeError("Temporary SMTP outage")
+
+    queue.register_handler("digital", failing_handler)
 
     # Job fails permanently after 1 attempt
-    assert queue.process_one(FailingService()) is True  # type: ignore[arg-type]
+    assert queue.process_one() is True
     failed_jobs = queue.list_jobs(status="failed")
     assert len(failed_jobs) == 1
     assert failed_jobs[0]["id"] == job_id
@@ -555,15 +585,15 @@ def test_sqlite_job_queue_inspection_and_cli_retry(
     out_retry = capsys.readouterr().out
     assert f"Job #{job_id} reset to 'pending'" in out_retry
 
-
     # 3. Worker can now pick up and complete the retried job
     completed: list[str] = []
 
-    class WorkingService:
-        def process_digital_order(self, item: DeliveryOrder) -> Path:
-            completed.append(item.order_id)
-            return tmp_path / "bundle.zip"
+    def working_handler(raw: str) -> None:
+        item = deserialize_delivery_order(raw)
+        completed.append(item.order_id)
 
-    assert queue.process_one(WorkingService()) is True  # type: ignore[arg-type]
+    queue.register_handler("digital", working_handler)
+
+    assert queue.process_one() is True
     assert completed == ["ORD-CLI-1"]
     assert queue.list_jobs(status="failed") == []

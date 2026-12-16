@@ -5,18 +5,60 @@ from __future__ import annotations
 from pathlib import Path
 import shutil
 import yaml
+from dataclasses import asdict
+import json
 
 from source.services.file_lock import interprocess_lock
+from source.services.job_queue import SqliteJobQueue
 from source.core.build_bundle import create_delivery_bundle
 from source.core.config import Settings, get_settings
 from source.core.delivery import send_bundle_email
-from source.core.fulfillment import DeliveryOrder, FulfillmentOrder, ProductSpec
+from source.core.fulfillment import DeliveryOrder, FulfillmentOrder, ProductSpec, ShippingAddress
 from source.core.publishing import TypstSubsetError
 from source.core.runner import run_pipeline
 from source.interfaces.pod_ports import sign_pod_file_url
 from source.interfaces.pod_router import HybridPrintRouter, OrderLedger
 from source.interfaces.printers.gelato_provider import GelatoPrintProvider
 from source.interfaces.printers.lulu_provider import LuluPrintProvider
+
+def serialize_delivery_order(order: DeliveryOrder) -> str:
+    return json.dumps(asdict(order), ensure_ascii=False)
+
+
+def deserialize_delivery_order(raw: str) -> DeliveryOrder:
+    return DeliveryOrder(**json.loads(raw))
+
+
+def serialize_fulfillment_order(order: FulfillmentOrder) -> str:
+    data = {
+        "order_id": order.order_id,
+        "customer_name": order.customer_name,
+        "customer_email": order.customer_email,
+        "items": [
+            {"spec": asdict(spec), "quantity": qty} for spec, qty in order.items
+        ],
+        "shipping": asdict(order.shipping) if order.shipping else None,
+    }
+    return json.dumps(data, ensure_ascii=False)
+
+
+def deserialize_fulfillment_order(raw: str) -> FulfillmentOrder:
+    data = json.loads(raw)
+    items = [
+        (ProductSpec(**entry["spec"]), int(entry["quantity"]))
+        for entry in data["items"]
+    ]
+    shipping = (
+        ShippingAddress(**data["shipping"]) if data.get("shipping") else None
+    )
+    return FulfillmentOrder(
+        order_id=data["order_id"],
+        customer_name=data["customer_name"],
+        customer_email=data["customer_email"],
+        items=items,
+        shipping=shipping,
+    )
+
 
 class FulfillmentService:
     """Executes digital and print-on-demand fulfillment workflows independently of HTTP."""
@@ -30,6 +72,38 @@ class FulfillmentService:
         self.ledger = ledger or OrderLedger(
             self.settings.workspace_root / "workspace" / "orders.db"
         )
+
+    def register_queue_handlers(self, queue: SqliteJobQueue) -> None:
+        """Binds digital and print fulfillment handlers to the given job queue."""
+        queue.register_handler(
+            "digital",
+            lambda raw: self.process_digital_order(deserialize_delivery_order(raw)),
+        )
+        queue.register_handler(
+            "fulfillment",
+            lambda raw: self.process_fulfillment_order(deserialize_fulfillment_order(raw)),
+        )
+
+    def enqueue_digital(
+        self, queue: SqliteJobQueue, order: DeliveryOrder, max_attempts: int = 5
+    ) -> int:
+        return queue.enqueue(
+            job_type="digital",
+            dedupe_key=f"digital:{order.order_id}:{order.book_id}:{order.target_language}",
+            payload_json=serialize_delivery_order(order),
+            max_attempts=max_attempts,
+        )
+
+    def enqueue_fulfillment(
+        self, queue: SqliteJobQueue, order: FulfillmentOrder, max_attempts: int = 5
+    ) -> int:
+        return queue.enqueue(
+            job_type="fulfillment",
+            dedupe_key=f"fulfillment:{order.order_id}",
+            payload_json=serialize_fulfillment_order(order),
+            max_attempts=max_attempts,
+        )
+
 
     # Helper-Methode in FulfillmentService ergänzen:
     def _book_lock_path(self, book_id: str) -> Path:
@@ -201,4 +275,34 @@ class FulfillmentService:
             else:
                 self.ledger.record_job(item_key, "digital-email", "sent")
 
+        def register_queue_handlers(self, queue: SqliteJobQueue) -> None:
+            """Binds digital and print fulfillment handlers to the given job queue."""
+            queue.register_handler(
+                "digital",
+                lambda raw: self.process_digital_order(deserialize_delivery_order(raw)),
+            )
+            queue.register_handler(
+                "fulfillment",
+                lambda raw: self.process_fulfillment_order(deserialize_fulfillment_order(raw)),
+            )
+
+        def enqueue_digital(
+            self, queue: SqliteJobQueue, order: DeliveryOrder, max_attempts: int = 5
+        ) -> int:
+            return queue.enqueue(
+                job_type="digital",
+                dedupe_key=f"digital:{order.order_id}:{order.book_id}:{order.target_language}",
+                payload_json=serialize_delivery_order(order),
+                max_attempts=max_attempts,
+            )
+
+        def enqueue_fulfillment(
+            self, queue: SqliteJobQueue, order: FulfillmentOrder, max_attempts: int = 5
+        ) -> int:
+            return queue.enqueue(
+                job_type="fulfillment",
+                dedupe_key=f"fulfillment:{order.order_id}",
+                payload_json=serialize_fulfillment_order(order),
+                max_attempts=max_attempts,
+            )
 

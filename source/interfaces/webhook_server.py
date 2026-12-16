@@ -81,6 +81,7 @@ async def handle_shop_order(
     request: Request,
     x_shop_signature: str | None = Header(default=None),
     settings: Settings = Depends(get_settings),
+    service: FulfillmentService = Depends(get_fulfillment_service),
     queue: SqliteJobQueue = Depends(get_job_queue),
 ) -> dict[str, str]:
     raw_body = await request.body()
@@ -89,7 +90,7 @@ async def handle_shop_order(
 
     payload = ShopOrderPayload.model_validate_json(raw_body)
     order = payload.to_domain()
-    job_id = queue.enqueue_digital_order(order)
+    job_id = service.enqueue_digital(queue, order)
 
     return {
         "status": "accepted",
@@ -97,6 +98,7 @@ async def handle_shop_order(
         "job_id": str(job_id),
         "message": "Digital build job persisted to outbox queue.",
     }
+
 
 
 @app.post("/webhooks/stripe", status_code=202)
