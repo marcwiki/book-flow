@@ -288,16 +288,18 @@ def test_bilingual_block_renderers() -> None:
 # ==============================================================================
 # 4. SHOP WEBHOOK SIGNATURE TESTS
 # ==============================================================================
-def test_webhook_signature_verification(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_webhook_signature_verification(tmp_path: Path) -> None:
     pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
     from source.core.config import Settings, get_settings
     import source.interfaces.webhook_server as srv
 
-    test_settings = Settings(_env_file=None, shop_webhook_secret="unit_test_secret")
+    test_settings = Settings(
+        _env_file=None,
+        bookflow_workspace=tmp_path,
+        shop_webhook_secret="unit_test_secret",
+    )
     srv.app.dependency_overrides[get_settings] = lambda: test_settings
-    # Stub out background worker so the HTTP test does not trigger a real build
-    monkeypatch.setattr(srv, "process_order_pipeline", lambda order: None)
 
     try:
         client = TestClient(srv.app)
@@ -310,7 +312,6 @@ def test_webhook_signature_verification(monkeypatch: pytest.MonkeyPatch) -> None
         }
         raw_body = json.dumps(payload).encode("utf-8")
 
-        # 1. Invalid signature -> 401
         bad_resp = client.post(
             "/webhooks/shop-order",
             content=raw_body,
@@ -318,7 +319,6 @@ def test_webhook_signature_verification(monkeypatch: pytest.MonkeyPatch) -> None
         )
         assert bad_resp.status_code == 401
 
-        # 2. Valid HMAC-SHA256 signature -> 202
         valid_sig = hmac.new(b"unit_test_secret", raw_body, hashlib.sha256).hexdigest()
         ok_resp = client.post(
             "/webhooks/shop-order",
@@ -327,9 +327,13 @@ def test_webhook_signature_verification(monkeypatch: pytest.MonkeyPatch) -> None
         )
         assert ok_resp.status_code == 202
         assert ok_resp.json()["status"] == "accepted"
+        assert "job_id" in ok_resp.json()
     finally:
         srv.app.dependency_overrides.clear()
 
+# ==============================================================================
+# 5. HYBRID POD (GELATO / LULU), STRIPE & SIGNED PDF DELIVERY TESTS
+# ==============================================================================
 def test_stripe_signature_and_signed_pod_file_download(tmp_path: Path) -> None:
     """Verifies Stripe HMAC-SHA256 validation and signed /pod-files/ PDF downloads."""
     pytest.importorskip("fastapi")
@@ -390,3 +394,110 @@ def test_stripe_signature_and_signed_pod_file_download(tmp_path: Path) -> None:
         assert bad_resp.status_code == 403
     finally:
         srv.app.dependency_overrides.clear()
+
+# ==============================================================================
+# 6. SQLITE OUTBOX QUEUE (DEDUPLICATION, CRASH RECOVERY & RETRIES)
+# ==============================================================================
+def test_sqlite_job_queue_deduplication_and_completion(tmp_path: Path) -> None:
+    """Ensures duplicate webhook deliveries return the same job ID and complete cleanly."""
+    from source.core.fulfillment import DeliveryOrder
+    from source.services.job_queue import SqliteJobQueue
+
+    queue = SqliteJobQueue(tmp_path / "orders.db")
+    order = DeliveryOrder(
+        order_id="ORD-Q-001",
+        customer_name="Anna Leser",
+        customer_email="anna@example.ch",
+        book_id="manual",
+        target_language="de",
+    )
+
+    # Enqueue twice -> must deduplicate to the exact same job ID
+    job_id_1 = queue.enqueue_digital_order(order)
+    job_id_2 = queue.enqueue_digital_order(order)
+    assert job_id_1 == job_id_2
+
+    processed_orders: list[str] = []
+
+    class DummyService:
+        def process_digital_order(self, item: DeliveryOrder) -> Path:
+            processed_orders.append(item.order_id)
+            return tmp_path / "bundle.zip"
+
+    assert queue.process_one(DummyService()) is True  # type: ignore[arg-type]
+    assert processed_orders == ["ORD-Q-001"]
+    # Queue is now empty
+    assert queue.process_one(DummyService()) is False  # type: ignore[arg-type]
+
+
+def test_sqlite_job_queue_crash_recovery(tmp_path: Path) -> None:
+    """Ensures jobs interrupted in 'running' state are reset to 'pending' on restart."""
+    from source.core.fulfillment import DeliveryOrder
+    from source.services.job_queue import SqliteJobQueue
+
+    db_path = tmp_path / "orders.db"
+    queue = SqliteJobQueue(db_path)
+    order = DeliveryOrder(
+        order_id="ORD-CRASH-1",
+        customer_name="Peter Beispiel",
+        customer_email="peter@example.ch",
+        book_id="manual",
+        target_language="en",
+    )
+    queue.enqueue_digital_order(order)
+
+    # Simulate worker claiming the job and crashing before completion
+    claimed = queue.claim_next_job()
+    assert claimed is not None
+    assert queue.claim_next_job() is None
+
+    # Simulate server restart -> recover_stale_jobs resets it back to pending
+    restarted_queue = SqliteJobQueue(db_path)
+    assert restarted_queue.recover_stale_jobs() == 1
+    recovered_job = restarted_queue.claim_next_job()
+    assert recovered_job is not None
+    assert recovered_job.id == claimed.id
+    assert recovered_job.attempts == 2
+
+
+def test_sqlite_job_queue_retry_backoff_and_max_attempts(tmp_path: Path) -> None:
+    """Ensures transient errors schedule a delayed retry and permanent failures stop at max_attempts."""
+    from source.core.fulfillment import FulfillmentOrder, ProductSpec
+    from source.services.job_queue import SqliteJobQueue
+
+    queue = SqliteJobQueue(tmp_path / "orders.db")
+    spec = ProductSpec(product_id="prod_1", book_id="manual", lang="de")
+    order = FulfillmentOrder(
+        order_id="ORD-FAIL-1",
+        customer_name="Max Test",
+        customer_email="max@example.de",
+        items=[(spec, 1)],
+    )
+    job_id = queue.enqueue_fulfillment_order(order, max_attempts=2)
+
+    class FailingService:
+        def process_fulfillment_order(self, item: FulfillmentOrder) -> None:
+            raise RuntimeError("Upstream PoD API timeout")
+
+    # 1st attempt fails -> rescheduled into the future (not immediately due)
+    assert queue.process_one(FailingService()) is True  # type: ignore[arg-type]
+    assert queue.claim_next_job() is None
+
+    # Force next_run_at back into the past to simulate backoff elapsed
+    with queue._connect() as conn:
+        conn.execute(
+            "UPDATE fulfillment_jobs SET next_run_at = '2000-01-01T00:00:00+00:00' WHERE id = ?",
+            (job_id,),
+        )
+
+    # 2nd (final) attempt fails -> permanently marked as 'failed'
+    assert queue.process_one(FailingService()) is True  # type: ignore[arg-type]
+    with queue._connect() as conn:
+        row = conn.execute(
+            "SELECT status, attempts, last_error FROM fulfillment_jobs WHERE id = ?",
+            (job_id,),
+        ).fetchone()
+    assert row is not None
+    assert row[0] == "failed"
+    assert row[1] == 2
+    assert "Upstream PoD API timeout" in row[2]

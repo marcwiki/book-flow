@@ -27,6 +27,12 @@ class OrderLedger:
                 """
             )
 
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.db_path, timeout=15.0)
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA busy_timeout=10000;")
+        return conn
+
     def get_existing_job(self, order_id: str) -> str | None:
         with sqlite3.connect(self.db_path) as conn:
             row = conn.execute(
