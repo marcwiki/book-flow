@@ -153,9 +153,12 @@ class FulfillmentService:
             if not cfg.is_file():
                 raise FileNotFoundError(f"Book configuration not found: {cfg}")
 
-            with interprocess_lock(self._book_lock_path(order.book_id)):  # bzw. spec.book_id
+            # --- PHASE 1: Im Lock (nur Dateien bauen & kopieren) ---
+            with interprocess_lock(self._book_lock_path(spec.book_id)):
                 run_pipeline(cfg, mode="build", watermark=watermark)
 
+                bundle_path = None
+                digital_order = None
                 if spec.fulfillment in ("digital", "both"):
                     digital_order = DeliveryOrder(
                         order_id=order.order_id,
@@ -169,27 +172,33 @@ class FulfillmentService:
                         artifacts_dir=artifacts_dir,
                         bundle_output_dir=bundles_dir,
                     )
-                    send_bundle_email(
-                        digital_order, bundle_path, settings=self.settings
-                    )
 
+                interior_url = ""
+                cover_url = ""
                 if spec.fulfillment in ("print", "both"):
                     interior_url, cover_url = self.stage_pod_pdfs(
                         order.order_id, spec, artifacts_dir
                     )
-                    provider = router.select_provider(order)
-                    job_id = provider.submit_print_job(
-                        order=order,
-                        spec=spec,
-                        quantity=qty,
-                        interior_url=interior_url,
-                        cover_url=cover_url,
-                    )
-                    self.ledger.record_job(item_key, provider.name, job_id)
-                    print(
-                        f"[POD-SUCCESS] Order {order.order_id} -> {provider.name} "
-                        f"(job={job_id}, country={order.shipping.country_code if order.shipping else '?'})"
-                    )
-                else:
-                    self.ledger.record_job(item_key, "digital-email", "sent")
+
+            # --- PHASE 2: Ohne Lock (Netzwerk-Calls & Datenbank) ---
+            if bundle_path and digital_order:
+                send_bundle_email(digital_order, bundle_path, settings=self.settings)
+
+            if spec.fulfillment in ("print", "both"):
+                provider = router.select_provider(order)
+                job_id = provider.submit_print_job(
+                    order=order,
+                    spec=spec,
+                    quantity=qty,
+                    interior_url=interior_url,
+                    cover_url=cover_url,
+                )
+                self.ledger.record_job(item_key, provider.name, job_id)
+                print(
+                    f"[POD-SUCCESS] Order {order.order_id} -> {provider.name} "
+                    f"(job={job_id}, country={order.shipping.country_code if order.shipping else '?'})"
+                )
+            else:
+                self.ledger.record_job(item_key, "digital-email", "sent")
+
 

@@ -1,15 +1,16 @@
-"""Persistent SQLite-backed outbox job queue with retries and multi-worker locking."""
+"""Persistent SQLite-backed outbox job queue with retries and multi-worker lease locking."""
 
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
-import sqlite3
+import socket
 import threading
-import time
 from typing import TYPE_CHECKING
+import uuid
 
 from source.core.fulfillment import (
     DeliveryOrder,
@@ -17,9 +18,12 @@ from source.core.fulfillment import (
     ProductSpec,
     ShippingAddress,
 )
+from .db import sqlite_connection, sqlite_transaction
 
 if TYPE_CHECKING:
     from source.services.fulfillment_service import FulfillmentService
+
+DEFAULT_LEASE_SECONDS = 300  # 5 Minuten Lease pro Job
 
 
 def _utc_now() -> datetime:
@@ -28,6 +32,10 @@ def _utc_now() -> datetime:
 
 def _to_iso(dt: datetime) -> str:
     return dt.isoformat()
+
+
+def _generate_worker_id() -> str:
+    return f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:6]}"
 
 
 @dataclass(frozen=True)
@@ -80,12 +88,19 @@ def deserialize_fulfillment_order(raw: str) -> FulfillmentOrder:
 
 
 class SqliteJobQueue:
-    """Durable SQLite outbox queue supporting multiple worker processes."""
+    """Durable SQLite outbox queue supporting multiple worker processes via leases."""
 
-    def __init__(self, db_path: Path) -> None:
-        db_path.parent.mkdir(parents=True, exist_ok=True)
+    def __init__(
+        self,
+        db_path: Path,
+        lease_seconds: int = DEFAULT_LEASE_SECONDS,
+        worker_id: str | None = None,
+    ) -> None:
         self.db_path = db_path
-        with self._connect() as conn:
+        self.lease_seconds = lease_seconds
+        self.worker_id = worker_id or _generate_worker_id()
+
+        with sqlite_transaction(self.db_path) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS fulfillment_jobs (
@@ -97,44 +112,29 @@ class SqliteJobQueue:
                     attempts INTEGER NOT NULL DEFAULT 0,
                     max_attempts INTEGER NOT NULL DEFAULT 5,
                     next_run_at TEXT NOT NULL,
+                    locked_by TEXT,
+                    locked_until TEXT,
                     last_error TEXT,
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 )
                 """
             )
+            existing_cols = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(fulfillment_jobs)").fetchall()
+            }
+            if "locked_by" not in existing_cols:
+                conn.execute("ALTER TABLE fulfillment_jobs ADD COLUMN locked_by TEXT")
+            if "locked_until" not in existing_cols:
+                conn.execute("ALTER TABLE fulfillment_jobs ADD COLUMN locked_until TEXT")
+
             conn.execute(
                 """
                 CREATE INDEX IF NOT EXISTS idx_fulfillment_jobs_status_next
-                ON fulfillment_jobs (status, next_run_at)
+                ON fulfillment_jobs (status, next_run_at, locked_until)
                 """
             )
-
-    def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path, timeout=15.0, isolation_level=None)
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA busy_timeout=10000;")
-        return conn
-
-    def recover_stale_jobs(self) -> int:
-        """Resets jobs left in 'running' state after an unclean server shutdown."""
-        now = _to_iso(_utc_now())
-        with self._connect() as conn:
-            conn.execute("BEGIN IMMEDIATE;")
-            try:
-                cur = conn.execute(
-                    """
-                    UPDATE fulfillment_jobs
-                    SET status = 'pending', updated_at = ?
-                    WHERE status = 'running'
-                    """,
-                    (now,),
-                )
-                conn.execute("COMMIT;")
-                return cur.rowcount
-            except Exception:
-                conn.execute("ROLLBACK;")
-                raise
 
     def enqueue_digital_order(
         self, order: DeliveryOrder, max_attempts: int = 5
@@ -164,81 +164,83 @@ class SqliteJobQueue:
         max_attempts: int,
     ) -> int:
         now = _to_iso(_utc_now())
-        with self._connect() as conn:
-            conn.execute("BEGIN IMMEDIATE;")
-            try:
-                conn.execute(
-                    """
-                    INSERT OR IGNORE INTO fulfillment_jobs
-                    (job_type, dedupe_key, payload_json, status, attempts, max_attempts, next_run_at, created_at, updated_at)
-                    VALUES (?, ?, ?, 'pending', 0, ?, ?, ?, ?)
-                    """,
-                    (job_type, dedupe_key, payload_json, max_attempts, now, now, now),
+        with sqlite_transaction(self.db_path) as conn:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO fulfillment_jobs
+                (job_type, dedupe_key, payload_json, status, attempts, max_attempts, next_run_at, created_at, updated_at)
+                VALUES (?, ?, ?, 'pending', 0, ?, ?, ?, ?)
+                """,
+                (job_type, dedupe_key, payload_json, max_attempts, now, now, now),
+            )
+            row = conn.execute(
+                "SELECT id FROM fulfillment_jobs WHERE dedupe_key = ?",
+                (dedupe_key,),
+            ).fetchone()
+            if row is None:
+                raise RuntimeError(
+                    f"Failed to retrieve enqueued job for key '{dedupe_key}'."
                 )
-                row = conn.execute(
-                    "SELECT id FROM fulfillment_jobs WHERE dedupe_key = ?",
-                    (dedupe_key,),
-                ).fetchone()
-                conn.execute("COMMIT;")
-                assert row is not None
-                return int(row[0])
-            except Exception:
-                conn.execute("ROLLBACK;")
-                raise
+            return int(row["id"])
 
     def claim_next_job(self) -> QueuedJob | None:
-        """Atomically claims the oldest due pending job across all worker processes."""
-        now = _to_iso(_utc_now())
-        with self._connect() as conn:
-            conn.execute("BEGIN IMMEDIATE;")
-            try:
-                row = conn.execute(
-                    """
-                    SELECT id, job_type, dedupe_key, payload_json, attempts, max_attempts
-                    FROM fulfillment_jobs
-                    WHERE status = 'pending' AND next_run_at <= ?
-                    ORDER BY id ASC
-                    LIMIT 1
-                    """,
-                    (now,),
-                ).fetchone()
-                if row is None:
-                    conn.execute("COMMIT;")
-                    return None
+        """Atomically claims the oldest due pending job or an expired running lease."""
+        now_dt = _utc_now()
+        now = _to_iso(now_dt)
+        lease_until = _to_iso(now_dt + timedelta(seconds=self.lease_seconds))
 
-                job_id = int(row[0])
-                new_attempts = int(row[4]) + 1
-                conn.execute(
-                    """
-                    UPDATE fulfillment_jobs
-                    SET status = 'running', attempts = ?, updated_at = ?
-                    WHERE id = ?
-                    """,
-                    (new_attempts, now, job_id),
-                )
-                conn.execute("COMMIT;")
-                return QueuedJob(
-                    id=job_id,
-                    job_type=str(row[1]),
-                    dedupe_key=str(row[2]),
-                    payload_json=str(row[3]),
-                    attempts=new_attempts,
-                    max_attempts=int(row[5]),
-                )
-            except Exception:
-                conn.execute("ROLLBACK;")
-                raise
+        with sqlite_transaction(self.db_path) as conn:
+            row = conn.execute(
+                """
+                SELECT id, job_type, dedupe_key, payload_json, attempts, max_attempts
+                FROM fulfillment_jobs
+                WHERE (status = 'pending' AND next_run_at <= ?)
+                   OR (status = 'running' AND locked_until IS NOT NULL AND locked_until <= ?)
+                ORDER BY id ASC
+                LIMIT 1
+                """,
+                (now, now),
+            ).fetchone()
+            if row is None:
+                return None
 
-    def mark_completed(self, job_id: int) -> None:
-        now = _to_iso(_utc_now())
-        with self._connect() as conn:
+            job_id = int(row["id"])
+            new_attempts = int(row["attempts"]) + 1
             conn.execute(
                 """
                 UPDATE fulfillment_jobs
-                SET status = 'completed', last_error = NULL, updated_at = ?
+                SET status = 'running',
+                    attempts = ?,
+                    locked_by = ?,
+                    locked_until = ?,
+                    updated_at = ?
                 WHERE id = ?
                 """,
-                (now, job_id),
+                (new_attempts, self.worker_id, lease_until, now, job_id),
+            )
+            return QueuedJob(
+                id=job_id,
+                job_type=str(row["job_type"]),
+                dedupe_key=str(row["dedupe_key"]),
+                payload_json=str(row["payload_json"]),
+                attempts=new_attempts,
+                max_attempts=int(row["max_attempts"]),
+            )
+
+    def mark_completed(self, job_id: int) -> None:
+        now = _to_iso(_utc_now())
+        with sqlite_transaction(self.db_path) as conn:
+            conn.execute(
+                """
+                UPDATE fulfillment_jobs
+                SET status = 'completed',
+                    locked_by = NULL,
+                    locked_until = NULL,
+                    last_error = NULL,
+                    updated_at = ?
+                WHERE id = ? AND locked_by = ?
+                """,
+                (now, job_id, self.worker_id),
             )
 
     def mark_failed(self, job: QueuedJob, error_message: str) -> None:
@@ -253,14 +255,19 @@ class SqliteJobQueue:
             delay_seconds = 30 * (4 ** (job.attempts - 1))
             next_run = _to_iso(now_dt + timedelta(seconds=delay_seconds))
 
-        with self._connect() as conn:
+        with sqlite_transaction(self.db_path) as conn:
             conn.execute(
                 """
                 UPDATE fulfillment_jobs
-                SET status = ?, next_run_at = ?, last_error = ?, updated_at = ?
-                WHERE id = ?
+                SET status = ?,
+                    next_run_at = ?,
+                    locked_by = NULL,
+                    locked_until = NULL,
+                    last_error = ?,
+                    updated_at = ?
+                WHERE id = ? AND locked_by = ?
                 """,
-                (status, next_run, error_message[:2000], now, job.id),
+                (status, next_run, error_message[:2000], now, job.id, self.worker_id),
             )
 
     def process_one(self, service: FulfillmentService) -> bool:
@@ -295,12 +302,12 @@ class SqliteJobQueue:
         self, status: str | None = None, limit: int = 50
     ) -> list[dict[str, object]]:
         """Returns recent jobs, optionally filtered by status ('pending', 'running', 'completed', 'failed')."""
-        with self._connect() as conn:
-            conn.row_factory = sqlite3.Row
+        with sqlite_connection(self.db_path) as conn:
             if status:
                 rows = conn.execute(
                     """
-                    SELECT id, job_type, dedupe_key, status, attempts, max_attempts, next_run_at, last_error, updated_at
+                    SELECT id, job_type, dedupe_key, status, attempts, max_attempts,
+                           next_run_at, locked_by, locked_until, last_error, updated_at
                     FROM fulfillment_jobs
                     WHERE status = ?
                     ORDER BY id DESC
@@ -311,7 +318,8 @@ class SqliteJobQueue:
             else:
                 rows = conn.execute(
                     """
-                    SELECT id, job_type, dedupe_key, status, attempts, max_attempts, next_run_at, last_error, updated_at
+                    SELECT id, job_type, dedupe_key, status, attempts, max_attempts,
+                           next_run_at, locked_by, locked_until, last_error, updated_at
                     FROM fulfillment_jobs
                     ORDER BY id DESC
                     LIMIT ?
@@ -323,22 +331,23 @@ class SqliteJobQueue:
     def retry_job(self, job_id: int) -> bool:
         """Resets a failed (or stuck) job back to 'pending' with attempts=0 for immediate execution."""
         now = _to_iso(_utc_now())
-        with self._connect() as conn:
-            conn.execute("BEGIN IMMEDIATE;")
-            try:
-                cur = conn.execute(
-                    """
-                    UPDATE fulfillment_jobs
-                    SET status = 'pending', attempts = 0, next_run_at = ?, last_error = NULL, updated_at = ?
-                    WHERE id = ? AND status IN ('failed', 'pending')
-                    """,
-                    (now, now, job_id),
-                )
-                conn.execute("COMMIT;")
-                return cur.rowcount > 0
-            except Exception:
-                conn.execute("ROLLBACK;")
-                raise
+        with sqlite_transaction(self.db_path) as conn:
+            cur = conn.execute(
+                """
+                UPDATE fulfillment_jobs
+                SET status = 'pending',
+                    attempts = 0,
+                    next_run_at = ?,
+                    locked_by = NULL,
+                    locked_until = NULL,
+                    last_error = NULL,
+                    updated_at = ?
+                WHERE id = ? AND status IN ('failed', 'pending')
+                """,
+                (now, now, job_id),
+            )
+            return cur.rowcount > 0
+
 
 class OutboxWorkerThread:
     """Background polling loop running inside the FastAPI server process."""
@@ -356,9 +365,6 @@ class OutboxWorkerThread:
         self._thread: threading.Thread | None = None
 
     def start(self) -> None:
-        recovered = self.queue.recover_stale_jobs()
-        if recovered:
-            print(f"[QUEUE-RECOVERY] Reset {recovered} interrupted job(s) to pending.")
         self._stop_event.clear()
         self._thread = threading.Thread(target=self._run_loop, daemon=True)
         self._thread.start()

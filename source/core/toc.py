@@ -90,9 +90,13 @@ def build_book_toc(
                 src_title = block.text
                 title = trans.get(block.label, src_title)
             else:
-                assert isinstance(block, CallBlock)
+                if not isinstance(block, CallBlock):
+                    raise TypeError(
+                        f"Expected CallBlock, got {type(block).__name__}."
+                    )
                 src_title = block.body.strip() if block.body else ""
                 title = trans.get(block.label, src_title)
+
 
             num_str = ""
             if level == 2 and "numbered" in block.css_classes:

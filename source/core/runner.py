@@ -211,7 +211,8 @@ def _build_pdf(
         if job.bilingual or pod:
             _write_rendered_typst(tmp_root, job, pod=pod)
         else:
-            assert typst_source_folder is not None
+            if typst_source_folder is None:
+                raise ValueError("typst_source_folder must not be None when copying Typst sources.")
             shutil.copytree(typst_source_folder, tmp_root, dirs_exist_ok=True)
 
         book_images_dir = job.base_dir / "images"

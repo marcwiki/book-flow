@@ -37,8 +37,12 @@ class DeliveryOrder:
     def to_watermark(self) -> WatermarkInfo:
         """Creates a Social DRM WatermarkInfo object from the order details."""
         watermark = WatermarkInfo.from_raw(f"{self.customer_name}|{self.order_id}")
-        assert watermark is not None
+        if watermark is None:
+            raise ValueError(
+                f"Could not create watermark from order '{self.order_id}'."
+            )
         return watermark
+
 
 @dataclass(frozen=True)
 class ShippingAddress:
@@ -76,5 +80,9 @@ class FulfillmentOrder:
 
     def to_watermark(self) -> WatermarkInfo:
         watermark = WatermarkInfo.from_raw(f"{self.customer_name}|{self.order_id}")
-        assert watermark is not None
+        if watermark is None:
+            raise ValueError(
+                f"Could not create watermark from order '{self.order_id}'."
+            )
         return watermark
+

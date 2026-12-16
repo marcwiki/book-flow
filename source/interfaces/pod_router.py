@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-import sqlite3
 
-from source.core.models import FulfillmentOrder
+from source.services.db import sqlite_connection, sqlite_transaction
+from source.core.fulfillment import FulfillmentOrder
 from source.interfaces.pod_ports import PrintProvider
 
 
@@ -13,9 +13,8 @@ class OrderLedger:
     """Lightweight SQLite store preventing duplicate print jobs on webhook retries."""
 
     def __init__(self, db_path: Path) -> None:
-        db_path.parent.mkdir(parents=True, exist_ok=True)
         self.db_path = db_path
-        with sqlite3.connect(self.db_path) as conn:
+        with sqlite_transaction(self.db_path) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS processed_orders (
@@ -27,27 +26,20 @@ class OrderLedger:
                 """
             )
 
-    def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path, timeout=15.0)
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA busy_timeout=10000;")
-        return conn
-
     def get_existing_job(self, order_id: str) -> str | None:
-        with sqlite3.connect(self.db_path) as conn:
+        with sqlite_connection(self.db_path) as conn:
             row = conn.execute(
                 "SELECT external_job_id FROM processed_orders WHERE order_id = ?",
                 (order_id,),
             ).fetchone()
-            return row[0] if row else None
+            return str(row["external_job_id"]) if row else None
 
     def record_job(self, order_id: str, provider: str, external_job_id: str) -> None:
-        with sqlite3.connect(self.db_path) as conn:
+        with sqlite_transaction(self.db_path) as conn:
             conn.execute(
                 "INSERT OR IGNORE INTO processed_orders (order_id, provider, external_job_id) VALUES (?, ?, ?)",
                 (order_id, provider, external_job_id),
             )
-
 
 class HybridPrintRouter:
     """Routes Swiss orders to Gelato (local CH print) and all others to Lulu."""

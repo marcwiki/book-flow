@@ -23,6 +23,7 @@ from source.core.models import (
 )
 from source.core.parser import parse_document, parse_folder
 from source.core.runner import run_pipeline
+from source.services.db import sqlite_transaction, sqlite_connection
 
 MANUAL_DIR = Path(__file__).resolve().parent.parent / "books" / "manual"
 
@@ -431,12 +432,13 @@ def test_sqlite_job_queue_deduplication_and_completion(tmp_path: Path) -> None:
 
 
 def test_sqlite_job_queue_crash_recovery(tmp_path: Path) -> None:
-    """Ensures jobs interrupted in 'running' state are reset to 'pending' on restart."""
+    """Ensures active leases are respected across instances and expired leases are reclaimed."""
     from source.core.fulfillment import DeliveryOrder
+    from source.services.db import sqlite_transaction
     from source.services.job_queue import SqliteJobQueue
 
     db_path = tmp_path / "orders.db"
-    queue = SqliteJobQueue(db_path)
+    queue = SqliteJobQueue(db_path, lease_seconds=300)
     order = DeliveryOrder(
         order_id="ORD-CRASH-1",
         customer_name="Peter Beispiel",
@@ -444,20 +446,28 @@ def test_sqlite_job_queue_crash_recovery(tmp_path: Path) -> None:
         book_id="manual",
         target_language="en",
     )
-    queue.enqueue_digital_order(order)
+    job_id = queue.enqueue_digital_order(order)
 
-    # Simulate worker claiming the job and crashing before completion
+    # Simulate worker claiming the job
     claimed = queue.claim_next_job()
     assert claimed is not None
     assert queue.claim_next_job() is None
 
-    # Simulate server restart -> recover_stale_jobs resets it back to pending
-    restarted_queue = SqliteJobQueue(db_path)
-    assert restarted_queue.recover_stale_jobs() == 1
-    recovered_job = restarted_queue.claim_next_job()
-    assert recovered_job is not None
-    assert recovered_job.id == claimed.id
-    assert recovered_job.attempts == 2
+    # Simulate second instance starting while lease is still active -> must NOT steal the job
+    restarted_queue = SqliteJobQueue(db_path, lease_seconds=300)
+    assert restarted_queue.claim_next_job() is None
+
+    # Simulate worker crash by expiring the lease in the past -> restarted worker reclaims it
+    with sqlite_transaction(db_path) as conn:
+        conn.execute(
+            "UPDATE fulfillment_jobs SET locked_until = '2000-01-01T00:00:00+00:00' WHERE id = ?",
+            (job_id,),
+        )
+
+    reclaimed = restarted_queue.claim_next_job()
+    assert reclaimed is not None
+    assert reclaimed.id == job_id
+    assert reclaimed.attempts == 2
 
 
 def test_sqlite_job_queue_retry_backoff_and_max_attempts(tmp_path: Path) -> None:
@@ -484,7 +494,7 @@ def test_sqlite_job_queue_retry_backoff_and_max_attempts(tmp_path: Path) -> None
     assert queue.claim_next_job() is None
 
     # Force next_run_at back into the past to simulate backoff elapsed
-    with queue._connect() as conn:
+    with sqlite_transaction(queue.db_path) as conn:
         conn.execute(
             "UPDATE fulfillment_jobs SET next_run_at = '2000-01-01T00:00:00+00:00' WHERE id = ?",
             (job_id,),
@@ -492,7 +502,7 @@ def test_sqlite_job_queue_retry_backoff_and_max_attempts(tmp_path: Path) -> None
 
     # 2nd (final) attempt fails -> permanently marked as 'failed'
     assert queue.process_one(FailingService()) is True  # type: ignore[arg-type]
-    with queue._connect() as conn:
+    with sqlite_connection(queue.db_path) as conn:
         row = conn.execute(
             "SELECT status, attempts, last_error FROM fulfillment_jobs WHERE id = ?",
             (job_id,),
