@@ -9,7 +9,7 @@ from pathlib import Path
 import shutil
 import re
 
-from .models import DeliveryOrder
+from .fulfillment import DeliveryOrder
 
 
 def calculate_sha256(filepath: Path) -> str:

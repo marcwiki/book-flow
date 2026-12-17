@@ -10,7 +10,7 @@ import uuid
 import zipfile
 
 from .html_shared import build_bilingual_media_css, render_exlibris_html
-from .models import RenderContext, TocEntry
+from .publishing import RenderContext, TocEntry
 
 _VOID_TAGS_RE = re.compile(r"<(meta|link|br|hr|img)(\b[^>]*?)(?<!/)>", re.IGNORECASE)
 _ID_ATTR_RE = re.compile(r'\bid="([^"]+)"')

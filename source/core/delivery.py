@@ -7,7 +7,7 @@ from pathlib import Path
 import smtplib
 
 from .config import Settings, get_settings
-from .models import DeliveryOrder
+from .fulfillment import DeliveryOrder
 
 # Standard attachment size limit across most email providers (20 MB)
 MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024

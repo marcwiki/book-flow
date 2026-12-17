@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import html
 
-from .models import RenderContext
+from .publishing import RenderContext
 
 # Two-column grid macros: func_name -> (typst_param_name, inner_span_class)
 TWO_COL_CALLS: dict[str, tuple[str, str]] = {

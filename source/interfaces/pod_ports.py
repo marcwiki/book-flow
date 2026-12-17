@@ -8,7 +8,7 @@ import time
 from typing import Protocol
 
 from source.core.config import Settings, get_settings
-from source.core.models import FulfillmentOrder, ProductSpec
+from source.core.fulfillment import FulfillmentOrder, ProductSpec
 
 
 class ShopAdapter(Protocol):

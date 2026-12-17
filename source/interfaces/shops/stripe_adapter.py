@@ -11,7 +11,7 @@ from typing import Any
 import httpx
 
 from source.core.config import Settings, get_settings
-from source.core.models import FulfillmentOrder, ProductSpec, ShippingAddress
+from source.core.fulfillment import FulfillmentOrder, ProductSpec, ShippingAddress
 
 STRIPE_API_BASE = "https://api.stripe.com/v1"
 

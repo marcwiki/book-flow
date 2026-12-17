@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from .html_shared import CALL_TAG_MAP, TWO_COL_CALLS
-from .models import (
+from .publishing import (
     BilingualText,
     Block,
     CallBlock,

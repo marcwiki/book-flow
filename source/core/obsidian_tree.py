@@ -10,7 +10,7 @@ from .gen_obsidian import (
     sanitize_obsidian_id,
     slugify_filename,
 )
-from .models import (
+from .publishing import (
     Block,
     CallBlock,
     DocNode,

@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 
 from source.core.config import Settings, get_settings
-from source.core.models import FulfillmentOrder, ProductSpec
+from source.core.fulfillment import FulfillmentOrder, ProductSpec
 
 
 class LuluPrintProvider:

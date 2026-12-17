@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
-from .models import (
+from .publishing import (
     Block,
     CallBlock,
     HeadingBlock,

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 import re
 
-from .models import Block, CallBlock, HeadingBlock, RawBlock, TocEntry, strip_label
+from .publishing import Block, CallBlock, HeadingBlock, RawBlock, TocEntry, strip_label
 
 HEADING_CALLS: dict[str, int] = {
     "h1-serif": 1,

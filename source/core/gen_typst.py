@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import re
 
-from .models import (
+from .publishing import (
     Block,
     CallBlock,
     HeadingBlock,
     ParagraphBlock,
     RawBlock,
     RenderContext,
-    WatermarkInfo,
     strip_label,
 )
+from .fulfillment import WatermarkInfo
 from .renderer_base import BaseBlockRenderer
 from .toc import detect_heading_level
 

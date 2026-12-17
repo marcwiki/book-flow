@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 import re
 
 from .fulfillment import WatermarkInfo
@@ -159,3 +162,68 @@ class RenderContext:
             )
             for key, val in block.params.items()
         }
+
+if TYPE_CHECKING:
+    from .gen_pod import PodDimensions
+
+TranslationLookup = Callable[[str], dict[str, str]]
+
+
+@dataclass(frozen=True)
+class BuildJob:
+    """Encapsulates all shared configuration and data for building a single target edition."""
+
+    base_dir: Path
+    book_id: str
+    book_prefix: str
+    book_title: str
+    source_lang: str
+    target_lang: str
+    included_typ_files: list[str]
+    parsed_files: dict[str, list[Block]]
+    get_trans: TranslationLookup
+    meta: dict[str, str]
+    toc_entries: list[TocEntry]
+    label_to_stem: dict[str, str]
+    master_css: Path
+    watermark: WatermarkInfo | None
+    bilingual: bool = False
+    bilingual_breakpoint: int = 640
+    pod_dims: Any = None
+    typst_source_dir: Path | None = None
+
+    @property
+    def lang_tag(self) -> str:
+        return (
+            f"{self.source_lang}-{self.target_lang}"
+            if self.bilingual and self.source_lang
+            else self.target_lang
+        )
+
+    def iter_chapters(self) -> Iterator[tuple[str, list[Block], dict[str, str]]]:
+        for filename in self.included_typ_files:
+            if filename in self.parsed_files:
+                stem = Path(filename).stem
+                yield stem, self.parsed_files[filename], self.get_trans(stem)
+
+    def make_context(
+        self,
+        translations: dict[str, str] | None = None,
+        *,
+        use_labels: bool = True,
+        html_ext: str = ".html",
+        toc_tag: str = "nav",
+    ) -> RenderContext:
+        return RenderContext(
+            lang=self.target_lang,
+            translations=translations or {},
+            meta=self.meta,
+            toc_entries=self.toc_entries,
+            label_to_target=dict(self.label_to_stem) if use_labels else None,
+            html_ext=html_ext,
+            toc_tag=toc_tag,
+            watermark=self.watermark,
+            bilingual=self.bilingual,
+            source_lang=self.source_lang,
+            bilingual_breakpoint=self.bilingual_breakpoint,
+        )

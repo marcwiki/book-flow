@@ -13,14 +13,14 @@ import pytest
 
 from source.core.build_bundle import create_delivery_bundle
 from source.core.i18n_props import read_properties, write_properties
-from source.core.models import (
+from source.core.publishing import (
     CallBlock,
-    DeliveryOrder,
     HeadingBlock,
     ParagraphBlock,
     TypstSubsetError,
     WatermarkInfo,
 )
+from source.core.fulfillment import DeliveryOrder
 from source.core.parser import parse_document, parse_folder
 from source.core.runner import run_pipeline
 from source.services.db import sqlite_transaction, sqlite_connection
@@ -263,7 +263,7 @@ def test_bilingual_block_renderers() -> None:
     from source.core.gen_html import render_html_fragment
     from source.core.gen_obsidian import render_obsidian_blocks
     from source.core.gen_typst import render_typst_file
-    from source.core.models import RenderContext
+    from source.core.publishing import RenderContext
 
     blocks = parse_document(
         "= Kapitel 1 <h1:k1>\n\nOriginaltext im Absatz. <p:k1>\n",

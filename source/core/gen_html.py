@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 import re
 
-from .models import (
+from .publishing import (
     Block,
     CallBlock,
     HeadingBlock,
