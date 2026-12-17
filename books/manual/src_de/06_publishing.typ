@@ -40,7 +40,21 @@
 
 - *`bilingual_breakpoint`* (optional): Bildschirmbreite in Pixeln (Standard: `640`), unterhalb derer zweisprachige HTML- und EPUB-Ausgaben von der Spaltenansicht auf Interlinear-Satz umschalten. <p:cfg-tgt-2>
 
+- *`pod`* (optional): Definiert die physischen Druckspezifikationen für Print-on-Demand-Ausgaben (`trim_width_mm`, `trim_height_mm`, `bleed_mm` für den Beschnitt sowie `paper_thickness_mm` zur automatischen Berechnung der Buchrückenbreite). <p:cfg-pod-1>
+
 - *Unterstrich-Konvention (`_`)*: Layout-Makros und technische String-Argumente mit führendem Unterstrich (z. B. `_key: "book-title"`) werden beim Übersetzungsexport automatisch übersprungen. <p:cfg-hide-1>
+
+#h3-cursive[Layouts und Styles anpassen (Forking & Overrides)] <h2:customizing>
+
+#dropcap-par[Da Book-Flow Buchinhalt und visuelle Gestaltung konsequent trennt, lassen sich Typografie, Seitenränder, zweisprachige Spaltenraster sowie Web- und E-Book-Styles zentral unter `source/assets/` an eigene Verlags- oder Buchreihen-Vorgaben anpassen:] <p:custom-1>
+
+- *Print- und PDF-Typografie (`source/assets/typst/`)*: Steuert Seitenformat und Ränder (`page-setup.typ`), Schriften und Farben (`theme.typ`), zweisprachige Parallelsatz-Raster und eigene Makros (`elements.typ`, `mod.typ`) sowie dynamische Print-on-Demand-Umschläge (`pod-cover.typ`). <p:custom-list-1>
+
+- *Web-, EPUB-3- und Obsidian-Styling (`source/assets/styles.css`)*: Ein gemeinsames Master-Stylesheet steuert HTML, EPUB 3, Obsidian-Snippets sowie die responsiven zweisprachigen Ansichten. <p:custom-list-2>
+
+- *Projektspezifisches CSS ohne Fork*: Über den Parameter `project.stylesheet` in der jeweiligen `config.yaml` lässt sich für ein einzelnes Buch eine eigene `.css`-Datei hinterlegen, ohne das installierte Paket zu verändern. <p:custom-list-3>
+
+- *Vollständige Anpassung per Fork*: Wer eigene Typst-Makros oder das zentrale CSS direkt weiterentwickeln möchte, erstellt einen Fork des Repositorys und installiert das Paket im Entwicklermodus (`pip install -e ".[server]"`). Änderungen an den Dateien in `source/assets/typst/` oder `source/assets/styles.css` werden beim nächsten Aufruf von `bookflow-xlate build` oder `bookflow-publish build` sofort wirksam. <p:custom-list-4>
 
 #h3-cursive[Verleger-CLI (`bookflow-publish`) und Batch-Produktion] <h2:verleger-cli>
 
@@ -61,15 +75,13 @@
 
 - *Auslieferungsfertige ZIP-Bundles (`--bundle`)*: Bündelt PDF, EPUB, HTML und den kompletten Obsidian-Vault der gewählten Zielsprache zusammen mit einer `manifest.json` inklusive SHA-256-Prüfsummen aller Dateien. <p:verlag-drm-list-3>
 
-- *`pod`* (optional): Definiert die physischen Druckspezifikationen für Print-on-Demand-Ausgaben (`trim_width_mm`, `trim_height_mm`, `bleed_mm` für den Beschnitt sowie `paper_thickness_mm` zur automatischen Berechnung der Buchrückenbreite). <p:cfg-pod-1>
-
 #h3-cursive[Print-on-Demand (PoD) und automatische Umschlagberechnung] <h2:pod-workflow>
 
 #dropcap-par[Neben digitalen Formaten erzeugt Book-Flow vollautomatisch druckfertige Buchblöcke und exakt berechnete Umschlagdateien (Cover, Buchrücken und Rückseite) für Print-on-Demand-Dienstleister wie Gelato und Lulu:] <p:pod-1>
 
 - *Dynamische Buchrücken-Berechnung*: Nach dem Satz des Buchblocks ermittelt die PoD-Engine (`gen_pod.py`) automatisch die exakte Seitenzahl, multipliziert sie mit der konfigurierten Papierstärke (`paper_thickness_mm`) und rendert über `pod-cover.typ` ein millimetergenaues Gesamt-Cover inklusive Beschnittzugabe (`bleed_mm`). <p:pod-list-1>
 
-- *Multi-Provider-Routing (`pod_router.py`)*: Über eine einheitliche Schnittstelle lassen sich Druckaufträge flexibel an verschiedene Druckdienstleister wie *Gelato* (`gelato_provider.py`) oder *Lulu* (`lulu_provider.py`) weiterleiten. <p:pod-list-2>
+- *Multi-Provider-Routing (`fulfillment_service.py`)*: Über eine einheitliche Schnittstelle lassen sich Druckaufträge länderabhängig und flexibel an verschiedene Druckdienstleister wie *Gelato* (`gelato_provider.py`, z. B. für die Schweiz) oder *Lulu* (`lulu_provider.py`, z. B. für EU und weltweit) weiterleiten. <p:pod-list-2>
 
 #h3-cursive[Automatisierter Shop-Webhook & Stripe-Integration] <h2:shop-webhook>
 
@@ -77,8 +89,16 @@
 
 - *Produktkatalog (`shop_catalog.yaml`)*: Verknüpft Shop-Artikelnummern (SKUs) mit den jeweiligen Buch-Konfigurationen, Zielsprachen sowie der Versandart (digitales ZIP-Bundle mit Social DRM oder physischer PoD-Druckauftrag). <p:webhook-list-1>
 
-- *Stripe Checkout & Fulfillment*: Nach erfolgreicher Zahlung (`checkout.session.completed`) prüft der Server die Webhook-Signatur, erzeugt bei digitalen Produkten das personalisierte ZIP-Bundle und übermittelt bei Print-Bestellungen den Druckauftrag mitsamt Lieferadresse direkt an den hinterlegten PoD-Provider. <p:webhook-list-2>
+- *Stripe Checkout & Fulfillment*: Nach erfolgreicher Zahlung (`checkout.session.completed`) prüft der Server die Webhook-Signatur, stellt den Auftrag idempotent in die SQLite-Outbox (`workspace/orders.db`) ein und wickelt die digitale Auslieferung oder den PoD-Druckauftrag zuverlässig im Hintergrund ab. <p:webhook-list-2>
 
+#h3-cursive[Shop-Betrieb und Outbox-Queue (`bookflow-queue`)] <h2:queue-cli>
+
+#dropcap-par[Damit auch bei vorübergehenden Netzwerk- oder API-Störungen eines Druckdienstleisters keine Bestellung verloren geht, verwaltet Book-Flow sämtliche Auslieferungsaufträge in einer transaktionalen SQLite-Outbox (`workspace/orders.db`). Mit dem Werkzeug `bookflow-queue` lassen sich offene oder fehlgeschlagene Jobs jederzeit einsehen und gezielt neu anstoßen:] <p:queue-cli-1>
+
+#raw(
+  block: true,
+  "# Fehlgeschlagene Auslieferungs- oder Druckaufträge anzeigen\nbookflow-queue list --status failed\n\n# Einzelnen Auftrag anhand seiner Job-ID sofort wiederholen\nbookflow-queue retry 42\n\n# Alle fehlgeschlagenen Aufträge auf einmal zurücksetzen\nbookflow-queue retry-all-failed",
+) <raw:queue-cli-examples>
 
 #summary-box(
   title: "Fazit für Verlage:",

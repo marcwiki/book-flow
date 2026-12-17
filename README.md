@@ -135,10 +135,42 @@ bookflow-server
   bookflow-publish all --all-books --bundle --lang en
   ```
 
+* **Shop Operators (`bookflow-queue`):** Inspect the SQLite fulfillment outbox (`workspace/orders.db`) and retry failed background delivery or print jobs:
+  ```bash
+  # List all failed fulfillment jobs
+  bookflow-queue list --status failed
+
+  # Retry a specific job by ID
+  bookflow-queue retry 42
+
+  # Reset all failed jobs for immediate retry
+  bookflow-queue retry-all-failed
+  ```
+
 * **Online Shop Webhook (`source.interfaces.webhook_server`):** Receives order webhooks (HMAC-SHA256 verified) and builds personalized delivery bundles asynchronously:
   ```bash
   uvicorn source.interfaces.webhook_server:app --host 0.0.0.0 --port 8000
   ```
+
+---
+
+## Customizing Layouts & Styles (Forking & Overrides)
+
+Book-Flow separates book content from visual presentation via two central asset locations under `source/assets/`:
+
+* **Print & PDF Typography (`source/assets/typst/`):** Controls page geometry (`page-setup.typ`), typography (`theme.typ`), bilingual side-by-side grids and custom macros (`elements.typ`, `mod.typ`), and dynamic Print-on-Demand covers (`pod-cover.typ`).
+* **Web, EPUB 3 & Obsidian Styling (`source/assets/styles.css`):** A single master stylesheet driving HTML, EPUB 3, Obsidian snippets, and responsive bilingual layouts.
+
+### How to Customize
+
+1. **Per-Book CSS Override (No Fork Required):** Set `project.stylesheet` in your book's `config.yaml` to point to a custom `.css` file for that specific book.
+2. **Full Layout & Typst Customization (Via Fork):**
+   ```bash
+   git clone https://github.com<your-username>/book-flow.git
+   cd book-flow
+   pip install -e ".[server]"
+   ```
+   Edit the files in `source/assets/typst/` or `source/assets/styles.css` directly—changes take effect immediately on the next `bookflow-xlate build` or `bookflow-publish build` run without reinstalling the package.
 
 ---
 
@@ -152,7 +184,7 @@ book-flow/
 ├── .env.example                     # Environment variable template for Stripe, Gelato, Lulu & SMTP
 ├── shop_catalog.example.yaml        # Sample Stripe product -> Book-Flow edition mapping
 ├── source/
-│   ├── core/                        # Pure Python engine (parser, i18n, generators, bundler)
+│   ├── core/                        # Pure Python engine (parser, i18n, generators, fulfillment)
 │   │   ├── parser.py                # Semantic Typst AST/element parser
 │   │   ├── i18n_props.py            # .properties extraction & translation injection
 │   │   ├── gen_typst.py             # Typst & Print PDF generator
@@ -161,19 +193,29 @@ book-flow/
 │   │   ├── gen_html.py              # Single/multi-page HTML & bilingual HTML generator
 │   │   ├── gen_obsidian.py          # Obsidian Knowledge Graph & bilingual vault generator
 │   │   ├── build_bundle.py          # Social DRM watermarking & SHA-256 ZIP bundler
-│   │   └── runner.py                # Build orchestration & pipeline runner
+│   │   ├── delivery.py              # Buyer bundle & email delivery preparation
+│   │   ├── fulfillment.py           # Core order fulfillment logic
+│   │   ├── runner.py                # Build orchestration & pipeline runner
+│   │   └── builders/                # Format-specific build pipelines (EPUB, HTML, Obsidian, Typst)
 │   ├── interfaces/                  # CLI tools, FastAPI webhook server & pluggable adapters
 │   │   ├── cli_doctor.py            # Environment & dependency checker (bookflow-doctor)
 │   │   ├── cli_translator.py        # Translator CLI (bookflow-xlate)
 │   │   ├── cli_publisher.py         # Publisher batch & DRM CLI (bookflow-publish)
+│   │   ├── cli_queue.py             # Outbox queue inspector & retry CLI (bookflow-queue)
 │   │   ├── pod_ports.py             # ShopAdapter & PrintProvider protocols + signed PDF URLs
-│   │   ├── pod_router.py            # Country-based PoD router & SQLite idempotency ledger
 │   │   ├── shops/
 │   │   │   └── stripe_adapter.py    # Stripe Checkout webhook signature & order parser
 │   │   ├── printers/
 │   │   │   ├── gelato_provider.py   # Gelato Order API v4 client (local CH fulfillment)
 │   │   │   └── lulu_provider.py     # Lulu Print API OAuth2 client (EU/worldwide fulfillment)
 │   │   └── webhook_server.py        # FastAPI server (/webhooks/stripe, /webhooks/shop-order)
+│   ├── services/                    # Persistence, locking & background fulfillment workers
+│   │   ├── db.py                    # SQLite database initialization & connection handling
+│   │   ├── file_lock.py             # Cross-process file locking for concurrent builds
+│   │   ├── fulfillment_service.py   # Country-aware PoD routing & fulfillment orchestration
+│   │   └── job_queue.py             # SQLite outbox queue with retry & backoff support
+│   ├── scripts/
+│   │   └── build_pages.py           # Static site / GitHub Pages showcase builder
 │   └── assets/                      # Embedded Typst library & unified master stylesheet
 │       ├── typst/                   # Core Typst layout modules (mod.typ, theme.typ, etc.)
 │       │   ├── pod-cover.typ        # Dynamic full-wrap cover template (Back + Spine + Front)
@@ -185,7 +227,8 @@ book-flow/
 │       ├── src_de/                  # German Typst source chapters (*.typ)
 │       └── i18n/                    # CAT-tool translation files
 │           ├── source/              # Extracted source strings (*.properties)
-│           └── target_en/           # English translations (*_en_US.properties)
+│           ├── target_en/           # English translations (*_en_US.properties)
+│           └── target_ru/           # Russian translations (*_ru_RU.properties)
 └── tests/
     └── test_smoke.py                # Automated end-to-end integration tests
 ```
@@ -269,6 +312,12 @@ For small publishers and indie authors selling directly via **Stripe Checkout** 
    docker compose up -d --build
    ```
 
+4. **Monitor or retry fulfillment jobs (optional):
+   ```bash
+   bookflow-queue list --status failed
+   bookflow-queue retry-all-failed
+   ```
+       
 ## History
 
 Book-Flow is the Python successor to [typst-xlatory](https://github.com/marcwiki/typst-xlatory), an earlier Haskell tool for lossless round-trip translation between Typst and CAT tools. Book-Flow expands that single-source translation concept into a full multi-channel publishing engine—adding native **EPUB 3**, **Web HTML**, **parallel bilingual editions**, **linked Obsidian Knowledge Graphs**, **Social DRM watermarking**, and **automated shop delivery bundles**.
