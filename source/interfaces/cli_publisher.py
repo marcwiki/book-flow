@@ -6,7 +6,8 @@ from pathlib import Path
 import sys
 
 from source.core.build_bundle import create_delivery_bundle
-from source.core.models import DeliveryOrder, WatermarkInfo
+from source.core.publishing import WatermarkInfo
+from source.core.fulfillment import DeliveryOrder
 from source.core.runner import run_pipeline
 from .cli_common import (
     create_base_parser,

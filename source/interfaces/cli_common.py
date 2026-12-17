@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 import sys
 
-from source.core.models import TypstSubsetError
+from source.core.publishing import TypstSubsetError
 
 
 def create_base_parser(description: str, default_mode: str) -> argparse.ArgumentParser:
