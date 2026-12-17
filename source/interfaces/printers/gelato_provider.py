@@ -86,6 +86,10 @@ class GelatoPrintProvider:
             json=payload,
             timeout=20.0,
         )
+        if resp.status_code == 409:
+            # An order with this orderReferenceId already exists in Gelato
+            return str(payload["orderReferenceId"])
         resp.raise_for_status()
         data = resp.json()
         return str(data.get("id") or data.get("orderReferenceId"))
+

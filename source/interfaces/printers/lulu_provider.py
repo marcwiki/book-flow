@@ -38,7 +38,7 @@ class LuluPrintProvider:
         )
         use_sandbox = sandbox if sandbox is not None else cfg.lulu_sandbox
         self.base_url = (
-            "https://api.lulu.com" if use_sandbox else "https://api.sandbox.lulu.com"
+            "https://api.sandbox.lulu.com" if use_sandbox else "https://api.lulu.com"
         )
         self.shipping_level = shipping_level
 
@@ -57,12 +57,12 @@ class LuluPrintProvider:
         return str(resp.json()["access_token"])
 
     def submit_print_job(
-        self,
-        order: FulfillmentOrder,
-        spec: ProductSpec,
-        quantity: int,
-        interior_url: str,
-        cover_url: str,
+            self,
+            order: FulfillmentOrder,
+            spec: ProductSpec,
+            quantity: int,
+            interior_url: str,
+            cover_url: str,
     ) -> str:
         if order.shipping is None:
             raise ValueError(f"Order {order.order_id} missing shipping address.")
@@ -70,9 +70,27 @@ class LuluPrintProvider:
             raise ValueError(f"Product {spec.product_id} has no lulu_pod_package_id.")
 
         token = self._get_access_token()
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        }
+        external_id = f"{order.order_id}-{spec.book_id}-{spec.lang}"
+
+        # Idempotence Check: Does a print job with this external_id already exist on Lulu?
+        existing_resp = httpx.get(
+            f"{self.base_url}/print-jobs/",
+            headers=headers,
+            params={"external_id": external_id},
+            timeout=15.0,
+        )
+        if existing_resp.status_code == 200:
+            results = existing_resp.json().get("results") or []
+            if results:
+                return str(results[0]["id"])
+
         payload: dict[str, Any] = {
             "contact_email": self.contact_email,
-            "external_id": f"{order.order_id}-{spec.book_id}-{spec.lang}",
+            "external_id": external_id,
             "shipping_level": self.shipping_level,
             "shipping_address": {
                 "name": order.shipping.name,
@@ -101,7 +119,7 @@ class LuluPrintProvider:
 
         resp = httpx.post(
             f"{self.base_url}/print-jobs/",
-            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            headers=headers,
             json=payload,
             timeout=20.0,
         )
