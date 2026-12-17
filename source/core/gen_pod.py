@@ -72,7 +72,7 @@ def build_pod_cover(
     if typst_root is not None:
         cmd.extend(["--root", str(typst_root)])
 
-    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=60)
     if result.returncode != 0:
         raise RuntimeError(
             f"Typst cover compilation failed:\n{result.stderr}"

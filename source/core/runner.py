@@ -153,7 +153,12 @@ def run_pipeline(
         for out_key in ordered_keys:
             entry = FORMAT_BUILDERS.get(out_key)
             if entry is None:
-                continue
+                supported = ", ".join(sorted(FORMAT_BUILDERS.keys()))
+                raise ValueError(
+                    f"Unknown output format '{out_key}' in {config_path}. "
+                    f"Supported formats: {supported}"
+                )
             builder_fn, is_bilingual = entry
             job = bi_job if is_bilingual else mono_job
             builder_fn((base_dir / outputs[out_key]).resolve(), job)
+

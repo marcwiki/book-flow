@@ -86,13 +86,14 @@ def _compile_pdf(pdf_out: Path, job: BuildJob, *, pod: bool = False) -> None:
             capture_output=True,
             text=True,
             encoding="utf-8",
+            timeout=120,
         )
 
-    if result.returncode == 0:
-        print(f"[pdf:{job.lang_tag}] Built PDF at '{pdf_out}'.")
-    else:
-        print(f"[ERROR pdf:{job.lang_tag}] Typst compilation failed:\n{result.stderr}")
-
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"[pdf:{job.lang_tag}] Typst compilation failed (exit {result.returncode}):\n{result.stderr}"
+        )
+    print(f"[pdf:{job.lang_tag}] Built PDF at '{pdf_out}'.")
 
 def build_pdf_format(pdf_out: Path, job: BuildJob) -> None:
     """Builds a standard digital PDF."""
