@@ -57,3 +57,12 @@ Book-Flow reduziert diesen Aufwand auf eine einzige Quelldatei. Layout-Anpassung
 #dropcap-par[Das System ist bewusst nicht an ein bestimmtes Übersetzungsprogramm gebunden. Da als Austauschformat gewöhnliche `.properties`-Dateien dienen, lässt sich der Workflow problemlos mit Programmen wie OmegaT, Poedit, Weblate oder Crowdin verbinden.] <p:coupling-1>
 
 Wechselt ein Autor später das Übersetzungswerkzeug, bleiben sämtliche Typst-Quelldateien und die Projekt-Konfiguration unverändert. <p:coupling-2>
+
+== Arbeitsplätze: Web-Studio & Desktop-App
+
+Book-Flow stellt Autoren, Übersetzern und Verlegern eine einheitliche Oberfläche auf Basis von SvelteKit und FastAPI zur Verfügung:
+
+- *Autoren-Arbeitsplatz:* Split-Screen mit Typst-Syntax-Highlighting, Linter-Prüfung beim Speichern und Live-PDF-Vorschau inklusive bidirektionaler 1-Klick-Synchronisation zwischen Quelltext und PDF-Seite.
+- *Offline-Desktop-App (Tauri v2):* Autoren können lokale Buchordner direkt öffnen, ohne Serververbindung schreiben und Entwürfe lokal mit dem installierten Typst-CLI kompilieren.
+- *Kunden-Bücherregal:* Käufer erhalten nach dem Stripe-Checkout dauerhaften Zugriff auf ihre erworbenen Editionen mit personalisiertem On-Demand-Wasserzeichen.
+

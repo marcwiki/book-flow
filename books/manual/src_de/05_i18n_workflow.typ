@@ -1,5 +1,12 @@
 #import "/lib/mod.typ": *
 
+== Tree-sitter AST, verschachtelte Fussnoten & integriertes CAT-Studio
+
+Der Parser analysiert Typst-Manuskripte über eine echte Typst-Grammatik (`tree-sitter`) und unterstützt verschachtelte Inline-Aufrufe wie Fussnoten#footnote[Fussnoten werden automatisch als eigene Segmente extrahiert und nach der Übersetzung verlustfrei wieder eingesetzt.] direkt im Fliesstext.
+
+Übersetzer können wahlweise klassisch über XLIFF-1.2-Dateien in externen CAT-Tools arbeiten oder direkt im Browser im integrierten *Übersetzungs-Studio (CAT)* übersetzen – inklusive Live-Treffern aus dem zentralen SQLite- und `RapidFuzz`-Translation-Memory.
+
+
 == Installation und Übersetzungs-Workflow <h1:installation:cl-numbered>
 
 #meta-teaser[Wie Übersetzer auf Windows, macOS und Linux in wenigen Minuten starten und mit OmegaT oder Poedit arbeiten.] <teaser:i18n>

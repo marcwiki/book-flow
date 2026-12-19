@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import {
-		apiFetch,
 		fetchCurrentUser,
-		fetchStudioBooks,
-		fetchTypstFile,
 		logoutUser,
 		type BookSummary,
 		type UserProfile
 	} from '$lib/api/client';
+	import {
+		compileWorkspacePreview,
+		listWorkspaceBooks,
+		openLocalBookFolder,
+		readWorkspaceFile,
+		saveWorkspaceFile
+	} from '$lib/adapters/workspace';
 	import LoginForm from '$lib/components/LoginForm.svelte';
 	import BookSidebar from '$lib/components/BookSidebar.svelte';
 	import TypstEditor from '$lib/components/TypstEditor.svelte';
@@ -55,10 +59,29 @@
 
 	async function initWorkspace(loggedInUser: UserProfile) {
 		user = loggedInUser;
-		books = await fetchStudioBooks();
+		books = await listWorkspaceBooks(loggedInUser.user_id !== 'offline-local');
 		if (books.length > 0 && books[0].files.length > 0) {
 			const defaultFile = books[0].files.includes('main.typ') ? 'main.typ' : books[0].files[0];
 			await openChapter(books[0].book_id, defaultFile);
+		}
+	}
+
+	async function handleOpenLocalFolder() {
+		const opened = await openLocalBookFolder();
+		if (!opened) return;
+
+		if (!user) {
+			user = {
+				user_id: 'offline-local',
+				email: 'offline@local',
+				display_name: 'Lokaler Autor',
+				system_role: 'offline'
+			};
+		}
+		books = await listWorkspaceBooks(user.user_id !== 'offline-local');
+		if (opened.files.length > 0) {
+			const defaultFile = opened.files.includes('main.typ') ? 'main.typ' : opened.files[0];
+			await openChapter(opened.book_id, defaultFile);
 		}
 	}
 
@@ -80,7 +103,7 @@
 		saveStatus = '';
 		errorMsg = null;
 
-		const content = await fetchTypstFile(bookId, filename);
+		const content = await readWorkspaceFile(bookId, filename);
 		sourceCode = content;
 		savedCode = content;
 		if (workspaceMode === 'editor') {
@@ -92,20 +115,12 @@
 		if (!selectedBookId || !selectedFilename) return;
 		compiling = true;
 		try {
-			const res = await apiFetch(`/api/studio/books/${encodeURIComponent(selectedBookId)}/preview`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ filename: selectedFilename, draft_content: draft })
-			});
-			if (!res.ok) {
-				const err = await res.json().catch(() => ({}));
-				errorMsg = err.detail || 'Kompilierungsfehler';
-				return;
-			}
+			const result = await compileWorkspacePreview(selectedBookId, selectedFilename, draft);
 			errorMsg = null;
-			const rawMap = res.headers.get('X-Jump-Map');
-			jumpMap = rawMap ? JSON.parse(rawMap) : [];
-			pdfBytes = new Uint8Array(await res.arrayBuffer());
+			jumpMap = result.jumpMap;
+			pdfBytes = result.pdfBytes;
+		} catch (err) {
+			errorMsg = err instanceof Error ? err.message : 'Kompilierungsfehler';
 		} finally {
 			compiling = false;
 		}
@@ -127,7 +142,7 @@
 		if (!selectedBookId || !currentBook) return;
 		for (const file of currentBook.files) {
 			if (file === selectedFilename) continue;
-			const content = await fetchTypstFile(selectedBookId, file);
+			const content = await readWorkspaceFile(selectedBookId, file);
 			if (snippets.some((s) => s.length >= 12 && content.includes(s))) {
 				await openChapter(selectedBookId, file);
 				requestAnimationFrame(() => editorRef?.jumpToText(snippets));
@@ -139,28 +154,24 @@
 	async function handleSave() {
 		if (!selectedBookId || !selectedFilename) return;
 		saveStatus = 'Speichere…';
-		const res = await apiFetch(
-			`/api/studio/books/${encodeURIComponent(selectedBookId)}/files/${encodeURIComponent(selectedFilename)}`,
-			{
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ content: sourceCode })
-			}
-		);
-		if (res.ok) {
-			const data = await res.json();
+		try {
+			const data = await saveWorkspaceFile(selectedBookId, selectedFilename, sourceCode);
 			savedCode = sourceCode;
-			saveStatus = `Gespeichert (${data.segment_count} Segmente)`;
+			saveStatus =
+				typeof data.segment_count === 'number'
+					? `Gespeichert (${data.segment_count} Segmente)`
+					: 'Lokal gespeichert';
 			errorMsg = null;
-		} else {
-			const err = await res.json().catch(() => ({}));
-			errorMsg = err.detail || 'Linter-Fehler beim Speichern';
+		} catch (err) {
+			errorMsg = err instanceof Error ? err.message : 'Fehler beim Speichern';
 			saveStatus = 'Fehler';
 		}
 	}
 
 	async function handleLogout() {
-		await logoutUser();
+		if (user?.user_id !== 'offline-local') {
+			await logoutUser();
+		}
 		user = null;
 		books = [];
 		selectedBookId = null;
@@ -176,7 +187,7 @@
 		Lade Studio…
 	</div>
 {:else if !user}
-	<LoginForm onLoginSuccess={initWorkspace} />
+	<LoginForm onLoginSuccess={initWorkspace} onOpenOfflineFolder={handleOpenLocalFolder} />
 {:else}
 	<div class="flex h-screen overflow-hidden" style="background-color: var(--bf-bg); color: var(--bf-text);">
 		<BookSidebar
@@ -186,6 +197,7 @@
 			{selectedFilename}
 			{isDirty}
 			onSelectFile={openChapter}
+			onOpenLocalFolder={handleOpenLocalFolder}
 			onLogout={handleLogout}
 		/>
 
@@ -208,10 +220,8 @@
 				</div>
 
 				<div class="flex items-center gap-3">
-					<!-- Darstellung (Farben & Schriften) -->
 					<AppearanceSettings />
 
-					<!-- Modus-Umschalter: Typst-Editor vs. Übersetzung (CAT) -->
 					<div
 						class="flex rounded border p-0.5 text-xs"
 						style="background-color: var(--bf-surface-alt); border-color: var(--bf-border);"
@@ -227,7 +237,7 @@
 						</button>
 						<button
 							onclick={() => (workspaceMode = 'translate')}
-							disabled={!currentBook || currentBook.target_langs.length === 0}
+							disabled={!currentBook || currentBook.target_langs.length === 0 || user.user_id === 'offline-local'}
 							class="rounded px-2.5 py-1 font-medium transition-colors disabled:opacity-40"
 							style={workspaceMode === 'translate'
 								? 'background-color: var(--bf-surface); color: var(--bf-text);'
@@ -257,7 +267,7 @@
 							class="rounded px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-90 disabled:opacity-40"
 							style="background-color: var(--bf-accent); color: var(--bf-accent-fg);"
 						>
-							Speichern &amp; Sync (Ctrl+S)
+							Speichern (Ctrl+S)
 						</button>
 					{/if}
 				</div>

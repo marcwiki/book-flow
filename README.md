@@ -3,9 +3,16 @@
 [![CI](https://github.com/marcwiki/book-flow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/marcwiki/book-flow/actions/workflows/ci.yml)
 [![License: GPL v3](https://shields.io/badge/License-GPLv3-blue.svg)](https://gnu.org/licenses/gpl-3.0)
 
-**Single-Source-of-Truth (SSoT) Multi-Language, Bilingual & Multi-Channel Book Publishing.**
+## Architecture Overview
 
-Write and structure your book once — and automatically publish synchronized monolingual and **parallel bilingual editions** across **Print-ready PDF**, **EPUB 3**, **Web HTML**, and **linked Obsidian Knowledge Graphs**, complete with **on-demand Social DRM watermarking** and **shop delivery bundles** for direct-to-reader sales.
+Book-Flow is a single-source multi-format publishing, translation memory, and fulfillment engine:
+
+1. **Core Publishing & Tree-sitter AST (`source/core/`):** Parses label-free Typst manuscripts via `tree-sitter-language-pack` (including nested `#footnote[...]` and inline calls), validates syntax, segments sentences via configurable SRX rules, and compiles **PDF**, **Print-on-Demand PDF + dynamic cover**, **EPUB 3**, **HTML**, and **Obsidian Vaults**.
+2. **Persistence & Fulfillment (`source/services/`):**
+   - `data/bookflow.db`: Central SQLite database storing the Translation Memory (`tm_entries` with `FTS5` + `RapidFuzz`), chapter segments (`book_segments`, `book_translations`), user accounts (`users`), granular book roles (`book_permissions`), and buyer bookshelves (`library_items`).
+   - `workspace/orders.db`: Persistent SQLite outbox queue for Stripe webhooks, 1-second on-demand Typst watermarking, email delivery, and Gelato/Lulu Print-on-Demand routing.
+3. **API & Webhooks (`source/interfaces/`):** FastAPI server exposing `/api/auth`, `/api/library`, `/api/studio`, `/webhooks/stripe`, and signed `/pod-files/...` endpoints.
+4. **Studio & Desktop Client (`studio-ui/`):** SvelteKit + TypeScript SPA featuring CodeMirror 6 (Typst syntax highlighting), PDF.js live preview with bidirectional 1-click sync, an integrated CAT translation editor, and a **Tauri v2** native desktop wrapper for offline authoring.
 
 ---
 
@@ -91,34 +98,69 @@ pip install .
 
 ---
 
-## Quick Start
+## Quick Start & Environments
 
-### 1. Verify Your Environment
+### Prerequisites
+- **Python 3.12+** with virtual environment (`.venv`)
+- **Typst CLI** (`typst` available on `PATH`)
+- **Node.js 20+** (for `studio-ui/`)
+- **Rust (`rustup`) + C++ Build Tools** (only needed when building/running the Tauri v2 desktop app)
+
+### 1. Create an Initial Publisher / Admin Account
 ```bash
-bookflow-doctor
+.venv\Scripts\python -m source.scripts.create_user marc@bookflow.local Test1234 publisher
 ```
 
-### 2. Build the Self-Hosted Sample Manual
-Book-Flow ships with a complete multi-chapter user manual under `books/manual/`:
-
+### 2. Run the CLI Build & Translation Pipeline
 ```bash
-# Extract translatable strings into .properties files
-bookflow-xlate extract books/manual/config.yaml
+# Extract segments to SQLite TM & export XLIFF 1.2 files
+.venv\Scripts\bookflow tm-extract --config books/manual/config.yaml
 
-# Build all configured formats & languages (PDF, EPUB 3, HTML, Obsidian Vault & Bilingual editions)
-bookflow-xlate all books/manual/config.yaml
+# Build all configured formats (PDF, EPUB, HTML, Obsidian, PoD)
+.venv\Scripts\bookflow all --config books/manual/config.yaml
 ```
 
-### 3. Publisher Production & Shop Webhook
-```bash
-# Generate a personalized buyer edition with Social DRM and delivery ZIP bundle
-bookflow-publish build books/manual/config.yaml --watermark "Jane Reader|ORD-2026-042" --bundle --lang en
+### 3. Start the Web Studio (Development Mode)
+Run the FastAPI backend and Vite dev server in two terminals:
 
-# Start the automated shop webhook server (requires: pip install ".[server]")
-bookflow-server
+**Terminal 1 (Backend with auto-reload, from repo root):**
+```bash
+.venv\Scripts\uvicorn source.interfaces.webhook_server:app --reload --port 8000
 ```
 
-### Usage by Role
+**Terminal 2 (Frontend with HMR, from `studio-ui/`):**
+```bash
+cd studio-ui
+npm run dev
+```
+Open `http://localhost:5173` in your browser (API docs available at `http://127.0.0`).
+
+### 4. Start All-in-One Production Mode (Single Server)
+Build the frontend once so FastAPI serves the static SPA directly alongside the API and webhooks:
+```bash
+cd studio-ui
+npm run build
+cd ..
+.venv\Scripts\bookflow-server
+```
+Everything is now served at `http://127.0.0.1:8000`.
+
+### 5. Run or Package the Tauri v2 Desktop App (Offline Authoring)
+From `studio-ui/`:
+```powershell
+# Launch native desktop app in dev mode (supports online server login + offline local book folders)
+npx.cmd tauri dev
+
+# Build standalone desktop installer (.msi / .exe / .dmg)
+npx.cmd tauri build
+```
+
+### 6. Run the Test Suite
+```bash
+.venv\Scripts\pytest -v
+```
+
+## Usage by Role
 
 * **Translators (`bookflow-xlate`):** Focused linting, string extraction, and fast local builds for a single book:
   ```bash

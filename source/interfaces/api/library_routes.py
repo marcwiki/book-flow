@@ -119,11 +119,8 @@ def download_library_item(
         )
 
     # Personalisiertes Wasserzeichen aus den hinterlegten Kaufdaten aufbauen
-    watermark = WatermarkInfo(
-        buyer_name=row["buyer_name"] or user.display_name or user.email,
-        buyer_email=user.email,
-        order_id=row["order_ref"],
-    )
+    buyer_label = row["buyer_name"] or user.display_name or user.email
+    watermark = WatermarkInfo.from_raw(f"{buyer_label}|{row['order_ref']}")
 
     # Isoliertes Temp-Verzeichnis für diesen Download-Request (wird nach Versand gelöscht)
     tmp_dir = Path(tempfile.mkdtemp(prefix="bookflow_dl_"))
@@ -172,10 +169,11 @@ def _build_personalized_artifact(
     order = DeliveryOrder(
         order_id=watermark.order_id,
         customer_name=watermark.buyer_name,
-        customer_email=watermark.buyer_email,
+        customer_email=watermark.buyer_name,
         book_id=book_id,
         target_language=target_lang,
     )
+
 
     with interprocess_lock(service._book_lock_path(book_id)):
         run_pipeline(config_path, mode="build", watermark=watermark)

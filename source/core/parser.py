@@ -1,4 +1,4 @@
-"""Lossless subset parser and syntax linter for Book-Flow Typst manuscripts."""
+"""Tree-sitter-backed AST parser and syntax linter for Book-Flow Typst manuscripts."""
 
 from __future__ import annotations
 
@@ -6,7 +6,9 @@ from collections import Counter
 import hashlib
 from pathlib import Path
 import re
-from .segmentation import DEFAULT_SEGMENTATION_RULES, SegmentationRule, segment_text
+
+from tree_sitter import Node, Parser
+from tree_sitter_language_pack import get_language
 
 from .publishing import (
     Block,
@@ -18,7 +20,7 @@ from .publishing import (
     RawBlock,
     TypstSubsetError,
 )
-from .segmentation import SegmentationRule, segment_text
+from .segmentation import DEFAULT_SEGMENTATION_RULES, SegmentationRule, segment_text
 
 IGNORED_FUNCS: frozenset[str] = frozenset({
     "v",
@@ -31,24 +33,19 @@ IGNORED_FUNCS: frozenset[str] = frozenset({
     "include",
 })
 
+FORBIDDEN_SCRIPT_NODES: frozenset[str] = frozenset({
+    "for",
+    "while",
+})
+
+_PARSER = Parser(get_language("typst"))
+
 _LABEL_PATTERN = re.compile(r"<([a-zA-Z0-9_.:-]+)>")
 _TRAILING_LABEL_PATTERN = re.compile(r"\s*<([a-zA-Z0-9_.:-]+)>\s*$")
-_FUNC_PATTERN = re.compile(r"^#([a-zA-Z_][a-zA-Z0-9_-]*)")
-_HEADING_PATTERN = re.compile(r"^(=+)\s+(.+)$")
-_ARG_PATTERN = re.compile(r'([a-zA-Z_][a-zA-Z0-9_-]*)\s*:\s*"((?:\\.|[^"\\])*)"')
-_QUOTED_STR_RE = re.compile(r'"(?:\\.|[^"\\])*"')
+_INLINE_CALL_RE = re.compile(r"#([a-zA-Z_][a-zA-Z0-9_-]*)\s*\[")
 
-
-def _count_unquoted_brackets(line: str) -> int:
-    """Returns net '[' minus ']' count outside quoted string literals."""
-    unquoted = _QUOTED_STR_RE.sub("", line)
-    return unquoted.count("[") - unquoted.count("]")
-
-
-def parse_args(arg_str: str) -> dict[str, str]:
-    """Extracts named string parameters (key: "value") from a Typst argument list."""
-    return {match.group(1): match.group(2) for match in _ARG_PATTERN.finditer(arg_str)}
-
+def _node_text(source_bytes: bytes, node: Node) -> str:
+    return source_bytes[node.start_byte : node.end_byte].decode("utf-8")
 
 def _make_auto_label(content: str, seen_hashes: Counter[str], prefix: str = "blk") -> str:
     """Generates a deterministic content-addressed ID when no explicit <label> is present."""
@@ -58,65 +55,156 @@ def _make_auto_label(content: str, seen_hashes: Counter[str], prefix: str = "blk
     seen_hashes[digest] += 1
     return f"{prefix}_{digest}" if occ == 0 else f"{prefix}_{digest}#{occ}"
 
+def _find_error_node(node: Node) -> Node | None:
+    """Finds the first syntax error node in the tree-sitter AST."""
+    if node.type == "ERROR" or node.is_missing:
+        return node
+    for child in node.children:
+        err = _find_error_node(child)
+        if err is not None:
+            return err
+    return None
 
-def find_balanced(
-    text: str, start: int, open_ch: str, close_ch: str
-) -> tuple[str, int]:
-    """Finds the substring enclosed by balanced delimiters, ignoring quoted strings."""
-    if start >= len(text) or text[start] != open_ch:
-        raise TypstSubsetError(f"Expected '{open_ch}' at position {start}")
+def _check_forbidden_constructs(node: Node, source_bytes: bytes, filename: str) -> None:
+    """Rejects imperative scripting loops (#for, #while) that break multi-format export."""
+    if node.type in FORBIDDEN_SCRIPT_NODES:
+        line_no = node.start_point[0] + 1
+        snippet = _node_text(source_bytes, node).splitlines()[0]
+        raise TypstSubsetError(
+            f"[{filename}:{line_no}] Scripting construct '{node.type}' is not supported in Book-Flow:\n{snippet}"
+        )
+    for child in node.children:
+        _check_forbidden_constructs(child, source_bytes, filename)
 
-    depth = 0
-    in_string = False
-    for idx in range(start, len(text)):
-        ch = text[idx]
-        if ch == '"' and (idx == 0 or text[idx - 1] != "\\"):
-            in_string = not in_string
-        elif not in_string:
-            if ch == open_ch:
-                depth += 1
-            elif ch == close_ch:
-                depth -= 1
-                if depth == 0:
-                    return text[start + 1 : idx], idx + 1
+def _extract_call_details(
+    call_node: Node, source_bytes: bytes
+) -> tuple[str, dict[str, str], str | None]:
+    """
+    Extracts `(func_name, named_string_params, trailing_content_body)` from a tree-sitter `call` node.
+    Handles both `#func[body]` and `#func(key: "val")[body]`.
+    """
+    params: dict[str, str] = {}
+    content_body: str | None = None
 
-    raise TypstSubsetError(f"Unbalanced delimiter '{open_ch}' starting at position {start}")
+    # Find trailing `[...]` content argument if present
+    content_nodes = [c for c in call_node.children if c.type == "content"]
+    if content_nodes:
+        c_node = content_nodes[-1]
+        raw_c = _node_text(source_bytes, c_node)
+        if raw_c.startswith("[") and raw_c.endswith("]"):
+            content_body = raw_c[1:-1]
 
-
-def _split_into_chunks(source: str) -> list[str]:
-    """Splits Typst source on blank lines or trailing <labels> outside [...] blocks."""
-    chunks: list[str] = []
-    current: list[str] = []
-    bracket_depth = 0
-
-    for line in source.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("//") and bracket_depth == 0:
-            if current:
-                chunks.append("\n".join(current))
-                current = []
-            chunks.append(line)
-            continue
-
-        bracket_depth += _count_unquoted_brackets(line)
-        if not stripped and bracket_depth == 0:
-            if current:
-                chunks.append("\n".join(current))
-                current = []
+    # Walk down `item` chain to find function name and `(key: "val")` group
+    curr: Node | None = call_node
+    func_name = ""
+    while curr is not None:
+        if curr.type == "ident":
+            func_name = _node_text(source_bytes, curr)
+            break
+        if curr.type == "call":
+            for child in curr.children:
+                if child.type == "group":
+                    for tagged in child.children:
+                        if tagged.type == "tagged":
+                            field_node = tagged.child_by_field_name("field")
+                            val_nodes = [
+                                t for t in tagged.children if t != field_node and t.type not in (":", ",")
+                            ]
+                            if field_node and val_nodes:
+                                key = _node_text(source_bytes, field_node)
+                                val_raw = _node_text(source_bytes, val_nodes[-1])
+                                if val_raw.startswith('"') and val_raw.endswith('"'):
+                                    params[key] = val_raw[1:-1]
+            curr = curr.child_by_field_name("item")
         else:
-            current.append(line)
-            if bracket_depth == 0 and _TRAILING_LABEL_PATTERN.search(stripped):
-                chunks.append("\n".join(current))
-                current = []
+            break
 
-    if current:
-        chunks.append("\n".join(current))
-    return chunks
+    return func_name, params, content_body
 
+def _is_standalone_directive(node: Node, source_bytes: bytes) -> bool:
+    """Returns True if `node` is a top-level `#import`, `#include`, `#show`, `#set`, or standalone macro call."""
+    if node.type != "code":
+        return False
+    # Must start at column 0 (beginning of a line, not mid-sentence inline `#footnote[...]`)
+    if node.start_point[1] != 0:
+        return False
+    inner = next((c for c in node.children if c.type not in ("#", ";")), None)
+    if inner is None:
+        return False
+    if inner.type in IGNORED_FUNCS:
+        return True
+    if inner.type == "call":
+        func_name, _, _ = _extract_call_details(inner, source_bytes)
+        return func_name in IGNORED_FUNCS or func_name in OUTLINE_FUNCS or func_name == "meta-set"
+    return False
+
+
+def _split_top_level_units(root: Node, source_bytes: bytes) -> list[tuple[str, Node | None]]:
+    """
+    Walks the tree-sitter AST (`source_file` -> `section` -> `content`) and yields
+    top-level logical chunks `(raw_text, primary_ast_node)`.
+    """
+    units: list[tuple[str, Node | None]] = []
+
+    def _walk_container(container: Node) -> None:
+        buf_nodes: list[Node] = []
+
+        def _flush_buf() -> None:
+            if not buf_nodes:
+                return
+            start = buf_nodes[0].start_byte
+            end = buf_nodes[-1].end_byte
+            raw = source_bytes[start:end].decode("utf-8")
+            non_ws = [
+                n for n in buf_nodes
+                if n.type not in ("parbreak", "comment") and _node_text(source_bytes, n).strip()
+            ]
+            primary = non_ws[0] if len(non_ws) == 1 and non_ws[0].type == "code" else None
+            units.append((raw, primary))
+            buf_nodes.clear()
+
+        children = container.children
+        idx = 0
+        while idx < len(children):
+            child = children[idx]
+            ctype = child.type
+
+            if ctype in ("section", "content"):
+                _flush_buf()
+                _walk_container(child)
+            elif ctype == "heading":
+                _flush_buf()
+                units.append((_node_text(source_bytes, child), child))
+            elif ctype in ("parbreak", "comment"):
+                _flush_buf()
+                units.append((_node_text(source_bytes, child), None))
+            elif _is_standalone_directive(child, source_bytes):
+                _flush_buf()
+                # Also absorb an optional trailing `<label>` on the same line (e.g. `#meta-set(...)[...] <meta:title>`)
+                end_byte = child.end_byte
+                if idx + 1 < len(children) and children[idx + 1].type == "label":
+                    between = source_bytes[end_byte : children[idx + 1].start_byte]
+                    if b"\n" not in between:
+                        idx += 1
+                        end_byte = children[idx].end_byte
+                units.append((source_bytes[child.start_byte : end_byte].decode("utf-8"), child))
+            else:
+                buf_nodes.append(child)
+                if ctype == "label":
+                    tail_slice = source_bytes[child.end_byte : child.end_byte + 2].decode("utf-8", errors="ignore")
+                    if tail_slice.startswith("\n") or tail_slice == "":
+                        _flush_buf()
+            idx += 1
+
+        _flush_buf()
+
+    _walk_container(root)
+    return units
 
 def _validate_single_top_label(stripped: str, filename: str) -> None:
     """Ensures a top-level block carries at most one trailing segment <label>."""
     top_labels: list[str] = []
+    bracket_depth = 0
     paren_depth = 0
     in_str = False
     in_code = False
@@ -130,11 +218,15 @@ def _validate_single_top_label(stripped: str, filename: str) -> None:
             if ch == '"' and (idx == 0 or stripped[idx - 1] != "\\"):
                 in_str = not in_str
             elif not in_str:
-                if ch == "(":
+                if ch == "[":
+                    bracket_depth += 1
+                elif ch == "]":
+                    bracket_depth = max(0, bracket_depth - 1)
+                elif ch == "(":
                     paren_depth += 1
                 elif ch == ")":
                     paren_depth = max(0, paren_depth - 1)
-                elif ch == "<" and paren_depth == 0:
+                elif ch == "<" and bracket_depth == 0 and paren_depth == 0:
                     match = _LABEL_PATTERN.match(stripped[idx:])
                     if match:
                         top_labels.append(match.group(1))
@@ -147,54 +239,36 @@ def _validate_single_top_label(stripped: str, filename: str) -> None:
             f"[{filename}] Multiple labels ({', '.join(top_labels)}) in one block:\n{stripped}"
         )
 
+def parse_document(source: str, filename: str = "") -> list[Block]:
+    """Parses a Typst source string using tree-sitter into an ordered list of AST blocks."""
+    source_bytes = source.encode("utf-8")
+    tree = _PARSER.parse(source_bytes)
+    root = tree.root_node
 
-def _extract_func_parts(
-    text: str, func_end: int, label: str, filename: str
-) -> tuple[dict[str, str], str | None]:
-    """Extracts named arguments (...) and optional content body [...] of a macro call."""
-    pos = func_end
-    args_raw = ""
-    if pos < len(text) and text[pos] == "(":
-        args_raw, pos = find_balanced(text, pos, "(", ")")
-
-    content_body: str | None = None
-    rest = text[pos:].lstrip()
-
-    if rest.startswith("["):
-        content_body, end_pos = find_balanced(rest, 0, "[", "]")
-        if rest[end_pos:].strip():
-            raise TypstSubsetError(
-                f"[{filename}] Unexpected trailing text after content block in <{label}>"
-            )
-    elif rest:
+    if root.has_error:
+        err_node = _find_error_node(root)
+        line_no = (err_node.start_point[0] + 1) if err_node else 1
+        snippet = _node_text(source_bytes, err_node) if err_node else source[:80]
         raise TypstSubsetError(
-            f"[{filename}] Unsupported syntax in macro call <{label}>: {rest}"
+            f"[{filename}:{line_no}] Typst syntax error near:\n{snippet}"
         )
 
-    return parse_args(args_raw), content_body
+    _check_forbidden_constructs(root, source_bytes, filename)
 
-
-def parse_document(source: str, filename: str = "") -> list[Block]:
-    """Parses a single Typst source string into an ordered list of AST blocks."""
     blocks: list[Block] = []
     seen_auto_hashes: Counter[str] = Counter()
 
-    for chunk in _split_into_chunks(source):
-        stripped = chunk.strip()
+    for raw_chunk, primary_node in _split_top_level_units(root, source_bytes):
+        stripped = raw_chunk.strip()
 
-        # 1. Blank and comment-only chunks
+        # 1. Blank lines and comment-only chunks
         if not stripped or all(
             line.strip().startswith("//") for line in stripped.splitlines()
         ):
-            blocks.append(RawBlock(raw=chunk))
+            blocks.append(RawBlock(raw=raw_chunk))
             continue
 
         _validate_single_top_label(stripped, filename)
-
-        func_match = _FUNC_PATTERN.match(stripped)
-        if func_match and func_match.group(1) in IGNORED_FUNCS:
-            blocks.append(RawBlock(raw=chunk))
-            continue
 
         label_match = _TRAILING_LABEL_PATTERN.search(stripped)
         explicit_label = label_match.group(1) if label_match else None
@@ -202,63 +276,70 @@ def parse_document(source: str, filename: str = "") -> list[Block]:
             stripped[: label_match.start()].rstrip() if label_match else stripped
         )
 
-        # 2. Macro calls (labeled or unlabeled)
-        if func_match:
-            func_name = func_match.group(1)
-            params, content_body = _extract_func_parts(
-                body_without_label,
-                func_match.end(),
-                explicit_label or func_name,
-                filename,
+        # 2. Standalone Code / Macro Call (`#import`, `#show`, `#include`, `#func(...)[...]`)
+        if primary_node is not None and primary_node.type == "code":
+            inner_code = next(
+                (c for c in primary_node.children if c.type not in ("#", ";")), None
             )
+            if inner_code is not None and inner_code.type in IGNORED_FUNCS:
+                blocks.append(RawBlock(raw=raw_chunk))
+                continue
 
-            label = explicit_label
-            if label is None:
-                if func_name in OUTLINE_FUNCS:
-                    label = f"_outline_{filename}_{len(blocks)}"
-                elif content_body is None and not any(
-                    not key.startswith("_") for key in params
-                ):
-                    blocks.append(RawBlock(raw=chunk))
+            call_child = inner_code if (inner_code and inner_code.type == "call") else None
+            if call_child is not None:
+                func_name, params, content_body = _extract_call_details(call_child, source_bytes)
+                if func_name in IGNORED_FUNCS:
+                    blocks.append(RawBlock(raw=raw_chunk))
                     continue
-                else:
-                    # Deterministische ID aus Funktionsname + Parametern + Body
-                    fingerprint = f"{func_name}|{sorted(params.items())}|{content_body or ''}"
-                    label = _make_auto_label(fingerprint, seen_auto_hashes)
 
-            blocks.append(
-                CallBlock(
-                    raw=chunk,
-                    func=func_name,
-                    label=label,
-                    params=params,
-                    body=content_body,
+                label = explicit_label
+                if label is None:
+                    if func_name in OUTLINE_FUNCS:
+                        label = f"_outline_{filename}_{len(blocks)}"
+                    elif content_body is None and not any(
+                        not key.startswith("_") for key in params
+                    ):
+                        blocks.append(RawBlock(raw=raw_chunk))
+                        continue
+                    else:
+                        fingerprint = f"{func_name}|{sorted(params.items())}|{content_body or ''}"
+                        label = _make_auto_label(fingerprint, seen_auto_hashes)
+
+                blocks.append(
+                    CallBlock(
+                        raw=raw_chunk,
+                        func=func_name,
+                        label=label,
+                        params=params,
+                        body=content_body,
+                    )
                 )
-            )
-            continue
+                continue
 
-        # 3. Headings (=, ==, ...)
-        heading_match = _HEADING_PATTERN.match(body_without_label)
-        if heading_match:
-            heading_text = heading_match.group(2).strip()
+        # 3. Headings (`=`, `==`, ...)
+        if primary_node is not None and primary_node.type == "heading":
+            eq_match = re.match(r"^(=+)\s+(.+)$", body_without_label, re.DOTALL)
+            level = len(eq_match.group(1)) if eq_match else 1
+            heading_text = eq_match.group(2).strip() if eq_match else body_without_label.lstrip("= ").strip()
             label = explicit_label or _make_auto_label(heading_text, seen_auto_hashes)
             blocks.append(
                 HeadingBlock(
-                    raw=chunk,
-                    level=len(heading_match.group(1)),
+                    raw=raw_chunk,
+                    level=level,
                     label=label,
                     text=heading_text,
                 )
             )
             continue
 
-        # 4. Regular prose paragraph or list item (now valid with or without <label>)
+        # 4. Regular prose paragraph, list, quote, or inline-macro paragraph
         label = explicit_label or _make_auto_label(body_without_label, seen_auto_hashes)
         blocks.append(
-            ParagraphBlock(raw=chunk, label=label, text=body_without_label)
+            ParagraphBlock(raw=raw_chunk, label=label, text=body_without_label)
         )
 
     return blocks
+
 
 def parse_folder(folder: Path) -> dict[str, list[Block]]:
     """Parses all .typ files in a folder and enforces uniqueness only for explicit <labels>."""
@@ -284,38 +365,89 @@ def parse_folder(folder: Path) -> dict[str, list[Block]]:
 
     return parsed_files
 
+
+# --- Rekursive Extraktion verschachtelter Blöcke & Fussnoten (`#footnote[...]`, `#box[...]`) ---
+
+def _extract_nested_inline_calls(text: str) -> list[tuple[int, int, str, str]]:
+    """
+    Finds balanced inline `#func[...]` calls (such as `#footnote[...]` or nested `#quote[...]`)
+    and returns `(start_idx, end_idx, func_name, inner_content)`.
+    """
+    spans: list[tuple[int, int, str, str]] = []
+    pos = 0
+    while pos < len(text):
+        match = _INLINE_CALL_RE.search(text, pos)
+        if not match:
+            break
+        func_name = match.group(1)
+        if func_name in IGNORED_FUNCS:
+            pos = match.end()
+            continue
+
+        bracket_start = match.end() - 1
+        depth = 0
+        in_str = False
+        end_idx = -1
+        for idx in range(bracket_start, len(text)):
+            ch = text[idx]
+            if ch == '"' and (idx == 0 or text[idx - 1] != "\\"):
+                in_str = not in_str
+            elif not in_str:
+                if ch == "[":
+                    depth += 1
+                elif ch == "]":
+                    depth -= 1
+                    if depth == 0:
+                        end_idx = idx + 1
+                        break
+        if end_idx > bracket_start:
+            inner = text[bracket_start + 1 : end_idx - 1]
+            spans.append((match.start(), end_idx, func_name, inner))
+            pos = end_idx
+        else:
+            pos = match.end()
+    return spans
+
+
 def extract_translatable_segments(
     blocks: list[Block],
     rules: list[SegmentationRule] | None = None,
 ) -> list[tuple[str, str]]:
     """
-    Extrahiert alle übersetzbaren Satz-Segmente (segment_key, source_text) in Dokumentreihenfolge.
-    Kompatibel mit `sync_book_segments` in `tm_repository.py`.
+    Extrahiert alle übersetzbaren Satz-Segmente `(segment_key, source_text)` inklusive
+    verschachtelter Inline-Calls (z. B. `#footnote[...]`) in Dokumentreihenfolge.
     """
+    effective_rules = rules if rules is not None else DEFAULT_SEGMENTATION_RULES
     segments: list[tuple[str, str]] = []
 
-    def _emit(base_key: str, raw_text: str) -> None:
-        effective_rules = rules if rules is not None else DEFAULT_SEGMENTATION_RULES
-        sents = segment_text(raw_text, effective_rules)
-        sents = [s for s in sents if s]
+    def _emit_recursive(base_key: str, raw_text: str) -> None:
+        nested = _extract_nested_inline_calls(raw_text)
+        outer_text = raw_text
+        for idx, (s_idx, e_idx, func_name, _) in reversed(list(enumerate(nested))):
+            outer_text = f"{outer_text[:s_idx]}#{func_name}[{{{idx}}}]{outer_text[e_idx:]}"
+
+        sents = [s for s in segment_text(outer_text, effective_rules) if s]
         if len(sents) == 1:
             segments.append((base_key, sents[0]))
         else:
             for idx, sent in enumerate(sents):
                 segments.append((f"{base_key}:{idx}", sent))
 
+        for idx, (_, _, func_name, inner_text) in enumerate(nested):
+            _emit_recursive(f"{base_key}~{func_name}{idx}", inner_text.strip())
+
     for block in blocks:
         if not isinstance(block, LabeledBlock) or block.label.startswith("_"):
             continue
 
         if isinstance(block, (HeadingBlock, ParagraphBlock)):
-            _emit(block.label, block.text)
+            _emit_recursive(block.label, block.text)
         elif isinstance(block, CallBlock):
             for param_name, param_val in block.params.items():
                 if not param_name.startswith("_"):
-                    _emit(f"{block.label}.{param_name}", param_val)
+                    _emit_recursive(f"{block.label}.{param_name}", param_val)
             if block.body is not None:
-                _emit(block.label, block.body.strip())
+                _emit_recursive(block.label, block.body.strip())
 
     return segments
 
@@ -326,36 +458,65 @@ def resolve_block_translations(
     rules: list[SegmentationRule] | None = None,
 ) -> dict[str, str]:
     """
-    Setzt satzweise übersetzte Segmente (key:0, key:1, ...) wieder zu Block-Übersetzungen
-    zusammen, damit deine bestehenden Builder (gen_typst, gen_epub, etc.) unverändert laufen.
+    Setzt satzweise und verschachtelt übersetzte Segmente wieder zu vollständigen
+    Typst-Blöcken zusammen, damit alle Builder (PDF, EPUB, HTML, Obsidian) direkt laufen.
     """
+    effective_rules = rules if rules is not None else DEFAULT_SEGMENTATION_RULES
     merged: dict[str, str] = dict(db_translations)
 
-    def _reassemble(base_key: str, raw_text: str) -> None:
-        if base_key in merged:
-            return
-        effective_rules = rules if rules is not None else DEFAULT_SEGMENTATION_RULES
-        sents = segment_text(raw_text, effective_rules)
-        if len(sents) <= 1:
-            return
-        translated_parts = [
-            db_translations.get(f"{base_key}:{idx}", orig)
-            for idx, orig in enumerate(sents)
-        ]
-        if any(f"{base_key}:{idx}" in db_translations for idx in range(len(sents))):
-            merged[base_key] = " ".join(translated_parts)
+    def _reassemble_recursive(base_key: str, raw_text: str) -> str | None:
+        if base_key in db_translations:
+            outer_translated = db_translations[base_key]
+            has_any = True
+        else:
+            nested = _extract_nested_inline_calls(raw_text)
+            outer_source = raw_text
+            for idx, (s_idx, e_idx, func_name, _) in reversed(list(enumerate(nested))):
+                outer_source = f"{outer_source[:s_idx]}#{func_name}[{{{idx}}}]{outer_source[e_idx:]}"
+
+            sents = segment_text(outer_source, effective_rules)
+            if len(sents) <= 1:
+                outer_translated = outer_source
+                has_any = False
+            else:
+                has_any = any(f"{base_key}:{idx}" in db_translations for idx in range(len(sents)))
+                translated_parts = [
+                    db_translations.get(f"{base_key}:{idx}", orig)
+                    for idx, orig in enumerate(sents)
+                ]
+                outer_translated = " ".join(translated_parts)
+
+        nested = _extract_nested_inline_calls(raw_text)
+        for idx, (_, _, func_name, inner_text) in enumerate(nested):
+            sub_key = f"{base_key}~{func_name}{idx}"
+            sub_translated = _reassemble_recursive(sub_key, inner_text.strip())
+            if sub_translated is not None:
+                has_any = True
+                outer_translated = outer_translated.replace(
+                    f"#{func_name}[{{{idx}}}]", f"#{func_name}[{sub_translated}]"
+                )
+            else:
+                outer_translated = outer_translated.replace(
+                    f"#{func_name}[{{{idx}}}]", f"#{func_name}[{inner_text}]"
+                )
+
+        if has_any:
+            merged[base_key] = outer_translated
+            return outer_translated
+        return None
 
     for block in blocks:
         if not isinstance(block, LabeledBlock) or block.label.startswith("_"):
             continue
 
         if isinstance(block, (HeadingBlock, ParagraphBlock)):
-            _reassemble(block.label, block.text)
+            _reassemble_recursive(block.label, block.text)
         elif isinstance(block, CallBlock):
             for param_name, param_val in block.params.items():
                 if not param_name.startswith("_"):
-                    _reassemble(f"{block.label}.{param_name}", param_val)
+                    _reassemble_recursive(f"{block.label}.{param_name}", param_val)
             if block.body is not None:
-                _reassemble(block.label, block.body.strip())
+                _reassemble_recursive(block.label, block.body.strip())
 
     return merged
+

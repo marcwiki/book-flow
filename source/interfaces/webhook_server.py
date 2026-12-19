@@ -19,6 +19,7 @@ from source.interfaces.api.library_routes import router as library_router
 from source.interfaces.api.studio_routes import router as studio_router
 from source.interfaces.pod_ports import verify_pod_file_token
 from source.interfaces.shops.stripe_adapter import StripeShopAdapter
+from source.interfaces.api.shop_routes import router as shop_router
 from source.services.fulfillment_service import FulfillmentService
 from source.services.job_queue import OutboxWorkerThread, SqliteJobQueue
 from source.services.tm_repository import init_tm_schema
@@ -66,7 +67,7 @@ app = FastAPI(
 app.include_router(auth_router)
 app.include_router(library_router)
 app.include_router(studio_router)
-
+app.include_router(shop_router)
 
 class ShopOrderPayload(BaseModel):
     """JSON payload received from a generic digital store checkout webhook."""

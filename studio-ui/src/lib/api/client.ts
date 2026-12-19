@@ -149,3 +149,62 @@ export async function saveSegmentTranslation(
 		throw new Error(err.detail || 'Error saving the translation.');
 	}
 }
+
+export interface CatalogProduct {
+	product_id: string;
+	book_id: string;
+	title: string;
+	subtitle: string;
+	description: string;
+	lang: string;
+	fulfillment_type: string;
+	price_cents: number;
+	currency: string;
+	formats: string[];
+}
+
+export interface LibraryEntry {
+	id: string;
+	book_id: string;
+	edition_key: string;
+	target_lang: string;
+	order_ref: string;
+	purchased_at: string;
+	available_formats: string[];
+}
+
+export async function fetchPublicCatalog(): Promise<CatalogProduct[]> {
+	const res = await apiFetch('/api/shop/catalog');
+	if (!res.ok) return [];
+	return res.json();
+}
+
+export async function startCheckout(
+	productId: string,
+	buyerEmail: string,
+	buyerName: string
+): Promise<string> {
+	const res = await apiFetch('/api/shop/checkout', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({
+			product_id: productId,
+			buyer_email: buyerEmail,
+			buyer_name: buyerName
+		})
+	});
+	if (!res.ok) {
+		const err = await res.json().catch(() => ({}));
+		throw new Error(err.detail || 'Checkout konnte nicht gestartet werden.');
+	}
+	const data = await res.json();
+	return data.checkout_url;
+}
+
+export async function fetchMyLibrary(): Promise<LibraryEntry[]> {
+	const res = await apiFetch('/api/library');
+	if (!res.ok) {
+		throw new Error('Bücherregal konnte nicht geladen werden.');
+	}
+	return res.json();
+}

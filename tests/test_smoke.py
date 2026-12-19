@@ -21,7 +21,7 @@ from source.core.publishing import (
     WatermarkInfo,
 )
 from source.core.fulfillment import DeliveryOrder
-from source.core.parser import parse_document, parse_folder
+from source.core.parser import parse_document, parse_folder, extract_translatable_segments, resolve_block_translations
 from source.core.runner import run_pipeline
 from source.services.db import sqlite_transaction, sqlite_connection
 
@@ -48,21 +48,45 @@ def test_parser_accepts_valid_subset() -> None:
     assert [b.label for b in labeled] == ["h1:ch1", "p:intro", "box:1"]
 
 
-def test_parser_accepts_valid_subset() -> None:
-    sample = """
-    #import "/lib/mod.typ": *
+def test_nested_footnote_and_inline_call_translation_roundtrip() -> None:
+    from source.core.parser import (
+        extract_translatable_segments,
+        parse_document,
+        resolve_block_translations,
+    )
 
-    = Chapter One <h1:ch1>
+    sample = (
+        "Typst unterstützt Fussnoten#footnote[Diese werden automatisch nummeriert.]. "
+        "Auch Zitate#quote[Wissen ist Macht.] sind direkt im Absatz möglich.\n"
+    )
+    blocks = parse_document(sample, filename="nested.typ")
+    segments = extract_translatable_segments(blocks)
 
-    A normal paragraph with *bold* and `<code>` text. <p:intro>
+    # Erwartet 2 äussere Sätze + 2 verschachtelte Sub-Segmente (~footnote0 und ~quote0)
+    seg_dict = dict(segments)
+    assert len(segments) == 4
 
-    #summary-box(title: "Note:", _type: "info")[Box body] <box:1>
-    """
-    blocks = parse_document(sample, filename="sample.typ")
-    labeled = [
-        b for b in blocks if isinstance(b, (HeadingBlock, ParagraphBlock, CallBlock))
-    ]
-    assert [b.label for b in labeled] == ["h1:ch1", "p:intro", "box:1"]
+    base_label = blocks[0].label
+    assert seg_dict[f"{base_label}:0"] == "Typst unterstützt Fussnoten#footnote[{0}]."
+    assert seg_dict[f"{base_label}:1"] == "Auch Zitate#quote[{1}] sind direkt im Absatz möglich."
+    assert seg_dict[f"{base_label}~footnote0"] == "Diese werden automatisch nummeriert."
+    assert seg_dict[f"{base_label}~quote1"] == "Wissen ist Macht."
+
+    # Übersetzungen für alle 4 Teilsegmente simulieren
+    db_translations = {
+        f"{base_label}:0": "Typst supports footnotes#footnote[{0}].",
+        f"{base_label}:1": "Quotes#quote[{1}] are also possible directly inside a paragraph.",
+        f"{base_label}~footnote0": "These are numbered automatically.",
+        f"{base_label}~quote1": "Knowledge is power.",
+    }
+
+
+    resolved = resolve_block_translations(blocks, db_translations)
+    assert resolved[base_label] == (
+        "Typst supports footnotes#footnote[These are numbered automatically.]. "
+        "Quotes#quote[Knowledge is power.] are also possible directly inside a paragraph."
+    )
+
 
 
 def test_parser_generates_deterministic_auto_labels() -> None:

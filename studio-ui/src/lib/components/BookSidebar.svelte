@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { BookSummary, UserProfile } from '#lib/api/client';
+	import type { BookSummary, UserProfile } from '$lib/api/client';
+	import { isTauriApp } from '$lib/adapters/workspace';
 
 	let {
 		user,
@@ -8,6 +9,7 @@
 		selectedFilename,
 		isDirty = false,
 		onSelectFile,
+		onOpenLocalFolder,
 		onLogout
 	}: {
 		user: UserProfile;
@@ -16,8 +18,11 @@
 		selectedFilename: string | null;
 		isDirty?: boolean;
 		onSelectFile: (bookId: string, filename: string) => void;
+		onOpenLocalFolder?: () => void;
 		onLogout: () => void;
 	} = $props();
+
+	const inDesktop = isTauriApp();
 </script>
 
 <aside
@@ -30,6 +35,19 @@
 			{user.display_name} ({user.system_role})
 		</div>
 	</div>
+
+	{#if inDesktop && onOpenLocalFolder}
+		<div class="border-b p-2.5" style="border-color: var(--bf-border);">
+			<button
+				type="button"
+				onclick={onOpenLocalFolder}
+				class="w-full rounded border px-2.5 py-1.5 text-xs font-medium transition-opacity hover:opacity-85"
+				style="background-color: var(--bf-surface); border-color: var(--bf-border); color: var(--bf-text);"
+			>
+				+ Lokalen Buchordner öffnen…
+			</button>
+		</div>
+	{/if}
 
 	<div class="flex-1 overflow-y-auto p-3 space-y-4">
 		{#if books.length === 0}

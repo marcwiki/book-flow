@@ -1,12 +1,20 @@
 <script lang="ts">
-	import { loginUser, type UserProfile } from '#lib/api/client';
+	import { loginUser, type UserProfile } from '$lib/api/client';
+	import { isTauriApp } from '$lib/adapters/workspace';
 
-	let { onLoginSuccess }: { onLoginSuccess: (user: UserProfile) => void } = $props();
+	let {
+		onLoginSuccess,
+		onOpenOfflineFolder
+	}: {
+		onLoginSuccess: (user: UserProfile) => void;
+		onOpenOfflineFolder?: () => Promise<void>;
+	} = $props();
 
 	let email = $state('');
 	let password = $state('');
 	let loading = $state(false);
 	let errorMsg = $state<string | null>(null);
+	const inDesktop = isTauriApp();
 
 	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
@@ -16,9 +24,19 @@
 			const user = await loginUser(email, password);
 			onLoginSuccess(user);
 		} catch (err) {
-			errorMsg = err instanceof Error ? err.message : 'Unknown error';
+			errorMsg = err instanceof Error ? err.message : 'Unbekannter Fehler';
 		} finally {
 			loading = false;
+		}
+	}
+
+	async function handleOfflineClick() {
+		if (!onOpenOfflineFolder) return;
+		errorMsg = null;
+		try {
+			await onOpenOfflineFolder();
+		} catch (err) {
+			errorMsg = err instanceof Error ? err.message : 'Ordner konnte nicht geöffnet werden.';
 		}
 	}
 </script>
@@ -68,5 +86,17 @@
 		>
 			{loading ? 'Anmelden…' : 'Anmelden'}
 		</button>
+
+		{#if inDesktop && onOpenOfflineFolder}
+			<div class="mt-4 border-t border-slate-200 pt-4">
+				<button
+					type="button"
+					onclick={handleOfflineClick}
+					class="w-full rounded border border-slate-300 bg-slate-50 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+				>
+					Lokalen Buchordner öffnen… (Offline)
+				</button>
+			</div>
+		{/if}
 	</form>
 </div>
