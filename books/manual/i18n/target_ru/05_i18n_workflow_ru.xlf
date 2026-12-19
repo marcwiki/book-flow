@@ -1,0 +1,142 @@
+<?xml version="1.0"?><xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file original="05_i18n_workflow.typ" source-language="de" target-language="ru" datatype="plaintext">
+    <body>
+      <trans-unit approved="yes" id="h1:installation:cl-numbered">
+        <source xml:lang="de">Installation und Übersetzungs-Workflow</source>
+        <target state="translated" xml:lang="ru">Установка и рабочий процесс перевода</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="teaser:i18n">
+        <source xml:lang="de">Wie Übersetzer auf Windows, macOS und Linux in wenigen Minuten starten und mit OmegaT oder Poedit arbeiten.</source>
+        <target state="translated" xml:lang="ru">Как переводчикам на Windows, macOS и Linux за считанные минуты начать работу с OmegaT или Poedit.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="h2:inst-prereq">
+        <source xml:lang="de">Voraussetzungen und Installation</source>
+        <target state="translated" xml:lang="ru">Требования и установка</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:inst-1">
+        <source xml:lang="de">Für den Einsatz von Book-Flow auf Windows, macOS oder Linux werden nur drei Komponenten benötigt:</source>
+        <target state="translated" xml:lang="ru">Для работы Book-Flow в Windows, macOS или Linux требуется всего три компонента:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:inst-list-1">
+        <source xml:lang="de">- *Typst CLI*: Zum Kompilieren der Typst-Quellen in druckfertige PDF-Dokumente (`typst` im Systempfad).</source>
+        <target state="translated" xml:lang="ru">- *Typst CLI*: для компиляции исходных кодов Typst в готовые к печати PDF-документы (`typst` должен находиться в системном пути).</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:inst-list-2">
+        <source xml:lang="de">- *Ein CAT-Tool*: Zum Beispiel das kostenlose Open-Source-Programm OmegaT, Poedit oder Weblate für die eigentliche Übersetzungsarbeit.</source>
+        <target state="translated" xml:lang="ru">- *CAT-инструмент*: например, бесплатные программы с открытым исходным кодом OmegaT, Poedit или Weblate для непосредственной работы над переводом.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:inst-list-3">
+        <source xml:lang="de">- *Book-Flow (`book-flow`)*: Das plattformübergreifende Python-Paket (ab Python 3.11), installiert per `uv tool install .` oder `pip install .`.</source>
+        <target state="translated" xml:lang="ru">- *Book-Flow (`book-flow`)*: кроссплатформенный пакет Python (начиная с Python 3.11), устанавливаемый с помощью команды `uv tool install .` или `pip install .`.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="h2:verzeichnisstruktur">
+        <source xml:lang="de">Empfohlene Verzeichnisstruktur</source>
+        <target state="translated" xml:lang="ru">Рекомендуемая структура каталогов</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:dir-1">
+        <source xml:lang="de">Da die Standard-Typst-Bibliothek (`/lib/mod.typ`) sowie das Master-Stylesheet (`styles.css`) bereits direkt in `book-flow` integriert sind, benötigt ein Buchprojekt nur folgende schlanke Ordnerstruktur:</source>
+        <target state="translated" xml:lang="ru">Поскольку стандартная библиотека шрифтов (`/lib/mod.typ`) и главный стилевой файл (`styles.css`) уже встроены непосредственно в `book-flow`, для книжного проекта требуется лишь следующая упрощённая структура папок:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="raw:dir-tree">
+        <source xml:lang="de">``` mein-buch/ ├── config.yaml ├── src_de/ ├── i18n/ │ ├── source/ │ ├── target_en/ │ └── target_ru/ └── out/ ```</source>
+        <target state="translated" xml:lang="ru">``` mein-buch/ ├── config.yaml ├── src_de/ ├── i18n/ │ ├── source/ │ ├── target_en/ │ └── target_ru/ └── out/ ```</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:dir-2">
+        <source xml:lang="de">Die einzelnen Verzeichnisse erfüllen folgende Aufgaben:</source>
+        <target state="translated" xml:lang="ru">Каждый из этих каталогов выполняет следующие задачи:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:dir-list-1">
+        <source xml:lang="de">- *`config.yaml`*: Zentrale Konfigurationsdatei für Quellpfade, Zielsprachen und Ausgabeformate.</source>
+        <target state="translated" xml:lang="ru">- *`config.yaml`*: центральный файл настроек, содержащий пути к исходным файлам, целевые языки и форматы вывода.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:dir-list-2">
+        <source xml:lang="de">- *`/lib/` (eingebettet)*: Die gemeinsame Typst-Vorlagenbibliothek wird beim Build automatisch bereitgestellt – ein manuelles Kopieren pro Buchprojekt entfällt.</source>
+        <target state="translated" xml:lang="ru">- *`/lib/` (встроенная)*: общая библиотека шаблонов Typst автоматически добавляется при сборке — больше не требуется вручную копировать её для каждого книжного проекта.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:dir-list-3">
+        <source xml:lang="de">- *`src_de/`*: Originaltexte des Buches in der Quellsprache.</source>
+        <target state="translated" xml:lang="ru">- *`src_de/`*: исходные тексты книги на языке оригинала.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:dir-list-4">
+        <source xml:lang="de">- *`i18n/source/`*: Exportierte `.properties`-Dateien als Eingabe für das CAT-Tool.</source>
+        <target state="translated" xml:lang="ru">- *`i18n/source/`*: экспортированные файлы `.properties`, которые используются в качестве исходных данных для CAT-инструмента.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:dir-list-5">
+        <source xml:lang="de">- *`i18n/target_en/` und `i18n/target_ru/`*: Übersetzte `.properties`-Dateien aus dem CAT-Tool.</source>
+        <target state="translated" xml:lang="ru">- *`i18n/target_en/` и `i18n/target_ru/`*: переведённые файлы `.properties` из CAT-инструмента.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:dir-list-6">
+        <source xml:lang="de">- *`out/`*: Fertig gebaute Zielformate (einsprachige und zweisprachige `.pdf`-, `.epub`-, `.html`-Ausgaben, Obsidian-Vaults sowie optional rekonstruierte `.typ`-Dateien).</source>
+        <target state="translated" xml:lang="ru">- *`out/`*: готовые целевые форматы (одноязычные и двуязычные версии в форматах `.pdf`, `.epub`, `.html`, хранилища Obsidian, а также, по желанию, восстановленные файлы `.typ`).</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="h2:schnellstart">
+        <source xml:lang="de">Schnellstart für Übersetzer (`bookflow-xlate`)</source>
+        <target state="translated" xml:lang="ru">Краткое руководство для переводчиков (`bookflow-xlate`)</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:quick-1">
+        <source xml:lang="de">In fünf kurzen Schritten entsteht aus einem deutschen Typst-Dokument eine mehrsprachige Multi-Format-Publikation:</source>
+        <target state="translated" xml:lang="ru">За пять коротких шагов из немецкого документа формата Typst получается многоязычная публикация в различных форматах:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:s1-1">
+        <source xml:lang="de">- *Schritt 1 – Quelldatei mit Labels anlegen*: Versehe Überschriften und Absätze in `src_de/` mit eindeutigen Labels wie `= Kapitel 1 &lt;h1:kapitel-1&gt;`.</source>
+        <target state="translated" xml:lang="ru">- *Шаг 1 — Создание исходного файла с метками*: Добавьте к заголовкам и абзацам в папке `src_de/` уникальные метки, например `= Kapitel 1 &lt;h1:kapitel-1&gt;`.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:s2-1">
+        <source xml:lang="de">- *Schritt 2 – `config.yaml` anlegen*: Definiere `source_dir`, `i18n_source_dir` und die gewünschten Zielsprachen unter `targets`.</source>
+        <target state="translated" xml:lang="ru">- *Шаг 2 — создание файла `config.yaml`*: Определите `source_dir`, `i18n_source_dir` и нужные языки перевода в разделе `targets`.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:s3-1">
+        <source xml:lang="de">- *Schritt 3 – Texte extrahieren*: Starte `bookflow-xlate extract config.yaml`, um die `.properties`-Dateien unter `i18n/source/` zu erzeugen.</source>
+        <target state="translated" xml:lang="ru">- *Шаг 3 — Извлечение текстов*: Запустите команду `bookflow-xlate extract config.yaml`, чтобы создать файлы `.properties` в папке `i18n/source/`.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:s4-1">
+        <source xml:lang="de">- *Schritt 4 – Im CAT-Tool übersetzen*: Bearbeite die `.properties`-Dateien in OmegaT oder Poedit und speichere die Übersetzungen unter `i18n/target_&lt;lang&gt;/`.</source>
+        <target state="translated" xml:lang="ru">- *Шаг 4 — Перевод в CAT-инструменте*: Отредактируйте файлы `.properties` в OmegaT или Poedit и сохраните переводы в папке `i18n/target_&lt;lang&gt;/`.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:s5-1">
+        <source xml:lang="de">- *Schritt 5 – Alle Formate bauen*: Erzeuge mit `bookflow-xlate build config.yaml` (oder kombiniert mit `bookflow-xlate all config.yaml`) alle konfigurierten Zielsprachen und Ausgabeformate.</source>
+        <target state="translated" xml:lang="ru">- *Шаг 5 — Сборка всех форматов*: С помощью команды `bookflow-xlate build config.yaml` (или в сочетании с командой `bookflow-xlate all config.yaml`) сгенерируйте все настроенные целевые языки и форматы вывода.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="h2:omegat-tips">
+        <source xml:lang="de">Tipps für die tägliche Arbeit mit OmegaT</source>
+        <target state="translated" xml:lang="ru">Советы по повседневной работе с OmegaT</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:ts-1">
+        <source xml:lang="de">In der täglichen Arbeit mit wachsenden Buchmanuskripten helfen folgende Hinweise, typische Stolpersteine schnell zu lösen:</source>
+        <target state="translated" xml:lang="ru">В повседневной работе с растущими книжными рукописями следующие советы помогут быстро справиться с типичными трудностями:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:ts-list-1">
+        <source xml:lang="de">- *Nachträgliche Korrekturen im Original*: Ändert sich ein Satz im Ausgangstext, genügt ein erneuter Aufruf von `bookflow-xlate extract`. Dank der festen Labels bleiben alle unveränderten Sätze im Translation Memory als exakte Treffer erhalten.</source>
+        <target state="translated" xml:lang="ru">- *Последующие исправления в исходном тексте*: если в исходном тексте изменяется какое-либо предложение, достаточно повторно запустить команду `bookflow-xlate extract`. Благодаря фиксированным меткам все неизменённые предложения сохраняются в переводческой памяти в качестве точных совпадений.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:ts-list-2">
+        <source xml:lang="de">- *Fehlende Übersetzung erkennen*: Erscheint im Zieldokument der Platzhalter `TRANSLATION_MISSING`, wurde der entsprechende Eintrag im CAT-Tool noch nicht übersetzt oder exportiert.</source>
+        <target state="translated" xml:lang="ru">- *Обнаружение отсутствующего перевода*: если в целевом документе появляется заполнитель `TRANSLATION_MISSING`, это означает, что соответствующая запись в CAT-инструменте ещё не была переведена или экспортирована.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:ot-paths-1">
+        <source xml:lang="de">- *Pfade in `omegat.project` setzen*: Anstatt unter Windows durch verschachtelte Datei-Dialoge zu klicken, lassen sich `&lt;source_dir&gt;` und `&lt;target_dir&gt;` bei geschlossenem OmegaT direkt in der Datei `omegat.project` eintragen.</source>
+        <target state="translated" xml:lang="ru">- *Указание путей в файле `omegat.project`*: вместо того, чтобы в Windows переходить по вложенным диалоговым окнам выбора файлов, можно указать `&lt;source_dir&gt;` и `&lt;target_dir&gt;` непосредственно в файле `omegat.project`, когда OmegaT закрыт.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="h2:omegat-tags">
+        <source xml:lang="de">Geschützte Tags in OmegaT einrichten</source>
+        <target state="translated" xml:lang="ru">Настройка защищенных тегов в OmegaT</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:ot-tags-1">
+        <source xml:lang="de">Damit Inline-Formatierungen und Code-Schnipsel in Backticks sowie interne Typst-Verweise beim Übersetzen nicht versehentlich verändert werden, sollten sie in OmegaT als benutzerdefinierte Tags geschützt werden.</source>
+        <target state="translated" xml:lang="ru">Чтобы при переводе не были случайно изменены встроенное форматирование, фрагменты кода в обратных кавычках, а также внутренние ссылки на Typst, их следует защитить в OmegaT с помощью пользовательских тегов.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:ot-tags-2">
+        <source xml:lang="de">Öffne dazu in OmegaT das Menü *Optionen* -&gt; *Einstellungen* -&gt; *Tag-Verarbeitung* und trage folgenden regulären Ausdruck in das Feld *Regulärer Ausdruck für benutzerdefinierte Tags* ein:</source>
+        <target state="translated" xml:lang="ru">Для этого откройте в OmegaT меню *Опции* -&gt; *Настройки* -&gt; *Обработка тегов* и введите следующее регулярное выражение в поле *Регулярное выражение для пользовательских тегов*:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:ot-tags-3">
+        <source xml:lang="de">Achte beim Einfügen darauf, dass sich am Anfang und am Ende der Zeile kein versehentliches Leerzeichen befindet, und aktiviere die Checkbox *Übersetzte Tags dürfen anders angeordnet sein*. Lade das Projekt anschliessend mit `F5` neu.</source>
+        <target state="translated" xml:lang="ru">При вставке убедитесь, что в начале и в конце строки нет лишних пробелов, и установите флажок *Порядок переведённых тегов может отличаться*. Затем перезагрузите проект, нажав клавишу `F5`.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="right:date">
+        <source xml:lang="de">Stand: Dezember 2026 — Book-Flow Referenzhandbuch</source>
+        <target state="translated" xml:lang="ru">По состоянию на декабрь 2026 года — Справочное руководство Book-Flow</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

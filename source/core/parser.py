@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections import Counter
+import hashlib
 from pathlib import Path
 import re
+from .segmentation import DEFAULT_SEGMENTATION_RULES, SegmentationRule, segment_text
 
 from .publishing import (
     Block,
@@ -15,6 +18,7 @@ from .publishing import (
     RawBlock,
     TypstSubsetError,
 )
+from .segmentation import SegmentationRule, segment_text
 
 IGNORED_FUNCS: frozenset[str] = frozenset({
     "v",
@@ -34,14 +38,25 @@ _HEADING_PATTERN = re.compile(r"^(=+)\s+(.+)$")
 _ARG_PATTERN = re.compile(r'([a-zA-Z_][a-zA-Z0-9_-]*)\s*:\s*"((?:\\.|[^"\\])*)"')
 _QUOTED_STR_RE = re.compile(r'"(?:\\.|[^"\\])*"')
 
+
 def _count_unquoted_brackets(line: str) -> int:
     """Returns net '[' minus ']' count outside quoted string literals."""
     unquoted = _QUOTED_STR_RE.sub("", line)
     return unquoted.count("[") - unquoted.count("]")
 
+
 def parse_args(arg_str: str) -> dict[str, str]:
     """Extracts named string parameters (key: "value") from a Typst argument list."""
     return {match.group(1): match.group(2) for match in _ARG_PATTERN.finditer(arg_str)}
+
+
+def _make_auto_label(content: str, seen_hashes: Counter[str], prefix: str = "blk") -> str:
+    """Generates a deterministic content-addressed ID when no explicit <label> is present."""
+    normalized = " ".join(content.split())
+    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:12]
+    occ = seen_hashes[digest]
+    seen_hashes[digest] += 1
+    return f"{prefix}_{digest}" if occ == 0 else f"{prefix}_{digest}#{occ}"
 
 
 def find_balanced(
@@ -90,7 +105,6 @@ def _split_into_chunks(source: str) -> list[str]:
                 current = []
         else:
             current.append(line)
-            # Close the chunk immediately when bracket depth is 0 and line ends with <label>
             if bracket_depth == 0 and _TRAILING_LABEL_PATTERN.search(stripped):
                 chunks.append("\n".join(current))
                 current = []
@@ -163,6 +177,7 @@ def _extract_func_parts(
 def parse_document(source: str, filename: str = "") -> list[Block]:
     """Parses a single Typst source string into an ordered list of AST blocks."""
     blocks: list[Block] = []
+    seen_auto_hashes: Counter[str] = Counter()
 
     for chunk in _split_into_chunks(source):
         stripped = chunk.strip()
@@ -182,18 +197,22 @@ def parse_document(source: str, filename: str = "") -> list[Block]:
             continue
 
         label_match = _TRAILING_LABEL_PATTERN.search(stripped)
-        label = label_match.group(1) if label_match else None
+        explicit_label = label_match.group(1) if label_match else None
         body_without_label = (
             stripped[: label_match.start()].rstrip() if label_match else stripped
         )
 
-        # 2. Macro calls (labeled or unlabeled outline / layout-only calls)
+        # 2. Macro calls (labeled or unlabeled)
         if func_match:
             func_name = func_match.group(1)
             params, content_body = _extract_func_parts(
-                body_without_label, func_match.end(), label or func_name, filename
+                body_without_label,
+                func_match.end(),
+                explicit_label or func_name,
+                filename,
             )
 
+            label = explicit_label
             if label is None:
                 if func_name in OUTLINE_FUNCS:
                     label = f"_outline_{filename}_{len(blocks)}"
@@ -203,9 +222,9 @@ def parse_document(source: str, filename: str = "") -> list[Block]:
                     blocks.append(RawBlock(raw=chunk))
                     continue
                 else:
-                    raise TypstSubsetError(
-                        f"[{filename}] Missing mandatory <label> in block:\n{stripped}"
-                    )
+                    # Deterministische ID aus Funktionsname + Parametern + Body
+                    fingerprint = f"{func_name}|{sorted(params.items())}|{content_body or ''}"
+                    label = _make_auto_label(fingerprint, seen_auto_hashes)
 
             blocks.append(
                 CallBlock(
@@ -218,53 +237,125 @@ def parse_document(source: str, filename: str = "") -> list[Block]:
             )
             continue
 
-        if label is None:
-            raise TypstSubsetError(
-                f"[{filename}] Missing mandatory <label> in block:\n{stripped}"
-            )
-
         # 3. Headings (=, ==, ...)
         heading_match = _HEADING_PATTERN.match(body_without_label)
         if heading_match:
+            heading_text = heading_match.group(2).strip()
+            label = explicit_label or _make_auto_label(heading_text, seen_auto_hashes)
             blocks.append(
                 HeadingBlock(
                     raw=chunk,
                     level=len(heading_match.group(1)),
                     label=label,
-                    text=heading_match.group(2).strip(),
+                    text=heading_text,
                 )
             )
             continue
 
-        # 4. Regular prose paragraph or list item
+        # 4. Regular prose paragraph or list item (now valid with or without <label>)
+        label = explicit_label or _make_auto_label(body_without_label, seen_auto_hashes)
         blocks.append(
             ParagraphBlock(raw=chunk, label=label, text=body_without_label)
         )
 
-
     return blocks
 
-
 def parse_folder(folder: Path) -> dict[str, list[Block]]:
-    """Parses all .typ files in a folder and enforces global label uniqueness."""
+    """Parses all .typ files in a folder and enforces uniqueness only for explicit <labels>."""
     all_files = sorted(folder.glob("*.typ"))
     typst_files = sorted(all_files, key=lambda p: (p.name != "main.typ", p.name))
 
     parsed_files: dict[str, list[Block]] = {}
-    seen_labels: dict[str, str] = {}
+    seen_explicit_labels: dict[str, str] = {}
 
     for file_path in typst_files:
         blocks = parse_document(
             file_path.read_text(encoding="utf-8"), filename=file_path.name
         )
         for block in blocks:
-            if isinstance(block, LabeledBlock):
-                if block.label in seen_labels:
+            if isinstance(block, LabeledBlock) and not block.label.startswith("blk_"):
+                if block.label in seen_explicit_labels:
                     raise TypstSubsetError(
-                        f"Duplicate label <{block.label}> in '{file_path.name}' "
-                        f"(already defined in '{seen_labels[block.label]}')"
+                        f"Duplicate explicit label <{block.label}> in '{file_path.name}' "
+                        f"(already defined in '{seen_explicit_labels[block.label]}')"
                     )
-                seen_labels[block.label] = file_path.name
+                seen_explicit_labels[block.label] = file_path.name
         parsed_files[file_path.name] = blocks
 
     return parsed_files
+
+def extract_translatable_segments(
+    blocks: list[Block],
+    rules: list[SegmentationRule] | None = None,
+) -> list[tuple[str, str]]:
+    """
+    Extrahiert alle übersetzbaren Satz-Segmente (segment_key, source_text) in Dokumentreihenfolge.
+    Kompatibel mit `sync_book_segments` in `tm_repository.py`.
+    """
+    segments: list[tuple[str, str]] = []
+
+    def _emit(base_key: str, raw_text: str) -> None:
+        effective_rules = rules if rules is not None else DEFAULT_SEGMENTATION_RULES
+        sents = segment_text(raw_text, effective_rules)
+        sents = [s for s in sents if s]
+        if len(sents) == 1:
+            segments.append((base_key, sents[0]))
+        else:
+            for idx, sent in enumerate(sents):
+                segments.append((f"{base_key}:{idx}", sent))
+
+    for block in blocks:
+        if not isinstance(block, LabeledBlock) or block.label.startswith("_"):
+            continue
+
+        if isinstance(block, (HeadingBlock, ParagraphBlock)):
+            _emit(block.label, block.text)
+        elif isinstance(block, CallBlock):
+            for param_name, param_val in block.params.items():
+                if not param_name.startswith("_"):
+                    _emit(f"{block.label}.{param_name}", param_val)
+            if block.body is not None:
+                _emit(block.label, block.body.strip())
+
+    return segments
+
+
+def resolve_block_translations(
+    blocks: list[Block],
+    db_translations: dict[str, str],
+    rules: list[SegmentationRule] | None = None,
+) -> dict[str, str]:
+    """
+    Setzt satzweise übersetzte Segmente (key:0, key:1, ...) wieder zu Block-Übersetzungen
+    zusammen, damit deine bestehenden Builder (gen_typst, gen_epub, etc.) unverändert laufen.
+    """
+    merged: dict[str, str] = dict(db_translations)
+
+    def _reassemble(base_key: str, raw_text: str) -> None:
+        if base_key in merged:
+            return
+        effective_rules = rules if rules is not None else DEFAULT_SEGMENTATION_RULES
+        sents = segment_text(raw_text, effective_rules)
+        if len(sents) <= 1:
+            return
+        translated_parts = [
+            db_translations.get(f"{base_key}:{idx}", orig)
+            for idx, orig in enumerate(sents)
+        ]
+        if any(f"{base_key}:{idx}" in db_translations for idx in range(len(sents))):
+            merged[base_key] = " ".join(translated_parts)
+
+    for block in blocks:
+        if not isinstance(block, LabeledBlock) or block.label.startswith("_"):
+            continue
+
+        if isinstance(block, (HeadingBlock, ParagraphBlock)):
+            _reassemble(block.label, block.text)
+        elif isinstance(block, CallBlock):
+            for param_name, param_val in block.params.items():
+                if not param_name.startswith("_"):
+                    _reassemble(f"{block.label}.{param_name}", param_val)
+            if block.body is not None:
+                _reassemble(block.label, block.body.strip())
+
+    return merged

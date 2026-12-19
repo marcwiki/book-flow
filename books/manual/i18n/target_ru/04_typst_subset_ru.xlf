@@ -1,0 +1,150 @@
+<?xml version="1.0"?><xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file original="04_typst_subset.typ" source-language="de" target-language="ru" datatype="plaintext">
+    <body>
+      <trans-unit approved="yes" id="h1:typst-subset:cl-numbered">
+        <source xml:lang="de">Unterstützter Typst-Sprachumfang</source>
+        <target state="translated" xml:lang="ru">Поддерживаемый набор языков Typst</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="teaser:subset">
+        <source xml:lang="de">Welche Typst-Konstrukte Book-Flow verlustfrei parst, übersetzt und in alle Zielformate überträgt.</source>
+        <target state="translated" xml:lang="ru">Какие конструкции Typst Book-Flow без потерь анализирует, компилирует и преобразует во все целевые форматы.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="h2:subset-top-level">
+        <source xml:lang="de">Struktur auf oberster Ebene</source>
+        <target state="translated" xml:lang="ru">Структура на самом верхнем уровне</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-1">
+        <source xml:lang="de">Um eine verlustfreie Rückübersetzung und präzise Konvertierung in alle Zielformate zu garantieren, verarbeitet Book-Flow eine klar definierte Teilmenge der Typst-Syntax. Alle Elemente ausserhalb dieses Textbereichs – etwa Layout-Direktiven – werden unverändert durchgereicht.</source>
+        <target state="translated" xml:lang="ru">Чтобы гарантировать обратный перевод без потерь и точное преобразование во все целевые форматы, Book-Flow обрабатывает четко определённое подмножество синтаксиса Typst. Все элементы, находящиеся за пределами этой текстовой области — например, указания по верстке — передаются без изменений.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-top-1">
+        <source xml:lang="de">Der Parser zerlegt jede `.typ`-Datei auf der obersten Dokumentebene in vier Knotentypen:</source>
+        <target state="translated" xml:lang="ru">Парсер разбивает каждый файл `.typ` на самом верхнем уровне документа на четыре типа узлов:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-top-list-1">
+        <source xml:lang="de">- *Überschriften*: Klassische Typst-Überschriften (`=`, `==`, `===` usw.) mit Pflicht-Label am Zeilenende.</source>
+        <target state="translated" xml:lang="ru">- *Заголовки*: классические заголовки по стилю Typst (`=`, `==`, `===` и т. д.) с обязательным обозначением в конце строки.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-top-list-2">
+        <source xml:lang="de">- *Absätze und Aufzählungen*: Durch Leerzeilen getrennte Textblöcke und Listeneinträge mit Pflicht-Label am Ende.</source>
+        <target state="translated" xml:lang="ru">- *Абзацы и перечисления*: разделенные пустыми строками блоки текста и элементы списка с обязательной меткой в конце.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-top-list-3">
+        <source xml:lang="de">- *Eigene Funktionsaufrufe*: Makros auf oberster Ebene wie `#summary-box(title: "Merksatz:")[Inhalt] &lt;box:1&gt;`. Inhalte in eckigen Klammern sowie benannte Textargumente in doppelten Anführungszeichen werden exportiert; Positionsargumente und Argumente mit führendem Unterstrich (`_arg`) bleiben unangetastet.</source>
+        <target state="translated" xml:lang="ru">- *Собственные вызовы функций*: макросы верхнего уровня, такие как `#summary-box(title: "Merksatz:")[Inhalt] &lt;box:1&gt;`. Содержимое в квадратных скобках, а также именованные текстовые аргументы в двойных кавычках экспортируются; позиционные аргументы и аргументы, начинающиеся с подчеркивания (`_arg`), остаются без изменений.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-top-list-4">
+        <source xml:lang="de">- *Layout-Direktiven*: Anweisungen wie `#import`, `#set`, `#show` sowie Makros mit führendem Unterstrich (`#_...`) werden beim Export übersprungen und beim Build exakt an ihrer ursprünglichen Position wieder eingesetzt.</source>
+        <target state="translated" xml:lang="ru">- *Директивы верстки*: такие инструкции, как `#import`, `#set`, `#show`, а также макросы, начинающиеся с подчеркивания (`#_...`), пропускаются при экспорте и вставляются обратно в точном соответствии с их исходным расположением при сборке.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="h2:subset-inline">
+        <source xml:lang="de">Unterstützte Inline-Auszeichnungen</source>
+        <target state="translated" xml:lang="ru">Поддерживаемые встроенные теги</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-inl-1">
+        <source xml:lang="de">Innerhalb von Absätzen und Überschriften erkennt der Parser folgende Inline-Elemente und übergibt sie sicher an das CAT-Tool sowie die HTML-/EPUB-/Obsidian-Builder:</source>
+        <target state="translated" xml:lang="ru">Внутри абзацев и заголовков парсер распознает следующие встроенные элементы и надежно передает их в CAT-инструмент, а также в HTML-/EPUB-/Obsidian-Builder:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-inl-list-1">
+        <source xml:lang="de">- *Fettdruck*: Textauszeichnungen mit Sternchen (`*fett*`), auch verschachtelt mit Links.</source>
+        <target state="translated" xml:lang="ru">- *Жирный шрифт*: выделение текста с помощью звездочек (`*fett*`), в том числе в сочетании со ссылками.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-inl-list-2">
+        <source xml:lang="de">- *Links*: Interne Verweise und Web-Links in der Form `#link(&lt;ziel&gt;)[Linktext]`.</source>
+        <target state="translated" xml:lang="ru">- *Ссылки*: Внутренние ссылки и веб-ссылки в формате `#link(&lt;ziel&gt;)[Linktext]`.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-inl-list-3">
+        <source xml:lang="de">- *Inline-Code*: In Backticks eingeschlossener Quelltext (`` `...` ``) bleibt geschützt; darin enthaltene spitze Klammern werden nicht als Segment-Labels fehlinterpretiert.</source>
+        <target state="translated" xml:lang="ru">- *Встроенный код*: исходный код, заключённый в обратные кавычки (`` `...` ``), остаётся защищённым; острые скобки, содержащиеся в нём, не будут ошибочно интерпретироваться как метки сегментов.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="h2:subset-rules">
+        <source xml:lang="de">Wichtige Regeln für Autoren</source>
+        <target state="translated" xml:lang="ru">Важные правила для авторов</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-rules-1">
+        <source xml:lang="de">Damit der AST-Parser jedes Segment sauber trennen kann, gelten beim Schreiben zwei einfache Grundregeln:</source>
+        <target state="translated" xml:lang="ru">Чтобы парсер AST мог аккуратно разделить каждый сегмент, при написании кода нужно соблюдать два простых основных правила:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-rules-list-1">
+        <source xml:lang="de">- *Flache Dokumentstruktur*: Kapitel oder mehrere Absätze dürfen nicht in äussere Container-Klammern (`[...]`) eingeschlossen werden. Layout-Wechsel erfolgen ausschliesslich über `#show:`-Anweisungen.</source>
+        <target state="translated" xml:lang="ru">- *Плоская структура документа*: главы или несколько абзацев не должны заключаться во внешние скобки-контейнеры (`[...]`). Смена макета осуществляется исключительно с помощью операторов `#show:`.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-rules-list-2">
+        <source xml:lang="de">- *Labels am Blockende*: Ein Segment-Label wie `&lt;p:absatz-1&gt;` muss immer ganz am Ende eines Absatzes oder Funktionsaufrufs stehen und darf keine Leerzeichen, Backticks oder weitere spitze Klammern enthalten.</source>
+        <target state="translated" xml:lang="ru">- *Метки в конце блока*: Метка сегмента, такая как `&lt;p:absatz-1&gt;`, всегда должна находиться в самом конце абзаца или вызова функции и не должна содержать пробелов, обратных кавычек или дополнительных острых скобок.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:subset-rules-list-3">
+        <source xml:lang="de">- *Strukturelle Labels mit führendem Unterstrich (`_`)*: Labels wie `&lt;_outline_toc&gt;` unterdrücken den Export in die `.properties`-Datei und sorgen dafür, dass der Typst-Reconstructor den gesamten Aufruf inklusive unquotierter Typst-Argumente (z. B. `h1-font: font-serif`) unverändert in die Zieldatei durchreicht. Bei Inhaltsverzeichnis-Makros (`#layout-main-toc`, `#layout-sub-toc` usw.) vergibt der Parser ein solches `_outline_`-Label automatisch, falls keines angegeben wird.</source>
+        <target state="translated" xml:lang="ru">- *Структурные метки с начальным подчеркиванием (`_`)*: Метки, такие как `&lt;_outline_toc&gt;`, подавляют экспорт в файл `.properties` и гарантируют, что реконструктор Typst передает весь вызов, включая аргументы Typst без кавычек (например, `h1-font: font-serif`), в целевой файл без изменений. В случае макросов оглавления (`#layout-main-toc`, `#layout-sub-toc` и т. д.) парсер автоматически присваивает такой ярлык `_outline_`, если он не указан.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="h2:best-practices">
+        <source xml:lang="de">Typst für die Übersetzung strukturieren</source>
+        <target state="translated" xml:lang="ru">Структурирование текстов в формате Typst для перевода</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:bp-1">
+        <source xml:lang="de">Damit der Roundtrip zwischen Typst und dem CAT-Tool auch bei grösseren Buchprojekten zuverlässig funktioniert, haben sich einige Grundregeln für das Schreiben der Quelldateien bewährt:</source>
+        <target state="translated" xml:lang="ru">Чтобы обмен данными между Typst и CAT-инструментом надежно работал даже при работе над крупными книжными проектами, хорошо зарекомендовали себя несколько основных правил написания исходных файлов.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:labels-1">
+        <source xml:lang="de">- *Eindeutige Labels nutzen*: Jede Überschrift, jeder Absatz und jede übersetzbare Funktion wird mit einem eindeutigen Label in spitzen Klammern abgeschlossen, beispielsweise `&lt;p:einleitung-1&gt;` oder `&lt;box:merksatz-2&gt;`. Der integrierte Linter prüft vor jedem Lauf, ob alle übersetzbaren Blöcke ein gültiges Label tragen.</source>
+        <target state="translated" xml:lang="ru">- *Использование уникальных меток*: каждый заголовок, каждый абзац и каждая переводимая функция завершаются уникальной меткой в острых скобках, например `&lt;p:einleitung-1&gt;` или `&lt;box:merksatz-2&gt;`. Встроенный линтер перед каждым запуском проверяет, имеют ли все компилируемые блоки действительную метку.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:ih-1">
+        <source xml:lang="de">- *Information Hiding anwenden*: Komplexe Layout-Anweisungen wie `#set par(...)`, `#show ...` oder verschachtelte `#block(...)`-Container gehören nicht direkt in den Fliesstext, sondern als benannte Makros in die zentrale Vorlagenbibliothek (`/lib/mod.typ`).</source>
+        <target state="translated" xml:lang="ru">- *Применять принцип сокрытия информации*: сложные инструкции верстки, такие как `#set par(...)`, `#show ...` или вложенные контейнеры `#block(...)`, не следует размещать непосредственно в основном тексте, а следует добавлять в виде именованных макросов в центральную библиотеку шаблонов (`/lib/mod.typ`).</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:fn-1">
+        <source xml:lang="de">- *Eigene Typst-Funktionen gestalten*: Infoboxen oder Fazit-Blöcke mit Haupttext in eckigen Klammern und benannten String-Argumenten werden automatisch in getrennte Übersetzungssegmente zerlegt.</source>
+        <target state="translated" xml:lang="ru">- *Создание собственных функций Typst*: информационные блоки или блоки с выводами, в которых основной текст заключён в квадратные скобки и содержит именованные строковые аргументы, автоматически разбиваются на отдельные сегменты перевода.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:show-1">
+        <source xml:lang="de">- *Layout-Umschalter per `#show`*: Seitenränder und Layout-Wechsel werden ausschliesslich über `#show:` aktiviert, damit Kapitel nicht in Container-Klammern verschachtelt werden.</source>
+        <target state="translated" xml:lang="ru">- *Переключатель макета с помощью `#show`*: поля страницы и смена макета активируются исключительно с помощью `#show:`, чтобы главы не вкладывались друг в друга в контейнерные скобки.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="h2:live-demo">
+        <source xml:lang="de">Live-Demonstration der Layout-Komponenten</source>
+        <target state="translated" xml:lang="ru">Демонстрация компонентов верстки в режиме реального времени</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:demo-1">
+        <source xml:lang="de">Die folgende Übersicht zeigt das Zusammenspiel von zweispaltigen Zeilen und Dialog-Makros im mehrsprachigen Satz:</source>
+        <target state="translated" xml:lang="ru">В приведённом ниже обзоре показано, как взаимодействуют двухколонные строки и диалоговые макросы при многоязычном наборе текста:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="row:demo-1">
+        <source xml:lang="de">Schreibt den deutschen Ausgangstext einmalig mit festen Labels.</source>
+        <target state="translated" xml:lang="ru">Напиши исходный текст на немецком языке один раз, используя фиксированные метки.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="row:demo-2">
+        <source xml:lang="de">Extrahiert alle Segmente verlustfrei in `.properties`-Dateien und baut daraus PDF, EPUB, HTML und Obsidian-Vault.</source>
+        <target state="translated" xml:lang="ru">Без потерь извлекает все сегменты в файлы `.properties` и создает на их основе PDF, EPUB, HTML и Obsidian-Vault.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="spk:author">
+        <source xml:lang="de">Autor:</source>
+        <target state="translated" xml:lang="ru">Автор:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:dlg-1">
+        <source xml:lang="de">Ich habe gerade im dritten Kapitel einen neuen Absatz eingefügt. Muss ich jetzt alle Übersetzungen neu ordnen?</source>
+        <target state="translated" xml:lang="ru">Я только что вставил новый абзац в третью главу. Мне теперь придётся переупорядочить все переводы?</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="spk:translator">
+        <source xml:lang="de">Übersetzer:</source>
+        <target state="translated" xml:lang="ru">Переводчик:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="p:dlg-2">
+        <source xml:lang="de">Nein, dank der festen Labels bleiben alle bestehenden Sätze im Translation Memory erhalten.</source>
+        <target state="translated" xml:lang="ru">Нет, благодаря фиксированным меткам все существующие предложения сохраняются в переводческой памяти.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="note:demo">
+        <source xml:lang="de">Hinweis: Alle gezeigten Blöcke stammen direkt aus der eingebetteten Vorlagen-Bibliothek unter `/lib/mod.typ`.</source>
+        <target state="translated" xml:lang="ru">Примечание: Все показанные блоки взяты непосредственно из встроенной библиотеки шаблонов, расположенной в каталоге `/lib/mod.typ`.</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="box:bp-summary.title">
+        <source xml:lang="de">Merksatz:</source>
+        <target state="translated" xml:lang="ru">Правило:</target>
+      </trans-unit>
+      <trans-unit approved="yes" id="box:bp-summary">
+        <source xml:lang="de">Stabile Labels und ausgelagerte Makros sorgen dafür, dass Übersetzer im CAT-Tool ausschliesslich reinen Inhalt bearbeiten, während das Buchlayout zentral gesteuert bleibt.</source>
+        <target state="translated" xml:lang="ru">Стабильные метки и вынесенные макросы позволяют переводчикам в CAT-инструменте редактировать исключительно сам текст, в то время как верстка книги по-прежнему управляется централизованно.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

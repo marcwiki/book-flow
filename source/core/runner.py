@@ -1,4 +1,4 @@
-"""Orchestrates extraction and multi-format compilation via registered format builders."""
+"""Orchestrates extraction, SQLite-TM synchronization, and multi-format compilation."""
 
 from __future__ import annotations
 
@@ -11,8 +11,12 @@ from .builders import FORMAT_BUILDERS
 from .builders.typst_builder import ensure_typst_installed as ensure_typst_installed
 from .fulfillment import WatermarkInfo
 from .gen_pod import PodDimensions
-from .i18n_props import export_all_properties, load_target_translations
-from .parser import parse_folder
+from .i18n_props import load_target_translations as load_legacy_properties
+from .parser import (
+    extract_translatable_segments,
+    parse_folder,
+    resolve_block_translations,
+)
 from .paths import DEFAULT_CSS_PATH
 from .publishing import (
     Block,
@@ -21,7 +25,16 @@ from .publishing import (
     HeadingBlock,
     ParagraphBlock,
 )
+from .segmentation import SegmentationRule
 from .toc import build_book_toc
+from source.services.migration_service import migrate_properties_book
+from source.services.tm_repository import (
+    export_chapter_to_xliff,
+    import_xliff_to_db,
+    init_tm_schema,
+    load_target_translations_from_db,
+    sync_book_segments,
+)
 
 _TOC_OUTPUT_KEYS = frozenset(
     {"html", "html_bilingual", "epub", "epub_bilingual", "obsidian", "obsidian_bilingual"}
@@ -38,6 +51,20 @@ def _resolve_master_css(base_dir: Path, project_cfg: dict) -> Path:
     if not master_css.is_file():
         print(f"[WARNING] Stylesheet not found at: '{master_css}'")
     return master_css
+
+
+def _resolve_db_path(base_dir: Path, project_cfg: dict) -> Path:
+    """Resolves the shared workspace SQLite TM database (or a book-specific override)."""
+    if project_cfg.get("tm_db"):
+        return (base_dir / project_cfg["tm_db"]).resolve()
+    # Standard: <workspace_root>/data/bookflow.db (gemeinsames TM für alle Bücher)
+    return (base_dir.parent.parent / "data" / "bookflow.db").resolve()
+
+
+def _load_segmentation_rules(config: dict, lang: str) -> list[SegmentationRule]:
+    """Loads OmegaT-style break/exception segmentation rules for a language from config.yaml."""
+    raw_rules = config.get("segmentation", {}).get(lang, [])
+    return [SegmentationRule.from_dict(r) for r in raw_rules]
 
 
 def _resolve_target_meta(
@@ -57,7 +84,7 @@ def _resolve_target_meta(
 def run_pipeline(
     config_path: Path, mode: str, watermark: WatermarkInfo | None = None
 ) -> None:
-    """Executes the Book-Flow extraction and/or multi-format build pipeline for a book."""
+    """Executes the Book-Flow extraction, TM sync, and/or multi-format build pipeline."""
     base_dir = config_path.resolve().parent
     book_id = base_dir.name
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
@@ -65,13 +92,69 @@ def run_pipeline(
     proj = config["project"]
     book_prefix = proj.get("book_prefix", "man")
     src_dir = (base_dir / proj["source_dir"]).resolve()
-    i18n_src_dir = (base_dir / proj["i18n_source_dir"]).resolve()
     source_lang = proj["source_dir"].split("_")[-1]
+    db_path = _resolve_db_path(base_dir, proj)
+    rules = _load_segmentation_rules(config, source_lang)
+
+    init_tm_schema(db_path)
+
+    # Modus 'migrate': Übernimmt bestehende .properties einmalig ins SQLite-TM
+    if mode == "migrate":
+        i18n_root = (base_dir / proj.get("i18n_source_dir", "i18n/source")).resolve().parent
+        target_dirs = {
+            t["lang"]: (base_dir / t["i18n_target_dir"]).resolve()
+            for t in config.get("targets", [])
+            if t.get("i18n_target_dir")
+        }
+        stats = migrate_properties_book(
+            db_path=db_path,
+            book_id=book_id,
+            i18n_dir=i18n_root,
+            source_lang=source_lang,
+            target_dirs=target_dirs,
+            rules=rules or None,
+        )
+        print(
+            f"[TM Migrate] Book '{book_id}': {stats['files']} files, "
+            f"{stats['book_segments']} segments, {stats['tm_pairs']} TM pairs imported into '{db_path}'."
+        )
+        return
 
     parsed_files = parse_folder(src_dir)
 
+    # 1. Quell-Segmente pro Datei extrahieren & mit SQLite synchronisieren
+    file_segments: dict[str, list[tuple[str, str]]] = {}
+    for filename, blocks in parsed_files.items():
+        stem = Path(filename).stem
+        segs = extract_translatable_segments(blocks, rules or None)
+        file_segments[stem] = segs
+        if mode in ("extract", "all"):
+            sync_book_segments(db_path, book_id, stem, source_lang, segs)
+
+    # 2. Optionaler XLIFF-Export für OmegaT (solange kein Web-Studio genutzt wird)
     if mode in ("extract", "all"):
-        export_all_properties(parsed_files, i18n_src_dir)
+        total_exported = 0
+        for target in config.get("targets", []):
+            t_lang = target["lang"]
+            t_dir_rel = target.get("i18n_target_dir")
+            if not t_dir_rel or t_lang == source_lang:
+                continue
+            xliff_out_dir = (base_dir / t_dir_rel / "xliff_source").resolve()
+            for stem, segs in file_segments.items():
+                if segs:
+                    total_exported += export_chapter_to_xliff(
+                        db_path=db_path,
+                        book_id=book_id,
+                        file_stem=stem,
+                        source_lang=source_lang,
+                        target_lang=t_lang,
+                        ordered_segments=segs,
+                        out_xliff_path=xliff_out_dir / f"{stem}_{t_lang}.xlf",
+                    )
+        print(
+            f"[TM Extract] Synced {sum(len(s) for s in file_segments.values())} segments "
+            f"to '{db_path}' ({total_exported} XLIFF units exported)."
+        )
 
     if mode not in ("build", "all"):
         return
@@ -91,14 +174,39 @@ def run_pipeline(
 
     for target in config.get("targets", []):
         t_lang = target["lang"]
-        t_prop_rel = target.get("i18n_target_dir")
-        t_prop_dir = (base_dir / t_prop_rel).resolve() if t_prop_rel else None
+        t_dir_rel = target.get("i18n_target_dir")
+        t_dir = (base_dir / t_dir_rel).resolve() if t_dir_rel else None
         outputs = target.get("outputs", {})
 
+        # Vor dem Build: Falls übersetzte XLIFF-Dateien aus OmegaT vorliegen, automatisch ins TM importieren
+        if t_dir and t_lang != source_lang:
+            for stem in file_segments:
+                for candidate in (
+                    t_dir / f"{stem}_{t_lang}.xlf",
+                    t_dir / f"{stem}.xlf",
+                ):
+                    if candidate.is_file():
+                        import_xliff_to_db(db_path, book_id, stem, source_lang, t_lang, candidate)
+                        break
+
         def get_trans(
-            stem: str, prop_dir: Path | None = t_prop_dir, lang: str = t_lang
+            stem: str,
+            legacy_dir: Path | None = t_dir,
+            lang: str = t_lang,
         ) -> dict[str, str]:
-            return load_target_translations(prop_dir, stem, lang) if prop_dir else {}
+            if lang == source_lang:
+                return {}
+
+            blocks = parsed_files.get(f"{stem}.typ", [])
+            # 1. Primär: Aus SQLite-TM laden & Satz-Segmente wieder zu Blöcken zusammensetzen
+            raw_db_trans = load_target_translations_from_db(
+                db_path, book_id, stem, source_lang, lang
+            )
+            if raw_db_trans:
+                return resolve_block_translations(blocks, raw_db_trans, rules or None)
+
+            # 2. Fallback: Bestehende .properties-Dateien (falls Migration noch nicht lief)
+            return load_legacy_properties(legacy_dir, stem, lang) if legacy_dir else {}
 
         target_meta = _resolve_target_meta(main_blocks, get_trans("main"))
         book_title = target_meta.get("book-title", f"Book ({t_lang})")

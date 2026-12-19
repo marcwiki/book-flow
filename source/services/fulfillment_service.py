@@ -20,6 +20,7 @@ from source.interfaces.pod_ports import sign_pod_file_url
 from source.interfaces.pod_router import HybridPrintRouter, OrderLedger
 from source.interfaces.printers.gelato_provider import GelatoPrintProvider
 from source.interfaces.printers.lulu_provider import LuluPrintProvider
+from source.services.user_repository import init_user_schema, add_library_item
 
 def serialize_delivery_order(order: DeliveryOrder) -> str:
     return json.dumps(asdict(order), ensure_ascii=False)
@@ -200,6 +201,17 @@ class FulfillmentService:
             )
 
         send_bundle_email(order, bundle_path, settings=self.settings)
+        db_path = self.settings.workspace_root / "data" / "bookflow.db"
+        init_user_schema(db_path)
+        add_library_item(
+            db_path=db_path,
+            buyer_email=order.customer_email,
+            buyer_name=order.customer_name,
+            book_id=order.book_id,
+            edition_key=f"{order.target_language}_digital_bundle",
+            target_lang=order.target_language,
+            order_ref=order.order_id,
+        )
         return bundle_path
 
     def process_fulfillment_order(
@@ -257,6 +269,16 @@ class FulfillmentService:
             # --- PHASE 2: Ohne Lock (Netzwerk-Calls & Datenbank) ---
             if bundle_path and digital_order:
                 send_bundle_email(digital_order, bundle_path, settings=self.settings)
+                grant_purchase_to_library(
+                    db_path=self.settings.workspace_root / "data" / "bookflow.db",
+                    buyer_email=order.customer_email,
+                    buyer_name=order.customer_name,
+                    book_id=spec.book_id,
+                    edition_key=spec.product_id,
+                    target_lang=spec.lang,
+                    order_ref=order.order_id,
+                )
+
 
             if spec.fulfillment in ("print", "both"):
                 provider = router.select_provider(order)

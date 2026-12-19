@@ -25,6 +25,8 @@ htmlcov/
 out/
 _site/
 workspace/
+data/*.db
+.preview_tmp
 
 # IDE (PyCharm / VS Code)
 .idea/

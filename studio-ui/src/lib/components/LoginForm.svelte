@@ -1,0 +1,72 @@
+<script lang="ts">
+	import { loginUser, type UserProfile } from '#lib/api/client';
+
+	let { onLoginSuccess }: { onLoginSuccess: (user: UserProfile) => void } = $props();
+
+	let email = $state('');
+	let password = $state('');
+	let loading = $state(false);
+	let errorMsg = $state<string | null>(null);
+
+	async function handleSubmit(e: SubmitEvent) {
+		e.preventDefault();
+		loading = true;
+		errorMsg = null;
+		try {
+			const user = await loginUser(email, password);
+			onLoginSuccess(user);
+		} catch (err) {
+			errorMsg = err instanceof Error ? err.message : 'Unknown error';
+		} finally {
+			loading = false;
+		}
+	}
+</script>
+
+<div class="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+	<form
+		onsubmit={handleSubmit}
+		class="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+	>
+		<h1 class="text-lg font-semibold text-slate-900">Book-Flow Studio</h1>
+		<p class="mt-1 text-xs text-slate-500">Anmeldung für Autoren, Übersetzer &amp; Verleger</p>
+
+		{#if errorMsg}
+			<div class="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+				{errorMsg}
+			</div>
+		{/if}
+
+		<div class="mt-4 space-y-3">
+			<div>
+				<label for="email" class="block text-xs font-medium text-slate-700">E-Mail</label>
+				<input
+					id="email"
+					type="email"
+					required
+					bind:value={email}
+					class="mt-1 w-full rounded border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-900 focus:outline-none"
+				/>
+			</div>
+
+			<div>
+				<label for="password" class="block text-xs font-medium text-slate-700">Passwort</label>
+				<input
+					id="password"
+					type="password"
+					required
+					bind:value={password}
+					class="mt-1 w-full rounded border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-900 focus:outline-none"
+				/>
+			</div>
+		</div>
+
+		<button
+			type="submit"
+			disabled={loading}
+			class="mt-5 w-full rounded bg-slate-900 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+		>
+			{loading ? 'Anmelden…' : 'Anmelden'}
+		</button>
+	</form>
+</div>

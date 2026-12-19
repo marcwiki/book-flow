@@ -17,7 +17,7 @@ def create_base_parser(description: str, default_mode: str) -> argparse.Argument
         "mode",
         nargs="?",
         default=default_mode,
-        choices=["extract", "build", "all"],
+        choices=["extract", "build", "all", "migrate"],
         help=f"Pipeline mode to execute (default: {default_mode})",
     )
     parser.add_argument(

@@ -48,16 +48,47 @@ def test_parser_accepts_valid_subset() -> None:
     assert [b.label for b in labeled] == ["h1:ch1", "p:intro", "box:1"]
 
 
-def test_parser_rejects_missing_label() -> None:
-    with pytest.raises(TypstSubsetError, match="Missing mandatory <label>"):
-        parse_document("A paragraph without a trailing label.\n", filename="bad.typ")
+def test_parser_accepts_valid_subset() -> None:
+    sample = """
+    #import "/lib/mod.typ": *
+
+    = Chapter One <h1:ch1>
+
+    A normal paragraph with *bold* and `<code>` text. <p:intro>
+
+    #summary-box(title: "Note:", _type: "info")[Box body] <box:1>
+    """
+    blocks = parse_document(sample, filename="sample.typ")
+    labeled = [
+        b for b in blocks if isinstance(b, (HeadingBlock, ParagraphBlock, CallBlock))
+    ]
+    assert [b.label for b in labeled] == ["h1:ch1", "p:intro", "box:1"]
+
+
+def test_parser_generates_deterministic_auto_labels() -> None:
+    sample = """
+    = Chapter One Without Label
+
+    A paragraph without a trailing label.
+
+    A paragraph without a trailing label.
+    """
+    blocks = parse_document(sample, filename="auto.typ")
+    labeled = [
+        b for b in blocks if isinstance(b, (HeadingBlock, ParagraphBlock, CallBlock))
+    ]
+    assert len(labeled) == 3
+    assert labeled[0].label.startswith("blk_")
+    assert labeled[1].label.startswith("blk_")
+    assert labeled[2].label == f"{labeled[1].label}#1"
+
 
 
 def test_parser_rejects_duplicate_labels_across_files(tmp_path: Path) -> None:
     (tmp_path / "a.typ").write_text("= Title A <dup:id>\n", encoding="utf-8")
     (tmp_path / "b.typ").write_text("= Title B <dup:id>\n", encoding="utf-8")
 
-    with pytest.raises(TypstSubsetError, match="Duplicate label <dup:id>"):
+    with pytest.raises(TypstSubsetError, match="Duplicate explicit label <dup:id>"):
         parse_folder(tmp_path)
 
 def test_underscore_labels_skip_i18n_and_passthrough_typst() -> None:

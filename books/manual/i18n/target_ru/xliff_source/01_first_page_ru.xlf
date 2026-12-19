@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="01_first_page.typ" source-language="de" target-language="ru" datatype="plaintext">
+    <body>
+      <trans-unit id="title:author" approved="yes">
+        <source xml:lang="de">Marc Günthardt</source>
+        <target xml:lang="ru" state="translated">Марк Гюнтхардт</target>
+      </trans-unit>
+      <trans-unit id="title:main" approved="yes">
+        <source xml:lang="de">Book-Flow</source>
+        <target xml:lang="ru" state="translated">Book-Flow</target>
+      </trans-unit>
+      <trans-unit id="title:sub" approved="yes">
+        <source xml:lang="de">Single-Source-of-Truth Multi-Format- &amp; Multi-Language-Publishing for Typst-Books</source>
+        <target xml:lang="ru" state="translated">Публикация книг Typst с использованием единого источника достоверной информации в различных форматах и на разных языках</target>
+      </trans-unit>
+      <trans-unit id="title:note" approved="yes">
+        <source xml:lang="de">Handbuch &amp; Referenzprojekt</source>
+        <target xml:lang="ru" state="translated">Руководство и пример проекта</target>
+      </trans-unit>
+      <trans-unit id="title:pub" approved="yes">
+        <source xml:lang="de">Version 1.0.0 — Open-Source-Dokumentation</source>
+        <target xml:lang="ru" state="translated">Версия 1.0.0 — Документация с открытым исходным кодом</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

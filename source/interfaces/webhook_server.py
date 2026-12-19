@@ -1,4 +1,4 @@
-"""FastAPI shop order webhook server with HMAC verification, persistent SQLite queue, and signed PoD file serving."""
+"""FastAPI shop order webhook server with HMAC verification, persistent SQLite queue, signed PoD file serving, and Studio API."""
 
 from __future__ import annotations
 
@@ -9,14 +9,20 @@ import hmac
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from source.core.config import Settings, get_settings
 from source.core.fulfillment import DeliveryOrder
+from source.interfaces.api.auth import router as auth_router
+from source.interfaces.api.library_routes import router as library_router
+from source.interfaces.api.studio_routes import router as studio_router
 from source.interfaces.pod_ports import verify_pod_file_token
 from source.interfaces.shops.stripe_adapter import StripeShopAdapter
 from source.services.fulfillment_service import FulfillmentService
 from source.services.job_queue import OutboxWorkerThread, SqliteJobQueue
+from source.services.tm_repository import init_tm_schema
+from source.services.user_repository import init_user_schema
 
 
 def get_fulfillment_service(
@@ -34,6 +40,12 @@ def get_job_queue(
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+
+    # Studio-, User- und TM-Datenbank beim Serverstart sicherstellen
+    bookflow_db = settings.workspace_root / "data" / "bookflow.db"
+    init_user_schema(bookflow_db)
+    init_tm_schema(bookflow_db)
+
     queue = SqliteJobQueue(settings.workspace_root / "workspace" / "orders.db")
     service = FulfillmentService(settings=settings)
     service.register_queue_handlers(queue)
@@ -45,11 +57,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         worker.stop()
 
 
-
 app = FastAPI(
-    title="Book-Flow Publishing & Hybrid PoD Webhook",
+    title="Book-Flow Publishing, Studio & Hybrid PoD Server",
     lifespan=lifespan,
 )
+
+# Neue Studio-, Auth- und Bücherregal-APIs registrieren
+app.include_router(auth_router)
+app.include_router(library_router)
+app.include_router(studio_router)
 
 
 class ShopOrderPayload(BaseModel):
@@ -100,7 +116,6 @@ async def handle_shop_order(
         "job_id": str(job_id),
         "message": "Digital build job persisted to outbox queue.",
     }
-
 
 
 @app.post("/webhooks/stripe", status_code=202)
@@ -156,6 +171,12 @@ async def serve_signed_pod_file(
 @app.get("/health")
 async def health_check() -> dict[str, str]:
     return {"status": "ok"}
+
+
+# Falls 'studio-ui/build' existiert, liefert FastAPI das gebaute Frontend direkt aus
+_studio_build_dir = get_settings().workspace_root / "studio-ui" / "build"
+if _studio_build_dir.is_dir():
+    app.mount("/", StaticFiles(directory=str(_studio_build_dir), html=True), name="studio-ui")
 
 
 def main() -> None:

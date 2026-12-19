@@ -13,6 +13,7 @@ requires-python = ">=3.11"
 dependencies = [
     "pyyaml>=6.0",
     "pypdf>=5.0.0",
+    "rapidfuzz>=3.10.0",
 ]
 
 # Optionale Abhängigkeiten nur für den Shop-Webhook-Server

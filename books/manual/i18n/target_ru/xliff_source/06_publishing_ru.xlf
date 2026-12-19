@@ -1,0 +1,195 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="06_publishing.typ" source-language="de" target-language="ru" datatype="plaintext">
+    <body>
+      <trans-unit id="h1:publishing:cl-numbered" approved="yes">
+        <source xml:lang="de">Multi-Format-Publishing und Verlagsproduktion</source>
+        <target xml:lang="ru" state="translated">Мультиформатная публикация и издательское производство</target>
+      </trans-unit>
+      <trans-unit id="teaser:publishing" approved="yes">
+        <source xml:lang="de">Von der zentralen Projekt-Konfiguration bis zur vollautomatischen Shop-Auslieferung mit Social DRM.</source>
+        <target xml:lang="ru" state="translated">От централизованной настройки проекта до полностью автоматизированной доставки товаров в интернет-магазин с использованием технологии Social DRM.</target>
+      </trans-unit>
+      <trans-unit id="h2:pub-formats" approved="yes">
+        <source xml:lang="de">Ausgabeformate im Überblick</source>
+        <target xml:lang="ru" state="translated">Обзор форматов вывода</target>
+      </trans-unit>
+      <trans-unit id="p:pub-fmt-1" approved="yes">
+        <source xml:lang="de">Aus demselben strukturierten Manuskript erzeugt Book-Flow in einem einzigen Build-Durchgang bis zu vier synchronisierte Ausgabeformate:</source>
+        <target xml:lang="ru" state="translated">На основе одного и того же структурированного рукописи Book-Flow за один цикл сборки генерирует до четырёх синхронизированных выходных форматов:</target>
+      </trans-unit>
+      <trans-unit id="p:pub-fmt-list-1" approved="yes">
+        <source xml:lang="de">- *Print-PDF*: Hochpräziser Buchsatz über Typst (A5/A4, lebende Kolumnentitel, Initialen, mehrspaltige Tabellen und Randnotizen).</source>
+        <target xml:lang="ru" state="translated">- *PDF для печати*: высокоточный набор текста с помощью Typst (форматы A5/A4, динамические заголовки столбцов, инициалы, многостолбцовые таблицы и примечания на полях).</target>
+      </trans-unit>
+      <trans-unit id="p:pub-fmt-list-2" approved="yes">
+        <source xml:lang="de">- *EPUB 3*: Standardkonforme E-Books mit Vollbild-Cover, aktivem System-Inhaltsverzeichnis (`nav.xhtml`), klickbaren Querverweisen und eingebettetem Stylesheet.</source>
+        <target xml:lang="ru" state="translated">- *EPUB 3*: электронные книги, соответствующие стандарту, с полноэкранной обложкой, активным системным оглавлением (`nav.xhtml`), кликабельными перекрестными ссылками и встроенной таблицей стилей.</target>
+      </trans-unit>
+      <trans-unit id="p:pub-fmt-list-3" approved="yes">
+        <source xml:lang="de">- *Web-HTML*: Sowohl eine durchgehende Einzelseiten-Ausgabe als auch eine kapitelweise aufgeteilte Web-Edition mit gemeinsamer Navigation.</source>
+        <target xml:lang="ru" state="translated">- *Веб-HTML*: как непрерывная версия, состоящая из отдельных страниц, так и веб-версия, разбитая на главы с общей системой навигации.</target>
+      </trans-unit>
+      <trans-unit id="p:pub-fmt-list-4" approved="yes">
+        <source xml:lang="de">- *Obsidian Knowledge Graph*: Zerlegt Bücher bis zur fünften Überschriftenebene (H1–H5) in atomare, bidirektional verlinkte Markdown-Notizen (Maps of Content &amp; Einzelknoten) inklusive fertig konfiguriertem `.obsidian/snippets/styles.css`.</source>
+        <target xml:lang="ru" state="translated">- *Obsidian Knowledge Graph*: разбивает книги до пятого уровня заголовков (H1–H5) на отдельные, двунаправленно связанные заметки в формате Markdown (карты содержания и отдельные узлы), включая готовый файл `.obsidian/snippets/styles.css`.</target>
+      </trans-unit>
+      <trans-unit id="h2:pub-bilingual" approved="yes">
+        <source xml:lang="de">Zweisprachige Ausgaben (Parallel- &amp; Synopse-Editionen)</source>
+        <target xml:lang="ru" state="translated">Двуязычные издания (параллельные и синоптические издания)</target>
+      </trans-unit>
+      <trans-unit id="p:pub-bi-1" approved="yes">
+        <source xml:lang="de">Für Sprachlern-Ausgaben, wissenschaftliche Editionen oder zweisprachige Fachbücher kombiniert Book-Flow die Originalsprache und eine Zielsprache vollautomatisch aus demselben Single Source of Truth – ohne doppelte Pflege von Text oder Layout:</source>
+        <target xml:lang="ru" state="translated">Для изданий по изучению языков, научных сборников или двуязычных специализированных книг Book-Flow полностью автоматически объединяет исходный язык и язык перевода на основе одного-единственного достоверного источника — без необходимости дублирования работы над текстом или версткой:</target>
+      </trans-unit>
+      <trans-unit id="p:pub-bi-list-1" approved="yes">
+        <source xml:lang="de">- *Zweisprachiges Print-PDF (`pdf_bilingual`)*: Synchronisierter Parallelsatz beider Sprachen über Typst für den hochwertigen Buchdruck.</source>
+        <target xml:lang="ru" state="translated">- *Двуязычный PDF для печати (`pdf_bilingual`)*: синхронизированный параллельный набор текста на обоих языках с помощью Typst для высококачественной книжной печати.</target>
+      </trans-unit>
+      <trans-unit id="p:pub-bi-list-2" approved="yes">
+        <source xml:lang="de">- *Zweisprachiges EPUB 3 &amp; Web-HTML (`epub_bilingual`, `html_bilingual`)*: Nebeneinanderliegende Parallel-Spalten, die auf schmalen Bildschirmen automatisch unterhalb eines konfigurierbaren Schwellenwerts (`bilingual_breakpoint`, Standard: `640px`) in eine zeilenweise Interlinear-Ansicht wechseln.</source>
+        <target xml:lang="ru" state="translated">- *Двуязычный формат EPUB 3 и веб-HTML (`epub_bilingual`, `html_bilingual`)*: параллельные столбцы, расположенные рядом, которые на узких экранах при значении ширины меньше настраиваемого порогового значения (`bilingual_breakpoint`, по умолчанию: `640px`) автоматически переключаются в режим межстрочного просмотра.</target>
+      </trans-unit>
+      <trans-unit id="p:pub-bi-list-3" approved="yes">
+        <source xml:lang="de">- *Zweisprachiger Obsidian-Vault (`obsidian_bilingual`)*: Atomare Markdown-Notizen in der Zielsprache, ergänzt um aufklappbare Callout-Blöcke mit dem jeweiligen Originaltext zum direkten Nachschlagen.</source>
+        <target xml:lang="ru" state="translated">- *Двуязычное хранилище Obsidian (`obsidian_bilingual`)*: отдельные заметки в формате Markdown на языке перевода, дополненные раскрывающимися вставками с соответствующим исходным текстом для непосредственного ознакомления.</target>
+      </trans-unit>
+      <trans-unit id="h2:konfiguration" approved="yes">
+        <source xml:lang="de">Konfigurations-Referenz (`config.yaml`)</source>
+        <target xml:lang="ru" state="translated">Справочник по настройке (`config.yaml`)</target>
+      </trans-unit>
+      <trans-unit id="p:cfg-1" approved="yes">
+        <source xml:lang="de">Das gesamte Verhalten der Export- und Build-Pipeline wird über eine zentrale YAML-Datei gesteuert, die direkt an `bookflow-xlate` oder `bookflow-publish` übergeben wird.</source>
+        <target xml:lang="ru" state="translated">Вся работа конвейера экспорта и сборки управляется через центральный файл YAML, который передается непосредственно в `bookflow-xlate` или `bookflow-publish`.</target>
+      </trans-unit>
+      <trans-unit id="p:cfg-proj-list-1" approved="yes">
+        <source xml:lang="de">- *`project.source_dir`*: Pfad zum Verzeichnis mit den Typst-Quelldateien in der Originalsprache.</source>
+        <target xml:lang="ru" state="translated">- *`project.source_dir`*: путь к каталогу с исходными файлами Typst на исходном языке.</target>
+      </trans-unit>
+      <trans-unit id="p:cfg-proj-list-2" approved="yes">
+        <source xml:lang="de">- *`project.i18n_source_dir`*: Zielordner, in den die generierten `.properties`-Dateien für das CAT-Tool geschrieben werden.</source>
+        <target xml:lang="ru" state="translated">- *`project.i18n_source_dir`*: целевая папка, в которую будут сохранены сгенерированные файлы `.properties` для CAT-инструмента.</target>
+      </trans-unit>
+      <trans-unit id="p:cfg-proj-list-3" approved="yes">
+        <source xml:lang="de">- *`project.stylesheet`* (optional): Pfad zu einer eigenen CSS-Datei, falls das eingebettete Standard-Stylesheet (`styles.css`) überschrieben werden soll.</source>
+        <target xml:lang="ru" state="translated">- *`project.stylesheet`* (необязательно): путь к собственному CSS-файлу, если необходимо переопределить встроенную стандартную таблицу стилей (`styles.css`).</target>
+      </trans-unit>
+      <trans-unit id="p:cfg-tgt-1" approved="yes">
+        <source xml:lang="de">- *`targets`*: Liste aller Zielsprachen (`lang`), der zugehörigen Übersetzungsordner (`i18n_target_dir`) sowie der gewünschten Ausgabeziele unter `outputs` (`pdf`, `pdf_bilingual`, `epub`, `epub_bilingual`, `html`, `html_bilingual`, `obsidian`, `obsidian_bilingual`, `typst`).</source>
+        <target xml:lang="ru" state="translated">- *`targets`*: Список всех целевых языков (`lang`), соответствующих папок с переводами (`i18n_target_dir`), а также желаемых форматов вывода в разделе `outputs` (`pdf`, `pdf_bilingual`, `epub`, `epub_bilingual`, `html`, `html_bilingual`, `obsidian`, `obsidian_bilingual`, `typst`).</target>
+      </trans-unit>
+      <trans-unit id="p:cfg-tgt-2" approved="yes">
+        <source xml:lang="de">- *`bilingual_breakpoint`* (optional): Bildschirmbreite in Pixeln (Standard: `640`), unterhalb derer zweisprachige HTML- und EPUB-Ausgaben von der Spaltenansicht auf Interlinear-Satz umschalten.</source>
+        <target xml:lang="ru" state="translated">- *`bilingual_breakpoint`* (необязательный параметр): ширина экрана в пикселях (по умолчанию: `640`), при значении ниже которой двуязычные версии в форматах HTML и EPUB переключаются с отображения в столбцах на интерлинейное оформление.</target>
+      </trans-unit>
+      <trans-unit id="p:cfg-pod-1" approved="yes">
+        <source xml:lang="de">- *`pod`* (optional): Definiert die physischen Druckspezifikationen für Print-on-Demand-Ausgaben (`trim_width_mm`, `trim_height_mm`, `bleed_mm` für den Beschnitt sowie `paper_thickness_mm` zur automatischen Berechnung der Buchrückenbreite).</source>
+        <target xml:lang="ru" state="translated">- *`pod`* (необязательно): определяет физические параметры печати для изданий, выпускаемых по требованию (`trim_width_mm`, `trim_height_mm`, `bleed_mm` для обрезки, а также `paper_thickness_mm` для автоматического расчета ширины корешка).</target>
+      </trans-unit>
+      <trans-unit id="p:cfg-hide-1" approved="yes">
+        <source xml:lang="de">- *Unterstrich-Konvention (`_`)*: Layout-Makros und technische String-Argumente mit führendem Unterstrich (z. B. `_key: "book-title"`) werden beim Übersetzungsexport automatisch übersprungen.</source>
+        <target xml:lang="ru" state="translated">- *Конвенция использования подчеркивания (`_`)*: макросы верстки и технические строковые аргументы, начинающиеся с подчеркивания (например, `_key: "book-title"`), автоматически пропускаются при экспорте перевода.</target>
+      </trans-unit>
+      <trans-unit id="h2:customizing" approved="yes">
+        <source xml:lang="de">Layouts und Styles anpassen (Forking &amp; Overrides)</source>
+        <target xml:lang="ru" state="translated">Настройка макетов и стилей (форки и переопределения)</target>
+      </trans-unit>
+      <trans-unit id="p:custom-1" approved="yes">
+        <source xml:lang="de">Da Book-Flow Buchinhalt und visuelle Gestaltung konsequent trennt, lassen sich Typografie, Seitenränder, zweisprachige Spaltenraster sowie Web- und E-Book-Styles zentral unter `source/assets/` an eigene Verlags- oder Buchreihen-Vorgaben anpassen:</source>
+        <target xml:lang="ru" state="translated">Поскольку Book-Flow последовательно разделяет содержание книги и визуальное оформление, типографику, поля страниц, двуязычные сетки колонок, а также стили для веб-версий и электронных книг можно централизованно адаптировать к собственным требованиям издательства или книжной серии в папке `source/assets/`:</target>
+      </trans-unit>
+      <trans-unit id="p:custom-list-1" approved="yes">
+        <source xml:lang="de">- *Print- und PDF-Typografie (`source/assets/typst/`)*: Steuert Seitenformat und Ränder (`page-setup.typ`), Schriften und Farben (`theme.typ`), zweisprachige Parallelsatz-Raster und eigene Makros (`elements.typ`, `mod.typ`) sowie dynamische Print-on-Demand-Umschläge (`pod-cover.typ`).</source>
+        <target xml:lang="ru" state="translated">- *Типографика для печати и PDF (`source/assets/typst/`)*: Управляет форматом страницы и полями (`page-setup.typ`), шрифтами и цветами (`theme.typ`), сетками для двуязычного параллельного набора и собственными макросами (`elements.typ`, `mod.typ`), а также динамическими обложками для печати по требованию (`pod-cover.typ`).</target>
+      </trans-unit>
+      <trans-unit id="p:custom-list-2" approved="yes">
+        <source xml:lang="de">- *Web-, EPUB-3- und Obsidian-Styling (`source/assets/styles.css`)*: Ein gemeinsames Master-Stylesheet steuert HTML, EPUB 3, Obsidian-Snippets sowie die responsiven zweisprachigen Ansichten.</source>
+        <target xml:lang="ru" state="translated">- *Стили для веб-версии, EPUB 3 и Obsidian (`source/assets/styles.css`)*: единый главный таблица стилей управляет оформлением HTML, EPUB 3, фрагментов Obsidian, а также адаптивными двуязычными представлениями.</target>
+      </trans-unit>
+      <trans-unit id="p:custom-list-3" approved="yes">
+        <source xml:lang="de">- *Projektspezifisches CSS ohne Fork*: Über den Parameter `project.stylesheet` in der jeweiligen `config.yaml` lässt sich für ein einzelnes Buch eine eigene `.css`-Datei hinterlegen, ohne das installierte Paket zu verändern.</source>
+        <target xml:lang="ru" state="translated">- *CSS для конкретного проекта без форка*: с помощью параметра `project.stylesheet` в соответствующем файле `config.yaml` можно указать отдельный файл `.css` для отдельной книги, не изменяя установленный пакет.</target>
+      </trans-unit>
+      <trans-unit id="p:custom-list-4" approved="yes">
+        <source xml:lang="de">- *Vollständige Anpassung per Fork*: Wer eigene Typst-Makros oder das zentrale CSS direkt weiterentwickeln möchte, erstellt einen Fork des Repositorys und installiert das Paket im Entwicklermodus (`pip install -e ".[server]"`). Änderungen an den Dateien in `source/assets/typst/` oder `source/assets/styles.css` werden beim nächsten Aufruf von `bookflow-xlate build` oder `bookflow-publish build` sofort wirksam.</source>
+        <target xml:lang="ru" state="translated">- *Полная настройка с помощью форка*: если вы хотите самостоятельно дорабатывать собственные макросы Typst или центральный CSS, создайте форк репозитория и установите пакет в режиме разработчика (`pip install -e ".[server]"`). Изменения, внесённые в файлы в папке `source/assets/typst/` или в файле `source/assets/styles.css`, вступают в силу сразу же при следующем запуске команд `bookflow-xlate build` или `bookflow-publish build`.</target>
+      </trans-unit>
+      <trans-unit id="h2:verleger-cli" approved="yes">
+        <source xml:lang="de">Verleger-CLI (`bookflow-publish`) und Batch-Produktion</source>
+        <target xml:lang="ru" state="translated">CLI для публикации (`bookflow-publish`) и пакетная обработка</target>
+      </trans-unit>
+      <trans-unit id="p:pub-cli-1" approved="yes">
+        <source xml:lang="de">Während Übersetzer mit dem schlanken Werkzeug `bookflow-xlate` an einzelnen Büchern arbeiten, bietet `bookflow-publish` erweiterte Produktionsfunktionen für Verlage und Auslieferung:</source>
+        <target xml:lang="ru" state="translated">В то время как переводчики используют компактный инструмент `bookflow-xlate` для работы с отдельными книгами, `bookflow-publish` предоставляет расширенные функции производства для издательств и распространения:</target>
+      </trans-unit>
+      <trans-unit id="h2:verlag-drm" approved="yes">
+        <source xml:lang="de">Direktvertrieb und Social DRM (Exlibris &amp; Fingerprinting)</source>
+        <target xml:lang="ru" state="translated">Прямые продажи и социальная система управления цифровыми правами (Exlibris и Fingerprinting)</target>
+      </trans-unit>
+      <trans-unit id="p:verlag-drm-1" approved="yes">
+        <source xml:lang="de">Für den Direktverkauf über den eigenen Verlags-Webshop enthält Book-Flow ein integriertes Social-DRM-System. Anstatt ehrliche Käufer mit restriktiven Kopierschutz-Servern zu verärgern, erhält jedes verkaufte Exemplar beim Kauf automatisch eine individuelle Kennzeichnung.</source>
+        <target xml:lang="ru" state="translated">Для прямых продаж через собственный интернет-магазин издательства Book-Flow содержит встроенную систему Social-DRM. Вместо того чтобы раздражать честных покупателей ограничивающими серверами защиты от копирования, каждый проданный экземпляр при покупке автоматически получает индивидуальный идентификатор.</target>
+      </trans-unit>
+      <trans-unit id="p:verlag-drm-list-1" approved="yes">
+        <source xml:lang="de">- *Sichtbares Exlibris*: Auf der ersten Seite von PDF, EPUB und HTML erscheint ein dezenter Lizenzvermerk mit dem Namen des Käufers und der Bestellnummer.</source>
+        <target xml:lang="ru" state="translated">- *Видимый экслибрис*: на первой странице файлов в форматах PDF, EPUB и HTML отображается ненавязчивая лицензионная надпись с указанием имени покупателя и номера заказа.</target>
+      </trans-unit>
+      <trans-unit id="p:verlag-drm-list-2" approved="yes">
+        <source xml:lang="de">- *Forensischer Fingerabdruck*: Jedes Exemplar trägt einen eindeutigen kryptografischen Prüfcode (`Fingerprint`), der eine eindeutige Zuordnung im Falle einer unerlaubten Verbreitung ermöglicht.</source>
+        <target xml:lang="ru" state="translated">- *Криминалистический отпечаток*: каждый экземпляр имеет уникальный криптографический контрольный код (`Fingerprint`), который позволяет однозначно идентифицировать его в случае несанкционированного распространения.</target>
+      </trans-unit>
+      <trans-unit id="p:verlag-drm-list-3" approved="yes">
+        <source xml:lang="de">- *Auslieferungsfertige ZIP-Bundles (`--bundle`)*: Bündelt PDF, EPUB, HTML und den kompletten Obsidian-Vault der gewählten Zielsprache zusammen mit einer `manifest.json` inklusive SHA-256-Prüfsummen aller Dateien.</source>
+        <target xml:lang="ru" state="translated">- *Готовые к распространению ZIP-пакеты (`--bundle`)*: объединяют файлы PDF, EPUB, HTML и полное хранилище Obsidian на выбранном языке вместе с файлом `manifest.json`, содержащим контрольные суммы SHA-256 всех файлов.</target>
+      </trans-unit>
+      <trans-unit id="h2:pod-workflow" approved="yes">
+        <source xml:lang="de">Print-on-Demand (PoD) und automatische Umschlagberechnung</source>
+        <target xml:lang="ru" state="translated">Печать по требованию (PoD) и автоматический расчет стоимости обложки</target>
+      </trans-unit>
+      <trans-unit id="p:pod-1" approved="yes">
+        <source xml:lang="de">Neben digitalen Formaten erzeugt Book-Flow vollautomatisch druckfertige Buchblöcke und exakt berechnete Umschlagdateien (Cover, Buchrücken und Rückseite) für Print-on-Demand-Dienstleister wie Gelato und Lulu:</source>
+        <target xml:lang="ru" state="translated">Помимо цифровых форматов, Book-Flow полностью автоматически создает готовые к печати книжные блоки и точно рассчитанные файлы обложки (обложка, корешок и задняя сторона) для поставщиков услуг печати по требованию, таких как Gelato и Lulu:</target>
+      </trans-unit>
+      <trans-unit id="p:pod-list-1" approved="yes">
+        <source xml:lang="de">- *Dynamische Buchrücken-Berechnung*: Nach dem Satz des Buchblocks ermittelt die PoD-Engine (`gen_pod.py`) automatisch die exakte Seitenzahl, multipliziert sie mit der konfigurierten Papierstärke (`paper_thickness_mm`) und rendert über `pod-cover.typ` ein millimetergenaues Gesamt-Cover inklusive Beschnittzugabe (`bleed_mm`).</source>
+        <target xml:lang="ru" state="translated">- *Динамический расчет корешка книги*: после верстки книжного блока движок PoD (`gen_pod.py`) автоматически определяет точное количество страниц, умножает его на заданную толщину бумаги (`paper_thickness_mm`) и с помощью файла `pod-cover.typ` формирует обложку с точностью до миллиметра, включая обрезку (`bleed_mm`).</target>
+      </trans-unit>
+      <trans-unit id="p:pod-list-2" approved="yes">
+        <source xml:lang="de">- *Multi-Provider-Routing (`fulfillment_service.py`)*: Über eine einheitliche Schnittstelle lassen sich Druckaufträge länderabhängig und flexibel an verschiedene Druckdienstleister wie *Gelato* (`gelato_provider.py`, z. B. für die Schweiz) oder *Lulu* (`lulu_provider.py`, z. B. für EU und weltweit) weiterleiten.</source>
+        <target xml:lang="ru" state="translated">- *Маршрутизация с поддержкой нескольких поставщиков (`fulfillment_service.py`)*: через единый интерфейс можно гибко направлять заказы на печать в зависимости от страны различным поставщикам полиграфических услуг, таким как *Gelato* (`gelato_provider.py`, например, для Швейцарии) или *Lulu* (`lulu_provider.py`, например, для стран ЕС и всего мира).</target>
+      </trans-unit>
+      <trans-unit id="h2:shop-webhook" approved="yes">
+        <source xml:lang="de">Automatisierter Shop-Webhook &amp; Stripe-Integration</source>
+        <target xml:lang="ru" state="translated">Автоматизированный веб-хук для интернет-магазина и интеграция со Stripe</target>
+      </trans-unit>
+      <trans-unit id="p:webhook-1" approved="yes">
+        <source xml:lang="de">Für den vollautomatischen Verkauf digitaler und gedruckter Ausgaben stellt Book-Flow einen FastAPI-Webhook (`source.interfaces.webhook_server`) mit nativer Stripe-Unterstützung (`stripe_adapter.py`) bereit. Eingehende Bestellungen werden kryptografisch verifiziert und vollautomatisch abgewickelt:</source>
+        <target xml:lang="ru" state="translated">Для полностью автоматизированной продажи цифровых и печатных изданий Book-Flow предоставляет веб-хук FastAPI (`source.interfaces.webhook_server`) с встроенной поддержкой Stripe (`stripe_adapter.py`). Поступающие заказы проходят криптографическую проверку и обрабатываются в полностью автоматическом режиме:</target>
+      </trans-unit>
+      <trans-unit id="p:webhook-list-1" approved="yes">
+        <source xml:lang="de">- *Produktkatalog (`shop_catalog.yaml`)*: Verknüpft Shop-Artikelnummern (SKUs) mit den jeweiligen Buch-Konfigurationen, Zielsprachen sowie der Versandart (digitales ZIP-Bundle mit Social DRM oder physischer PoD-Druckauftrag).</source>
+        <target xml:lang="ru" state="translated">- *Каталог товаров (`shop_catalog.yaml`)*: связывает артикулы магазина (SKU) с соответствующими конфигурациями книг, целевыми языками, а также способом доставки (цифровой ZIP-пакет с Social DRM или физический заказ на печать по технологии PoD).</target>
+      </trans-unit>
+      <trans-unit id="p:webhook-list-2" approved="yes">
+        <source xml:lang="de">- *Stripe Checkout &amp; Fulfillment*: Nach erfolgreicher Zahlung (`checkout.session.completed`) prüft der Server die Webhook-Signatur, stellt den Auftrag idempotent in die SQLite-Outbox (`workspace/orders.db`) ein und wickelt die digitale Auslieferung oder den PoD-Druckauftrag zuverlässig im Hintergrund ab.</source>
+        <target xml:lang="ru" state="translated">- *Stripe Checkout &amp; Fulfillment*: после успешного проведения оплаты (`checkout.session.completed`) сервер проверяет подпись веб-хука, идемпотентно помещает заказ в исходящий ящик SQLite (`workspace/orders.db`) и надежно обрабатывает цифровую доставку или задание на печать PoD в фоновом режиме.</target>
+      </trans-unit>
+      <trans-unit id="h2:queue-cli" approved="yes">
+        <source xml:lang="de">Shop-Betrieb und Outbox-Queue (`bookflow-queue`)</source>
+        <target xml:lang="ru" state="translated">Работа магазина и очередь исходящих сообщений (`bookflow-queue`)</target>
+      </trans-unit>
+      <trans-unit id="p:queue-cli-1" approved="yes">
+        <source xml:lang="de">Damit auch bei vorübergehenden Netzwerk- oder API-Störungen eines Druckdienstleisters keine Bestellung verloren geht, verwaltet Book-Flow sämtliche Auslieferungsaufträge in einer transaktionalen SQLite-Outbox (`workspace/orders.db`). Mit dem Werkzeug `bookflow-queue` lassen sich offene oder fehlgeschlagene Jobs jederzeit einsehen und gezielt neu anstoßen:</source>
+        <target xml:lang="ru" state="translated">Чтобы ни один заказ не был утерян даже в случае временных сбоев в работе сети или API у поставщика полиграфических услуг, Book-Flow управляет всеми заказами на доставку в транзакционном файле исходящих данных SQLite (`workspace/orders.db`). С помощью инструмента `bookflow-queue` можно в любой момент просмотреть незавершённые или завершившиеся с ошибкой задания и целенаправленно запустить их заново:</target>
+      </trans-unit>
+      <trans-unit id="box:verlag-summary.title" approved="yes">
+        <source xml:lang="de">Fazit für Verlage:</source>
+        <target xml:lang="ru" state="translated">Вывод для издательств:</target>
+      </trans-unit>
+      <trans-unit id="box:verlag-summary" approved="yes">
+        <source xml:lang="de">Book-Flow verbindet traditionelle Buchsatz-Ästhetik mit moderner Software-Automatisierung – ohne Lizenzkosten, ohne Herstellerabhängigkeit und mit voller Kontrolle über alle Produktionsdaten.</source>
+        <target xml:lang="ru" state="translated">Book-Flow сочетает в себе традиционную эстетику книжного набора с современной программной автоматизацией — без затрат на лицензии, без привязки к конкретному производителю и с полным контролем над всеми производственными данными.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
