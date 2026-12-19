@@ -87,12 +87,18 @@
 
 	onMount(async () => {
 		applyCssVariables(preferences);
-		const me = await fetchCurrentUser();
-		if (me) {
-			await initWorkspace(me);
+		try {
+			const me = await fetchCurrentUser();
+			if (me) {
+				await initWorkspace(me);
+			}
+		} catch {
+			// Server unreachable (offline mode in Tauri) -> show login / offline folder screen
+		} finally {
+			authChecked = true;
 		}
-		authChecked = true;
 	});
+
 
 	async function openChapter(bookId: string, filename: string) {
 		if (isDirty && !confirm('Ungespeicherte Änderungen verwerfen?')) {

@@ -58,6 +58,92 @@ export async function openLocalBookFolder(): Promise<BookSummary | null> {
 	return summary;
 }
 
+export interface SyncReport {
+	syncedFiles: number;
+	totalSegments: number;
+	errors: string[];
+}
+
+export function hasLocalBook(bookId: string | null): boolean {
+	return Boolean(bookId && localBooks.has(bookId) && isTauriApp());
+}
+
+/**
+ * Pushes all `.typ` chapters from a locally opened Tauri book folder to the remote
+ * Book-Flow server, running the AST linter and updating the SQLite Translation Memory.
+ */
+export async function pushLocalBookToServer(bookId: string): Promise<SyncReport> {
+	const local = localBooks.get(bookId);
+	if (!local || !isTauriApp()) {
+		throw new Error('Kein lokaler Buchordner geöffnet.');
+	}
+
+	const { readDir, readTextFile } = await import('@tauri-apps/plugin-fs');
+	const sep = local.srcDir.includes('\\') ? '\\' : '/';
+	const entries = await readDir(local.srcDir);
+	const typFiles = entries
+		.filter((e) => e.isFile && e.name.endsWith('.typ'))
+		.map((e) => e.name)
+		.sort((a, b) => (a === 'main.typ' ? -1 : b === 'main.typ' ? 1 : a.localeCompare(b)));
+
+	let syncedFiles = 0;
+	let totalSegments = 0;
+	const errors: string[] = [];
+
+	for (const filename of typFiles) {
+		const content = await readTextFile(`${local.srcDir}${sep}${filename}`);
+		const res = await apiFetch(
+			`/api/studio/books/${encodeURIComponent(bookId)}/files/${encodeURIComponent(filename)}`,
+			{
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ content })
+			}
+		);
+
+		if (res.ok) {
+			const data = await res.json();
+			syncedFiles += 1;
+			totalSegments += Number(data.segment_count || 0);
+		} else {
+			const err = await res.json().catch(() => ({}));
+			errors.push(`${filename}: ${err.detail || `HTTP ${res.status}`}`);
+		}
+	}
+
+	return { syncedFiles, totalSegments, errors };
+}
+
+/**
+ * Downloads the latest `.typ` chapters from the remote server into the local Tauri folder.
+ */
+export async function pullRemoteBookToLocal(bookId: string): Promise<number> {
+	const local = localBooks.get(bookId);
+	if (!local || !isTauriApp()) {
+		throw new Error('Kein lokaler Buchordner geöffnet.');
+	}
+
+	const { writeTextFile } = await import('@tauri-apps/plugin-fs');
+	const sep = local.srcDir.includes('\\') ? '\\' : '/';
+
+	const remoteBooks = await fetchStudioBooks();
+	const remote = remoteBooks.find((b) => b.book_id === bookId);
+	if (!remote) {
+		throw new Error(`Buch '${bookId}' wurde auf dem Server nicht gefunden.`);
+	}
+
+	let updated = 0;
+	for (const filename of remote.files) {
+		const content = await fetchTypstFile(bookId, filename);
+		await writeTextFile(`${local.srcDir}${sep}${filename}`, content);
+		updated += 1;
+	}
+
+	local.summary.files = [...remote.files].sort();
+	return updated;
+}
+
+
 export async function listWorkspaceBooks(includeRemote = true): Promise<BookSummary[]> {
 	const results: BookSummary[] = Array.from(localBooks.values()).map((b) => b.summary);
 	if (includeRemote) {

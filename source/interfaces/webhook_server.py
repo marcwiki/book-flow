@@ -6,10 +6,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import hashlib
 import hmac
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from source.core.config import Settings, get_settings
@@ -20,6 +22,7 @@ from source.interfaces.api.studio_routes import router as studio_router
 from source.interfaces.pod_ports import verify_pod_file_token
 from source.interfaces.shops.stripe_adapter import StripeShopAdapter
 from source.interfaces.api.shop_routes import router as shop_router
+from source.interfaces.api.admin_routes import router as admin_router
 from source.services.fulfillment_service import FulfillmentService
 from source.services.job_queue import OutboxWorkerThread, SqliteJobQueue
 from source.services.tm_repository import init_tm_schema
@@ -68,6 +71,22 @@ app.include_router(auth_router)
 app.include_router(library_router)
 app.include_router(studio_router)
 app.include_router(shop_router)
+app.include_router(admin_router)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://tauri.localhost",
+        "tauri://localhost",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["X-Jump-Map"],
+)
+
 
 class ShopOrderPayload(BaseModel):
     """JSON payload received from a generic digital store checkout webhook."""
@@ -175,10 +194,20 @@ async def health_check() -> dict[str, str]:
 
 
 # Falls 'studio-ui/build' existiert, liefert FastAPI das gebaute Frontend direkt aus
-_studio_build_dir = get_settings().workspace_root / "studio-ui" / "build"
-if _studio_build_dir.is_dir():
-    app.mount("/", StaticFiles(directory=str(_studio_build_dir), html=True), name="studio-ui")
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
+STUDIO_BUILD_DIR = Path(__file__).resolve().parents[2] / "studio-ui" / "build"
+
+if STUDIO_BUILD_DIR.is_dir():
+    app.mount("/_app", StaticFiles(directory=STUDIO_BUILD_DIR / "_app"), name="studio_assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_spa(full_path: str):
+        candidate = (STUDIO_BUILD_DIR / full_path).resolve()
+        if candidate.is_file() and candidate.is_relative_to(STUDIO_BUILD_DIR):
+            return FileResponse(candidate)
+        return FileResponse(STUDIO_BUILD_DIR / "index.html")
 
 def main() -> None:
     """Entry point for the 'bookflow-server' command-line tool."""

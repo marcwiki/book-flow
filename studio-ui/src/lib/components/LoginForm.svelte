@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { loginUser, type UserProfile } from '$lib/api/client';
+	import { getServerBaseUrl, setServerBaseUrl, loginUser, type UserProfile } from '$lib/api/client';
 	import { isTauriApp } from '$lib/adapters/workspace';
 
 	let {
@@ -10,6 +10,7 @@
 		onOpenOfflineFolder?: () => Promise<void>;
 	} = $props();
 
+	let serverUrl = $state(getServerBaseUrl());
 	let email = $state('');
 	let password = $state('');
 	let loading = $state(false);
@@ -21,6 +22,9 @@
 		loading = true;
 		errorMsg = null;
 		try {
+			if (inDesktop) {
+				setServerBaseUrl(serverUrl);
+			}
 			const user = await loginUser(email, password);
 			onLoginSuccess(user);
 		} catch (err) {
@@ -56,6 +60,22 @@
 		{/if}
 
 		<div class="mt-4 space-y-3">
+			{#if inDesktop}
+				<div>
+					<label for="server-url" class="block text-xs font-medium text-slate-700">
+						Book-Flow Server URL
+					</label>
+					<input
+						id="server-url"
+						type="url"
+						required
+						bind:value={serverUrl}
+						placeholder="http://127.0.0.1:8000"
+						class="mt-1 w-full rounded border border-slate-300 px-3 py-1.5 font-mono text-xs focus:border-slate-900 focus:outline-none"
+					/>
+				</div>
+			{/if}
+
 			<div>
 				<label for="email" class="block text-xs font-medium text-slate-700">E-Mail</label>
 				<input

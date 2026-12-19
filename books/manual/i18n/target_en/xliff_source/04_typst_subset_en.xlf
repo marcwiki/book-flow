@@ -14,9 +14,13 @@
         <source xml:lang="de">Struktur auf oberster Ebene</source>
         <target xml:lang="en" state="translated">Top-level structure</target>
       </trans-unit>
-      <trans-unit id="p:subset-1" approved="yes">
-        <source xml:lang="de">Um eine verlustfreie Rückübersetzung und präzise Konvertierung in alle Zielformate zu garantieren, verarbeitet Book-Flow eine klar definierte Teilmenge der Typst-Syntax. Alle Elemente ausserhalb dieses Textbereichs – etwa Layout-Direktiven – werden unverändert durchgereicht.</source>
+      <trans-unit id="p:subset-1:0" approved="yes">
+        <source xml:lang="de">Um eine verlustfreie Rückübersetzung und präzise Konvertierung in alle Zielformate zu garantieren, verarbeitet Book-Flow eine klar definierte Teilmenge der Typst-Syntax.</source>
         <target xml:lang="en" state="translated">To ensure lossless back-translation and precise conversion to all target formats, Book-Flow processes a clearly defined subset of the Typst syntax. All elements outside this text area—such as layout directives—are passed through unchanged.</target>
+      </trans-unit>
+      <trans-unit id="p:subset-1:1" approved="yes">
+        <source xml:lang="de">Alle Elemente ausserhalb dieses Textbereichs – etwa Layout-Direktiven – werden unverändert durchgereicht.</source>
+        <target xml:lang="en" state="translated">All elements outside this text area—such as layout directives—are passed through unchanged.</target>
       </trans-unit>
       <trans-unit id="p:subset-top-1" approved="yes">
         <source xml:lang="de">Der Parser zerlegt jede `.typ`-Datei auf der obersten Dokumentebene in vier Knotentypen:</source>
@@ -30,9 +34,13 @@
         <source xml:lang="de">- *Absätze und Aufzählungen*: Durch Leerzeilen getrennte Textblöcke und Listeneinträge mit Pflicht-Label am Ende.</source>
         <target xml:lang="en" state="translated">- *Paragraphs and Lists*: Blocks of text separated by blank lines and list items with a required label at the end.</target>
       </trans-unit>
-      <trans-unit id="p:subset-top-list-3" approved="yes">
-        <source xml:lang="de">- *Eigene Funktionsaufrufe*: Makros auf oberster Ebene wie `#summary-box(title: "Merksatz:")[Inhalt] &lt;box:1&gt;`. Inhalte in eckigen Klammern sowie benannte Textargumente in doppelten Anführungszeichen werden exportiert; Positionsargumente und Argumente mit führendem Unterstrich (`_arg`) bleiben unangetastet.</source>
-        <target xml:lang="en" state="translated">- *Eigene Funktionsaufrufe*: Makros auf oberster Ebene wie `#summary-box(title: "Merksatz:")[Inhalt] &lt;box:1&gt;` Content in square brackets and named text arguments in double quotation marks are exported; positional arguments and arguments with a leading underscore (`_arg`) remain unchanged.</target>
+      <trans-unit id="p:subset-top-list-3:0" approved="yes">
+        <source xml:lang="de">- *Eigene Funktionsaufrufe*: Makros auf oberster Ebene wie `#summary-box(title: "Merksatz:")[Inhalt] &lt;box:1&gt;`.</source>
+        <target xml:lang="en" state="translated">- *Custom function calls*: Top-level macros such as `#summary-box(title: "Mnemonic:")[Content] &lt;box:1&gt;`.</target>
+      </trans-unit>
+      <trans-unit id="p:subset-top-list-3:1" approved="yes">
+        <source xml:lang="de">Inhalte in eckigen Klammern sowie benannte Textargumente in doppelten Anführungszeichen werden exportiert; Positionsargumente und Argumente mit führendem Unterstrich (`_arg`) bleiben unangetastet.</source>
+        <target xml:lang="en" state="translated">Content in square brackets and named text arguments in double quotation marks are exported; positional arguments and arguments with a leading underscore (`_arg`) remain unchanged.</target>
       </trans-unit>
       <trans-unit id="p:subset-top-list-4" approved="yes">
         <source xml:lang="de">- *Layout-Direktiven*: Anweisungen wie `#import`, `#set`, `#show` sowie Makros mit führendem Unterstrich (`#_...`) werden beim Export übersprungen und beim Build exakt an ihrer ursprünglichen Position wieder eingesetzt.</source>
@@ -66,17 +74,26 @@
         <source xml:lang="de">Damit der AST-Parser jedes Segment sauber trennen kann, gelten beim Schreiben zwei einfache Grundregeln:</source>
         <target xml:lang="en" state="translated">To ensure that the AST parser can separate each segment cleanly, there are two simple basic rules to follow when writing code:</target>
       </trans-unit>
-      <trans-unit id="p:subset-rules-list-1" approved="yes">
-        <source xml:lang="de">- *Flache Dokumentstruktur*: Kapitel oder mehrere Absätze dürfen nicht in äussere Container-Klammern (`[...]`) eingeschlossen werden. Layout-Wechsel erfolgen ausschliesslich über `#show:`-Anweisungen.</source>
-        <target xml:lang="en" state="translated">- *Flat document structure*: Chapters or multiple paragraphs must not be enclosed in outer container brackets (`[...]`). Layout changes are made exclusively using `#show:` directives.</target>
+      <trans-unit id="p:subset-rules-list-1:0" approved="yes">
+        <source xml:lang="de">- *Flache Dokumentstruktur*: Kapitel oder mehrere Absätze dürfen nicht in äussere Container-Klammern (`[...]`) eingeschlossen werden.</source>
+        <target xml:lang="en" state="translated">- *Flat document structure*: Chapters or multiple paragraphs must not be enclosed in outer container brackets (`[...]`).</target>
+      </trans-unit>
+      <trans-unit id="p:subset-rules-list-1:1" approved="yes">
+        <source xml:lang="de">Layout-Wechsel erfolgen ausschliesslich über `#show:`-Anweisungen.</source>
+        <target xml:lang="en" state="translated">Layout changes are made exclusively using `#show:` directives.</target>
       </trans-unit>
       <trans-unit id="p:subset-rules-list-2" approved="yes">
         <source xml:lang="de">- *Labels am Blockende*: Ein Segment-Label wie `&lt;p:absatz-1&gt;` muss immer ganz am Ende eines Absatzes oder Funktionsaufrufs stehen und darf keine Leerzeichen, Backticks oder weitere spitze Klammern enthalten.</source>
         <target xml:lang="en" state="translated">- *Labels at the end of a block*: A segment label such as `&lt;p:absatz-1&gt;` must always appear at the very end of a paragraph or function call and must not contain any spaces, backticks, or additional angle brackets.</target>
       </trans-unit>
-      <trans-unit id="p:subset-rules-list-3" approved="yes">
-        <source xml:lang="de">- *Strukturelle Labels mit führendem Unterstrich (`_`)*: Labels wie `&lt;_outline_toc&gt;` unterdrücken den Export in die `.properties`-Datei und sorgen dafür, dass der Typst-Reconstructor den gesamten Aufruf inklusive unquotierter Typst-Argumente (z. B. `h1-font: font-serif`) unverändert in die Zieldatei durchreicht. Bei Inhaltsverzeichnis-Makros (`#layout-main-toc`, `#layout-sub-toc` usw.) vergibt der Parser ein solches `_outline_`-Label automatisch, falls keines angegeben wird.</source>
-        <target xml:lang="en" state="translated">- *Structural labels with a leading underscore (`_`)*: Labels such as `&lt;_outline_toc&gt;` suppress export to the `.properties` file and ensure that the Typst reconstructor passes the entire call—including unquoted Typst arguments (e.g., `h1-font: font-serif`)—unchanged to the target file. For table of contents macros (`#layout-main-toc`, `#layout-sub-toc`, etc.), the parser automatically assigns an `_outline_` label if none is specified.</target>
+      <trans-unit id="p:subset-rules-list-3:0">
+        <source xml:lang="de">- *Strukturelle Labels mit führendem Unterstrich (`_`)*: Labels wie `&lt;_outline_toc&gt;` unterdrücken den Export in die `.properties`-Datei und sorgen dafür, dass der Typst-Reconstructor den gesamten Aufruf inklusive unquotierter Typst-Argumente (z.</source>
+      </trans-unit>
+      <trans-unit id="p:subset-rules-list-3:1">
+        <source xml:lang="de">B. `h1-font: font-serif`) unverändert in die Zieldatei durchreicht.</source>
+      </trans-unit>
+      <trans-unit id="p:subset-rules-list-3:2">
+        <source xml:lang="de">Bei Inhaltsverzeichnis-Makros (`#layout-main-toc`, `#layout-sub-toc` usw.) vergibt der Parser ein solches `_outline_`-Label automatisch, falls keines angegeben wird.</source>
       </trans-unit>
       <trans-unit id="h2:best-practices" approved="yes">
         <source xml:lang="de">Typst für die Übersetzung strukturieren</source>
@@ -86,9 +103,11 @@
         <source xml:lang="de">Damit der Roundtrip zwischen Typst und dem CAT-Tool auch bei grösseren Buchprojekten zuverlässig funktioniert, haben sich einige Grundregeln für das Schreiben der Quelldateien bewährt:</source>
         <target xml:lang="en" state="translated">To ensure that the round trip between Typst and the CAT tool works reliably even for larger book projects, a few basic rules for writing source files have proven effective.</target>
       </trans-unit>
-      <trans-unit id="p:labels-1" approved="yes">
-        <source xml:lang="de">- *Eindeutige Labels nutzen*: Jede Überschrift, jeder Absatz und jede übersetzbare Funktion wird mit einem eindeutigen Label in spitzen Klammern abgeschlossen, beispielsweise `&lt;p:einleitung-1&gt;` oder `&lt;box:merksatz-2&gt;`. Der integrierte Linter prüft vor jedem Lauf, ob alle übersetzbaren Blöcke ein gültiges Label tragen.</source>
-        <target xml:lang="en" state="translated">- *Use unique labels*: Every heading, paragraph, and translatable element is enclosed in angle brackets with a unique label, such as `&lt;p:einleitung-1&gt;` or `&lt;box:merksatz-2&gt;`. Before each run, the built-in linter checks whether all translatable blocks have a valid label.</target>
+      <trans-unit id="p:labels-1:0">
+        <source xml:lang="de">- *Eindeutige Labels nutzen*: Jede Überschrift, jeder Absatz und jede übersetzbare Funktion wird mit einem eindeutigen Label in spitzen Klammern abgeschlossen, beispielsweise `&lt;p:einleitung-1&gt;` oder `&lt;box:merksatz-2&gt;`.</source>
+      </trans-unit>
+      <trans-unit id="p:labels-1:1">
+        <source xml:lang="de">Der integrierte Linter prüft vor jedem Lauf, ob alle übersetzbaren Blöcke ein gültiges Label tragen.</source>
       </trans-unit>
       <trans-unit id="p:ih-1" approved="yes">
         <source xml:lang="de">- *Information Hiding anwenden*: Komplexe Layout-Anweisungen wie `#set par(...)`, `#show ...` oder verschachtelte `#block(...)`-Container gehören nicht direkt in den Fliesstext, sondern als benannte Makros in die zentrale Vorlagenbibliothek (`/lib/mod.typ`).</source>
@@ -111,23 +130,25 @@
         <target xml:lang="en" state="translated">The following overview illustrates the interaction between two-column lines and dialog macros in multilingual typesetting:</target>
       </trans-unit>
       <trans-unit id="row:demo-1" approved="yes">
-        <source xml:lang="de">Schreibt den deutschen Ausgangstext einmalig mit festen Labels.</source>
+        <source xml:lang="de">#two-column-row( label: [*Autor*], )[Schreibt den deutschen Ausgangstext einmalig mit festen Labels.]</source>
         <target xml:lang="en" state="translated">Write the German source text once using fixed labels.</target>
       </trans-unit>
       <trans-unit id="row:demo-2" approved="yes">
-        <source xml:lang="de">Extrahiert alle Segmente verlustfrei in `.properties`-Dateien und baut daraus PDF, EPUB, HTML und Obsidian-Vault.</source>
+        <source xml:lang="de">#two-column-row( label: [*Book-Flow*], )[Extrahiert alle Segmente verlustfrei in `.properties`-Dateien und baut daraus PDF, EPUB, HTML und Obsidian-Vault.]</source>
         <target xml:lang="en" state="translated">Extracts all segments losslessly into `.properties` files and uses them to create PDF, EPUB, HTML, and Obsidian Vault files.</target>
       </trans-unit>
       <trans-unit id="spk:author" approved="yes">
-        <source xml:lang="de">Autor:</source>
+        <source xml:lang="de">#speaker(big-indent: true)[Autor:]</source>
         <target xml:lang="en" state="translated">Author:</target>
       </trans-unit>
-      <trans-unit id="p:dlg-1" approved="yes">
-        <source xml:lang="de">Ich habe gerade im dritten Kapitel einen neuen Absatz eingefügt. Muss ich jetzt alle Übersetzungen neu ordnen?</source>
-        <target xml:lang="en" state="translated">I just added a new paragraph in the third chapter. Do I have to reorder all the translations now?</target>
+      <trans-unit id="p:dlg-1:0">
+        <source xml:lang="de">Ich habe gerade im dritten Kapitel einen neuen Absatz eingefügt.</source>
+      </trans-unit>
+      <trans-unit id="p:dlg-1:1">
+        <source xml:lang="de">Muss ich jetzt alle Übersetzungen neu ordnen?</source>
       </trans-unit>
       <trans-unit id="spk:translator" approved="yes">
-        <source xml:lang="de">Übersetzer:</source>
+        <source xml:lang="de">#speaker(big-indent: true)[Übersetzer:]</source>
         <target xml:lang="en" state="translated">Translator:</target>
       </trans-unit>
       <trans-unit id="p:dlg-2" approved="yes">
@@ -138,12 +159,8 @@
         <source xml:lang="de">Hinweis: Alle gezeigten Blöcke stammen direkt aus der eingebetteten Vorlagen-Bibliothek unter `/lib/mod.typ`.</source>
         <target xml:lang="en" state="translated">Note: All blocks shown come directly from the embedded template library located at `/lib/mod.typ`.</target>
       </trans-unit>
-      <trans-unit id="box:bp-summary.title" approved="yes">
-        <source xml:lang="de">Merksatz:</source>
-        <target xml:lang="en" state="translated">Mnemonic:</target>
-      </trans-unit>
       <trans-unit id="box:bp-summary" approved="yes">
-        <source xml:lang="de">Stabile Labels und ausgelagerte Makros sorgen dafür, dass Übersetzer im CAT-Tool ausschliesslich reinen Inhalt bearbeiten, während das Buchlayout zentral gesteuert bleibt.</source>
+        <source xml:lang="de">#summary-box( title: "Merksatz:", )[Stabile Labels und ausgelagerte Makros sorgen dafür, dass Übersetzer im CAT-Tool ausschliesslich reinen Inhalt bearbeiten, während das Buchlayout zentral gesteuert bleibt.]</source>
         <target xml:lang="en" state="translated">Stable labels and external macros ensure that translators work exclusively on the actual content in the CAT tool, while the book layout remains centrally controlled.</target>
       </trans-unit>
     </body>

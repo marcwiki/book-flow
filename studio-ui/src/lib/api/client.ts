@@ -13,10 +13,45 @@ export interface BookSummary {
 	roles: string[];
 }
 
-let bearerToken: string | null = null;
+const TOKEN_KEY = 'bookflow_bearer_token';
+const SERVER_URL_KEY = 'bookflow_server_url';
+
+let bearerToken: string | null =
+	typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null;
+
+let serverBaseUrl: string =
+	(typeof window !== 'undefined' ? localStorage.getItem(SERVER_URL_KEY) : null) ||
+	'http://127.0.0.1:8000';
+
+export function getServerBaseUrl(): string {
+	return serverBaseUrl;
+}
+
+export function setServerBaseUrl(url: string) {
+	serverBaseUrl = url.replace(/\/+$/, '');
+	if (typeof window !== 'undefined') {
+		localStorage.setItem(SERVER_URL_KEY, serverBaseUrl);
+	}
+}
 
 export function setBearerToken(token: string | null) {
 	bearerToken = token;
+	if (typeof window !== 'undefined') {
+		if (token) {
+			localStorage.setItem(TOKEN_KEY, token);
+		} else {
+			localStorage.removeItem(TOKEN_KEY);
+		}
+	}
+}
+
+function resolveApiUrl(path: string): string {
+	if (path.startsWith('http://') || path.startsWith('https://')) return path;
+	// Inside Tauri desktop app, route `/api/...` directly to the configured Book-Flow server
+	if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+		return `${serverBaseUrl}${path}`;
+	}
+	return path;
 }
 
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
@@ -24,11 +59,21 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
 	if (bearerToken) {
 		headers.set('Authorization', `Bearer ${bearerToken}`);
 	}
-	return fetch(path, {
-		...init,
-		headers,
-		credentials: 'include'
-	});
+
+	const isDesktop = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+	const controller = new AbortController();
+	const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+	try {
+		return await fetch(resolveApiUrl(path), {
+			...init,
+			headers,
+			credentials: isDesktop ? 'omit' : 'include',
+			signal: init.signal ?? controller.signal
+		});
+	} finally {
+		clearTimeout(timeoutId);
+	}
 }
 
 export async function fetchCurrentUser(): Promise<UserProfile | null> {

@@ -421,8 +421,16 @@ def extract_translatable_segments(
     segments: list[tuple[str, str]] = []
 
     def _emit_recursive(base_key: str, raw_text: str) -> None:
-        nested = _extract_nested_inline_calls(raw_text)
-        outer_text = raw_text
+        stripped_raw = raw_text.strip()
+        nested = _extract_nested_inline_calls(stripped_raw)
+
+        # Wenn der gesamte Block aus einem einzigen #macro[...] besteht (z. B. #meta-teaser[...]),
+        # direkt den Inhalt unter `base_key` extrahieren (kein `#meta-teaser[{0}]`-Wrapper!)
+        if len(nested) == 1 and nested[0][0] == 0 and nested[0][1] == len(stripped_raw):
+            _emit_recursive(base_key, nested[0][3].strip())
+            return
+
+        outer_text = stripped_raw
         for idx, (s_idx, e_idx, func_name, _) in reversed(list(enumerate(nested))):
             outer_text = f"{outer_text[:s_idx]}#{func_name}[{{{idx}}}]{outer_text[e_idx:]}"
 
@@ -435,6 +443,7 @@ def extract_translatable_segments(
 
         for idx, (_, _, func_name, inner_text) in enumerate(nested):
             _emit_recursive(f"{base_key}~{func_name}{idx}", inner_text.strip())
+
 
     for block in blocks:
         if not isinstance(block, LabeledBlock) or block.label.startswith("_"):
@@ -465,12 +474,25 @@ def resolve_block_translations(
     merged: dict[str, str] = dict(db_translations)
 
     def _reassemble_recursive(base_key: str, raw_text: str) -> str | None:
+        stripped_raw = raw_text.strip()
+        nested = _extract_nested_inline_calls(stripped_raw)
+
+        # If the entire block is a single `#macro[...]` wrapper (e.g. `#meta-teaser[...]`),
+        # reassemble the inner content directly under `base_key` and re-wrap it.
+        if len(nested) == 1 and nested[0][0] == 0 and nested[0][1] == len(stripped_raw):
+            func_name = nested[0][2]
+            inner_res = _reassemble_recursive(base_key, nested[0][3].strip())
+            if inner_res is not None:
+                wrapped = f"#{func_name}[{inner_res}]"
+                merged[base_key] = wrapped
+                return wrapped
+            return None
+
         if base_key in db_translations:
             outer_translated = db_translations[base_key]
             has_any = True
         else:
-            nested = _extract_nested_inline_calls(raw_text)
-            outer_source = raw_text
+            outer_source = stripped_raw
             for idx, (s_idx, e_idx, func_name, _) in reversed(list(enumerate(nested))):
                 outer_source = f"{outer_source[:s_idx]}#{func_name}[{{{idx}}}]{outer_source[e_idx:]}"
 
@@ -486,7 +508,6 @@ def resolve_block_translations(
                 ]
                 outer_translated = " ".join(translated_parts)
 
-        nested = _extract_nested_inline_calls(raw_text)
         for idx, (_, _, func_name, inner_text) in enumerate(nested):
             sub_key = f"{base_key}~{func_name}{idx}"
             sub_translated = _reassemble_recursive(sub_key, inner_text.strip())
@@ -504,6 +525,7 @@ def resolve_block_translations(
             merged[base_key] = outer_translated
             return outer_translated
         return None
+
 
     for block in blocks:
         if not isinstance(block, LabeledBlock) or block.label.startswith("_"):

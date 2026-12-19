@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import uuid
 import yaml
+import stripe
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -149,6 +150,9 @@ def create_checkout(
             detail="Stripe ist nicht konfiguriert (STRIPE_SECRET_KEY fehlt).",
         )
 
+    # Keep import stripe inside create_checkout() in shop_routes.py
+    # that way BOOKFLOW_DEV_CHECKOUT=true works without even initializing Stripe,
+    # and live Stripe Checkout sessions work as soon as STRIPE_SECRET_KEY is configured
     import stripe
 
     stripe.api_key = stripe_key

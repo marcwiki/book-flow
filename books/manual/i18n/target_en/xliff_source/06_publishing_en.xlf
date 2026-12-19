@@ -86,9 +86,11 @@
         <source xml:lang="de">- *`pod`* (optional): Definiert die physischen Druckspezifikationen für Print-on-Demand-Ausgaben (`trim_width_mm`, `trim_height_mm`, `bleed_mm` für den Beschnitt sowie `paper_thickness_mm` zur automatischen Berechnung der Buchrückenbreite).</source>
         <target xml:lang="en" state="translated">- *`pod`* (optional): Defines the physical printing specifications for print-on-demand editions (`trim_width_mm`, `trim_height_mm`, `bleed_mm` for the trim, and `paper_thickness_mm` for automatically calculating the spine width).</target>
       </trans-unit>
-      <trans-unit id="p:cfg-hide-1" approved="yes">
-        <source xml:lang="de">- *Unterstrich-Konvention (`_`)*: Layout-Makros und technische String-Argumente mit führendem Unterstrich (z. B. `_key: "book-title"`) werden beim Übersetzungsexport automatisch übersprungen.</source>
-        <target xml:lang="en" state="translated">- *Underscore convention (`_`)*: Layout macros and technical string arguments that begin with an underscore (e.g., `_key: "book-title"`) are automatically skipped during translation export.</target>
+      <trans-unit id="p:cfg-hide-1:0">
+        <source xml:lang="de">- *Unterstrich-Konvention (`_`)*: Layout-Makros und technische String-Argumente mit führendem Unterstrich (z.</source>
+      </trans-unit>
+      <trans-unit id="p:cfg-hide-1:1">
+        <source xml:lang="de">B. `_key: "book-title"`) werden beim Übersetzungsexport automatisch übersprungen.</source>
       </trans-unit>
       <trans-unit id="h2:customizing" approved="yes">
         <source xml:lang="de">Layouts und Styles anpassen (Forking &amp; Overrides)</source>
@@ -110,9 +112,11 @@
         <source xml:lang="de">- *Projektspezifisches CSS ohne Fork*: Über den Parameter `project.stylesheet` in der jeweiligen `config.yaml` lässt sich für ein einzelnes Buch eine eigene `.css`-Datei hinterlegen, ohne das installierte Paket zu verändern.</source>
         <target xml:lang="en" state="translated">- *Project-specific CSS without forking*: Using the `project.stylesheet` parameter in the respective `config.yaml` file, you can specify a custom `.css` file for a single book without modifying the installed package.</target>
       </trans-unit>
-      <trans-unit id="p:custom-list-4" approved="yes">
-        <source xml:lang="de">- *Vollständige Anpassung per Fork*: Wer eigene Typst-Makros oder das zentrale CSS direkt weiterentwickeln möchte, erstellt einen Fork des Repositorys und installiert das Paket im Entwicklermodus (`pip install -e ".[server]"`). Änderungen an den Dateien in `source/assets/typst/` oder `source/assets/styles.css` werden beim nächsten Aufruf von `bookflow-xlate build` oder `bookflow-publish build` sofort wirksam.</source>
-        <target xml:lang="en" state="translated">- *Full customization via fork*: If you want to further develop your own Typst macros or the central CSS, create a fork of the repository and install the package in developer mode (`pip install -e ".[server]"`). Changes to the files in `source/assets/typst/` or `source/assets/styles.css` take effect immediately the next time you run `bookflow-xlate build` or `bookflow-publish build`.</target>
+      <trans-unit id="p:custom-list-4:0">
+        <source xml:lang="de">- *Vollständige Anpassung per Fork*: Wer eigene Typst-Makros oder das zentrale CSS direkt weiterentwickeln möchte, erstellt einen Fork des Repositorys und installiert das Paket im Entwicklermodus (`pip install -e ".[server]"`).</source>
+      </trans-unit>
+      <trans-unit id="p:custom-list-4:1">
+        <source xml:lang="de">Änderungen an den Dateien in `source/assets/typst/` oder `source/assets/styles.css` werden beim nächsten Aufruf von `bookflow-xlate build` oder `bookflow-publish build` sofort wirksam.</source>
       </trans-unit>
       <trans-unit id="h2:verleger-cli" approved="yes">
         <source xml:lang="de">Verleger-CLI (`bookflow-publish`) und Batch-Produktion</source>
@@ -122,13 +126,18 @@
         <source xml:lang="de">Während Übersetzer mit dem schlanken Werkzeug `bookflow-xlate` an einzelnen Büchern arbeiten, bietet `bookflow-publish` erweiterte Produktionsfunktionen für Verlage und Auslieferung:</source>
         <target xml:lang="en" state="translated">While translators use the lightweight `bookflow-xlate` tool to work on individual books, `bookflow-publish` offers advanced production features for publishers and distribution:</target>
       </trans-unit>
+      <trans-unit id="raw:pub-cli-examples">
+        <source xml:lang="de">#raw( block: true, "# Alle Bücher im Workspace auf einmal bauen\nbookflow-publish all --all-books\n\n# Personalisierte Käufer-Edition mit Social DRM und ZIP-Bundle erzeugen\nbookflow-publish build books/buch_1/config.yaml \\\n --watermark \"Max Muster|ORD-2026-1042\" \\\n --bundle --lang de", )</source>
+      </trans-unit>
       <trans-unit id="h2:verlag-drm" approved="yes">
         <source xml:lang="de">Direktvertrieb und Social DRM (Exlibris &amp; Fingerprinting)</source>
         <target xml:lang="en" state="translated">Direct Sales and Social DRM (Exlibris &amp; Fingerprinting)</target>
       </trans-unit>
-      <trans-unit id="p:verlag-drm-1" approved="yes">
-        <source xml:lang="de">Für den Direktverkauf über den eigenen Verlags-Webshop enthält Book-Flow ein integriertes Social-DRM-System. Anstatt ehrliche Käufer mit restriktiven Kopierschutz-Servern zu verärgern, erhält jedes verkaufte Exemplar beim Kauf automatisch eine individuelle Kennzeichnung.</source>
-        <target xml:lang="en" state="translated">Book-Flow includes a built-in Social DRM system for direct sales through the publisher's own online store. Instead of frustrating honest buyers with restrictive copy-protection servers, each copy sold is automatically assigned a unique identifier at the time of purchase.</target>
+      <trans-unit id="p:verlag-drm-1:0">
+        <source xml:lang="de">Für den Direktverkauf über den eigenen Verlags-Webshop enthält Book-Flow ein integriertes Social-DRM-System.</source>
+      </trans-unit>
+      <trans-unit id="p:verlag-drm-1:1">
+        <source xml:lang="de">Anstatt ehrliche Käufer mit restriktiven Kopierschutz-Servern zu verärgern, erhält jedes verkaufte Exemplar beim Kauf automatisch eine individuelle Kennzeichnung.</source>
       </trans-unit>
       <trans-unit id="p:verlag-drm-list-1" approved="yes">
         <source xml:lang="de">- *Sichtbares Exlibris*: Auf der ersten Seite von PDF, EPUB und HTML erscheint ein dezenter Lizenzvermerk mit dem Namen des Käufers und der Bestellnummer.</source>
@@ -154,17 +163,24 @@
         <source xml:lang="de">- *Dynamische Buchrücken-Berechnung*: Nach dem Satz des Buchblocks ermittelt die PoD-Engine (`gen_pod.py`) automatisch die exakte Seitenzahl, multipliziert sie mit der konfigurierten Papierstärke (`paper_thickness_mm`) und rendert über `pod-cover.typ` ein millimetergenaues Gesamt-Cover inklusive Beschnittzugabe (`bleed_mm`).</source>
         <target xml:lang="en" state="translated">- *Dynamic Book Spine Calculation*: After the book block is typeset, the PoD engine (`gen_pod.py`) automatically determines the exact number of pages, multiplies it by the configured paper thickness (`paper_thickness_mm`), and uses `pod-cover.typ` to render a complete cover accurate to the millimeter, including bleed (`bleed_mm`).</target>
       </trans-unit>
-      <trans-unit id="p:pod-list-2" approved="yes">
-        <source xml:lang="de">- *Multi-Provider-Routing (`fulfillment_service.py`)*: Über eine einheitliche Schnittstelle lassen sich Druckaufträge länderabhängig und flexibel an verschiedene Druckdienstleister wie *Gelato* (`gelato_provider.py`, z. B. für die Schweiz) oder *Lulu* (`lulu_provider.py`, z. B. für EU und weltweit) weiterleiten.</source>
-        <target xml:lang="en" state="translated">- *Multi-provider routing (`fulfillment_service.py`)*: Using a unified interface, print jobs can be flexibly routed to different print service providers based on the country, such as *Gelato* (`gelato_provider.py`, e.g., for Switzerland) or *Lulu* (`lulu_provider.py`, e.g., for the EU and worldwide).</target>
+      <trans-unit id="p:pod-list-2:0">
+        <source xml:lang="de">- *Multi-Provider-Routing (`fulfillment_service.py`)*: Über eine einheitliche Schnittstelle lassen sich Druckaufträge länderabhängig und flexibel an verschiedene Druckdienstleister wie *Gelato* (`gelato_provider.py`, z.</source>
+      </trans-unit>
+      <trans-unit id="p:pod-list-2:1">
+        <source xml:lang="de">B. für die Schweiz) oder *Lulu* (`lulu_provider.py`, z.</source>
+      </trans-unit>
+      <trans-unit id="p:pod-list-2:2">
+        <source xml:lang="de">B. für EU und weltweit) weiterleiten.</source>
       </trans-unit>
       <trans-unit id="h2:shop-webhook" approved="yes">
         <source xml:lang="de">Automatisierter Shop-Webhook &amp; Stripe-Integration</source>
         <target xml:lang="en" state="translated">Automated Store Webhook &amp; Stripe Integration</target>
       </trans-unit>
-      <trans-unit id="p:webhook-1" approved="yes">
-        <source xml:lang="de">Für den vollautomatischen Verkauf digitaler und gedruckter Ausgaben stellt Book-Flow einen FastAPI-Webhook (`source.interfaces.webhook_server`) mit nativer Stripe-Unterstützung (`stripe_adapter.py`) bereit. Eingehende Bestellungen werden kryptografisch verifiziert und vollautomatisch abgewickelt:</source>
-        <target xml:lang="en" state="translated">For the fully automated sale of digital and print editions, Book-Flow provides a FastAPI webhook (`source.interfaces.webhook_server`) with native Stripe support (`stripe_adapter.py`). Incoming orders are cryptographically verified and processed fully automatically:</target>
+      <trans-unit id="p:webhook-1:0">
+        <source xml:lang="de">Für den vollautomatischen Verkauf digitaler und gedruckter Ausgaben stellt Book-Flow einen FastAPI-Webhook (`source.interfaces.webhook_server`) mit nativer Stripe-Unterstützung (`stripe_adapter.py`) bereit.</source>
+      </trans-unit>
+      <trans-unit id="p:webhook-1:1">
+        <source xml:lang="de">Eingehende Bestellungen werden kryptografisch verifiziert und vollautomatisch abgewickelt:</source>
       </trans-unit>
       <trans-unit id="p:webhook-list-1" approved="yes">
         <source xml:lang="de">- *Produktkatalog (`shop_catalog.yaml`)*: Verknüpft Shop-Artikelnummern (SKUs) mit den jeweiligen Buch-Konfigurationen, Zielsprachen sowie der Versandart (digitales ZIP-Bundle mit Social DRM oder physischer PoD-Druckauftrag).</source>
@@ -178,16 +194,17 @@
         <source xml:lang="de">Shop-Betrieb und Outbox-Queue (`bookflow-queue`)</source>
         <target xml:lang="en" state="translated">Store Operations and Outbox Queue (`bookflow-queue`)</target>
       </trans-unit>
-      <trans-unit id="p:queue-cli-1" approved="yes">
-        <source xml:lang="de">Damit auch bei vorübergehenden Netzwerk- oder API-Störungen eines Druckdienstleisters keine Bestellung verloren geht, verwaltet Book-Flow sämtliche Auslieferungsaufträge in einer transaktionalen SQLite-Outbox (`workspace/orders.db`). Mit dem Werkzeug `bookflow-queue` lassen sich offene oder fehlgeschlagene Jobs jederzeit einsehen und gezielt neu anstoßen:</source>
-        <target xml:lang="en" state="translated">To ensure that no orders are lost even in the event of temporary network or API outages at a printing service provider, Book-Flow manages all delivery orders in a transactional SQLite outbox (`workspace/orders.db`). Using the `bookflow-queue` tool, you can view pending or failed jobs at any time and manually resubmit them:</target>
+      <trans-unit id="p:queue-cli-1:0">
+        <source xml:lang="de">Damit auch bei vorübergehenden Netzwerk- oder API-Störungen eines Druckdienstleisters keine Bestellung verloren geht, verwaltet Book-Flow sämtliche Auslieferungsaufträge in einer transaktionalen SQLite-Outbox (`workspace/orders.db`).</source>
       </trans-unit>
-      <trans-unit id="box:verlag-summary.title" approved="yes">
-        <source xml:lang="de">Fazit für Verlage:</source>
-        <target xml:lang="en" state="translated">Conclusion for publishers:</target>
+      <trans-unit id="p:queue-cli-1:1">
+        <source xml:lang="de">Mit dem Werkzeug `bookflow-queue` lassen sich offene oder fehlgeschlagene Jobs jederzeit einsehen und gezielt neu anstoßen:</source>
+      </trans-unit>
+      <trans-unit id="raw:queue-cli-examples">
+        <source xml:lang="de">#raw( block: true, "# Fehlgeschlagene Auslieferungs- oder Druckaufträge anzeigen\nbookflow-queue list --status failed\n\n# Einzelnen Auftrag anhand seiner Job-ID sofort wiederholen\nbookflow-queue retry 42\n\n# Alle fehlgeschlagenen Aufträge auf einmal zurücksetzen\nbookflow-queue retry-all-failed", )</source>
       </trans-unit>
       <trans-unit id="box:verlag-summary" approved="yes">
-        <source xml:lang="de">Book-Flow verbindet traditionelle Buchsatz-Ästhetik mit moderner Software-Automatisierung – ohne Lizenzkosten, ohne Herstellerabhängigkeit und mit voller Kontrolle über alle Produktionsdaten.</source>
+        <source xml:lang="de">#summary-box( title: "Fazit für Verlage:", )[Book-Flow verbindet traditionelle Buchsatz-Ästhetik mit moderner Software-Automatisierung – ohne Lizenzkosten, ohne Herstellerabhängigkeit und mit voller Kontrolle über alle Produktionsdaten.]</source>
         <target xml:lang="en" state="translated">Book-Flow combines traditional typesetting aesthetics with modern software automation—with no licensing fees, no vendor lock-in, and full control over all production data.</target>
       </trans-unit>
     </body>

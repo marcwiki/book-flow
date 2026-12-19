@@ -1,0 +1,13 @@
+{$BOOKFLOW_DOMAIN:localhost} {
+	encode zstd gzip
+
+	# Allow large Typst asset uploads or full book bundle downloads
+	request_body {
+		max_size 100MB
+	}
+
+	reverse_proxy bookflow:8000 {
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

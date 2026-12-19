@@ -167,6 +167,20 @@ def sync_book_segments(
                 (book_id, file_stem),
             )
 
+        # Verwaiste book_translations bereinigen (falls vorhanden)
+        conn.execute(
+            """
+            DELETE FROM book_translations
+            WHERE book_id = ? AND file_stem = ?
+              AND segment_key NOT IN (
+                  SELECT segment_key FROM book_segments
+                  WHERE book_id = ? AND file_stem = ?
+              )
+            """,
+            (book_id, file_stem, book_id, file_stem),
+        )
+
+
 
 def load_target_translations_from_db(
     db_path: Path,

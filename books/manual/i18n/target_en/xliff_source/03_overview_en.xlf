@@ -38,17 +38,53 @@
         <source xml:lang="de">Entstehungsgeschichte und Architektur</source>
         <target xml:lang="en" state="translated">History and Architecture</target>
       </trans-unit>
-      <trans-unit id="p_id_9" approved="yes">
-        <source xml:lang="de">Zu Beginn nahm ich an, dass der EPUB-3-Standard eine sinnvolle Basis sein könnte, und habe mit allerlei PDF-Generatoren versucht, ein komplexeres Format zu erstellen. Dies gelang mir einzig mit dem Prince-Generator einigermassen, was leider nicht Open Source ist und auch sehr aufwendig werden kann, wenn die Vorgaben komplex sind. Die Idee war für mich verlockend: eine Single Source of Truth im EPUB-3-Format, und daraus sollten die PDF-Formate erstellt werden. Ein Buch wäre so automatisch als Print-Medium wie auch als EPUB verfügbar. Da ein EPUB intern HTML verwendet, war die Einbindung von OmegaT als Übersetzungsumgebung gut unterstützt. Diesen Ansatz musste ich irgendwann als gescheitert betrachten, da die mir verfügbaren Open-Source-PDF-Generatoren eine präzise Gestaltung von PDF-Formaten nicht unterstützt haben.</source>
-        <target xml:lang="en" state="translated">At first, I assumed that the EPUB 3 standard might be a good starting point, so I tried using all kinds of PDF generators to create a more complex format. I was only able to do this reasonably well using the Prince Generator, which, unfortunately, is not open source and can also be very time-consuming when the specifications are complex. I found the idea appealing—a single source of truth in the EPUB 3 format, from which the PDF files would be generated. A book would automatically be available both as a print publication and as an ePub. Since an ePub uses HTML internally, the integration of OmegaT as a translation environment was well supported. At some point, I had to conclude that this approach had failed, since the open-source PDF generators available to me did not support precise formatting of PDF files.</target>
+      <trans-unit id="p_id_9:0" approved="yes">
+        <source xml:lang="de">Zu Beginn nahm ich an, dass der EPUB-3-Standard eine sinnvolle Basis sein könnte, und habe mit allerlei PDF-Generatoren versucht, ein komplexeres Format zu erstellen.</source>
+        <target xml:lang="en" state="translated">At first, I assumed that the EPUB-3 standard might be a good starting point, so I tried using all sorts of PDF generators to create a more complex format.</target>
       </trans-unit>
-      <trans-unit id="p_id_10" approved="yes">
-        <source xml:lang="de">Also habe ich meinen Blickwinkel darauf gerichtet, welche Umgebungen es überhaupt gibt, die eine effiziente und präzise Umsetzung von PDF-Formaten erlauben. Dabei bin ich auf Typst gestossen, das meistens in akademischen Umgebungen verwendet wird und unter vielem anderen auch die Darstellung von mathematischen Formeln erlaubt. Auf jeden Fall unterstützt Typst die Umsetzung von Texten nach PDF bestens – man muss ja nicht das ganze Funktionsspektrum nutzen. Ein weiterer grosser Vorteil von Typst liegt in seinen Möglichkeiten zur Standardisierung und Vereinheitlichung von Formaten. Bei der Übersetzung einer ganzen Buchreihe mit ähnlichen oder gleichen Formaten kann man so auf eine einzige Bibliothek von Formatierungsfunktionen zurückgreifen, und alle Bücher der Reihe werden in allen Sprachen gleich formatiert, sofern die Sprachen von links nach rechts und von oben nach unten geschrieben werden.</source>
-        <target xml:lang="en" state="translated">So I focused my attention on identifying which environments actually exist that allow for the efficient and precise implementation of PDF formats. In the process, I came across Typst, which is mostly used in academic settings and, among other things, allows for the display of mathematical formulas. In any case, Typst does an excellent job of converting text to PDF—you don't have to use the full range of features. Another major advantage of Typst is its ability to standardize and unify formats. When translating an entire book series with similar or identical formats, you can use a single library of formatting functions, and all books in the series will be formatted identically in all languages, provided those languages are written from left to right and top to bottom.</target>
+      <trans-unit id="p_id_9:1" approved="yes">
+        <source xml:lang="de">Dies gelang mir einzig mit dem Prince-Generator einigermassen, was leider nicht Open Source ist und auch sehr aufwendig werden kann, wenn die Vorgaben komplex sind.</source>
+        <target xml:lang="en" state="translated">I was only able to do this reasonably well using the Prince Generator, which, unfortunately, is not open source and can also be very time-consuming if the specifications are complex.</target>
       </trans-unit>
-      <trans-unit id="p_id_11" approved="yes">
-        <source xml:lang="de">Allerdings konnte ich zunächst meine OmegaT-Übersetzungsumgebung nicht auf Typst-Dateien anwenden, es gab keine Filter mit ausreichender Funktionalität. Also habe ich ein Programm geschrieben, das Typst-Dateien in eine für OmegaT lesbare Struktur bringt. Dabei erhält jeder Absatz in Typst ein Label mit einer ID, und diese ID ist dann der Schlüssel zu den Texten in OmegaT. Die Book-Flow-Engine nimmt das Originaldokument und die übersetzten Texte und erstellt daraus sowohl die übersetzte Typst-Struktur als auch direkt PDF, EPUB 3, HTML und einen Obsidian-Vault.</source>
-        <target xml:lang="en" state="translated">However, at first I was unable to use my OmegaT translation environment with Typst files; there were no filters with sufficient functionality. So I wrote a program that converts Typst files into a format that OmegaT can read. In this process, each paragraph in Typst is assigned a label with an ID, and this ID then serves as the key to the texts in OmegaT. The Book Flow Engine takes the original document and the translated texts and uses them to generate both the translated Typst structure and, directly, PDF, EPUB 3, HTML, and an Obsidian Vault.</target>
+      <trans-unit id="p_id_9:2" approved="yes">
+        <source xml:lang="de">Die Idee war für mich verlockend: eine Single Source of Truth im EPUB-3-Format, und daraus sollten die PDF-Formate erstellt werden.</source>
+        <target xml:lang="en" state="translated">The idea appealed to me: a single source of truth in EPUB-3 format, from which the PDF files would be generated.</target>
+      </trans-unit>
+      <trans-unit id="p_id_9:3">
+        <source xml:lang="de">Ein Buch wäre so automatisch als Print-Medium wie auch als EPUB verfügbar.</source>
+      </trans-unit>
+      <trans-unit id="p_id_9:4">
+        <source xml:lang="de">Da ein EPUB intern HTML verwendet, war die Einbindung von OmegaT als Übersetzungsumgebung gut unterstützt.</source>
+      </trans-unit>
+      <trans-unit id="p_id_9:5">
+        <source xml:lang="de">Diesen Ansatz musste ich irgendwann als gescheitert betrachten, da die mir verfügbaren Open-Source-PDF-Generatoren eine präzise Gestaltung von PDF-Formaten nicht unterstützt haben.</source>
+      </trans-unit>
+      <trans-unit id="p_id_10:0">
+        <source xml:lang="de">Also habe ich meinen Blickwinkel darauf gerichtet, welche Umgebungen es überhaupt gibt, die eine effiziente und präzise Umsetzung von PDF-Formaten erlauben.</source>
+      </trans-unit>
+      <trans-unit id="p_id_10:1">
+        <source xml:lang="de">Dabei bin ich auf Typst gestossen, das meistens in akademischen Umgebungen verwendet wird und unter vielem anderen auch die Darstellung von mathematischen Formeln erlaubt.</source>
+      </trans-unit>
+      <trans-unit id="p_id_10:2">
+        <source xml:lang="de">Auf jeden Fall unterstützt Typst die Umsetzung von Texten nach PDF bestens – man muss ja nicht das ganze Funktionsspektrum nutzen.</source>
+      </trans-unit>
+      <trans-unit id="p_id_10:3">
+        <source xml:lang="de">Ein weiterer grosser Vorteil von Typst liegt in seinen Möglichkeiten zur Standardisierung und Vereinheitlichung von Formaten.</source>
+      </trans-unit>
+      <trans-unit id="p_id_10:4">
+        <source xml:lang="de">Bei der Übersetzung einer ganzen Buchreihe mit ähnlichen oder gleichen Formaten kann man so auf eine einzige Bibliothek von Formatierungsfunktionen zurückgreifen, und alle Bücher der Reihe werden in allen Sprachen gleich formatiert, sofern die Sprachen von links nach rechts und von oben nach unten geschrieben werden.</source>
+      </trans-unit>
+      <trans-unit id="p_id_11:0">
+        <source xml:lang="de">Allerdings konnte ich zunächst meine OmegaT-Übersetzungsumgebung nicht auf Typst-Dateien anwenden, es gab keine Filter mit ausreichender Funktionalität.</source>
+      </trans-unit>
+      <trans-unit id="p_id_11:1">
+        <source xml:lang="de">Also habe ich ein Programm geschrieben, das Typst-Dateien in eine für OmegaT lesbare Struktur bringt.</source>
+      </trans-unit>
+      <trans-unit id="p_id_11:2">
+        <source xml:lang="de">Dabei erhält jeder Absatz in Typst ein Label mit einer ID, und diese ID ist dann der Schlüssel zu den Texten in OmegaT.</source>
+      </trans-unit>
+      <trans-unit id="p_id_11:3">
+        <source xml:lang="de">Die Book-Flow-Engine nimmt das Originaldokument und die übersetzten Texte und erstellt daraus sowohl die übersetzte Typst-Struktur als auch direkt PDF, EPUB 3, HTML und einen Obsidian-Vault.</source>
       </trans-unit>
       <trans-unit id="p_id_12" approved="yes">
         <source xml:lang="de">Damit ist das Typst-Originaldokument meine "Single Source of Truth" und gibt die Struktur sowie das Format für alle daraus abgeleiteten Sprachen und Zielformate vor.</source>
@@ -62,21 +98,27 @@
         <source xml:lang="de">Warum scheitert das einfache Kopieren von Typst-Dateien bei wachsenden Buchprojekten?</source>
         <target xml:lang="en" state="translated">Why does simply copying Typst files fail as book projects grow?</target>
       </trans-unit>
-      <trans-unit id="p:intro-1" approved="yes">
-        <source xml:lang="de">Wer ein Buch oder eine umfangreiche Dokumentation in Typst schreibt und in mehrere Sprachen übersetzen möchte, stösst schnell auf ein klassisches Problem. Kopiert man die `.typ`-Dateien für jede Sprache und übersetzt direkt im Quelltext, laufen Layout und Inhalt auseinander.</source>
-        <target xml:lang="en" state="translated">Anyone who writes a book or a lengthy document in Typst and wants to translate it into multiple languages will quickly run into a common problem. If you copy the `.typ` files for each language and translate directly in the source code, the layout and content will become mismatched.</target>
+      <trans-unit id="p:intro-1:0">
+        <source xml:lang="de">Wer ein Buch oder eine umfangreiche Dokumentation in Typst schreibt und in mehrere Sprachen übersetzen möchte, stösst schnell auf ein klassisches Problem.</source>
       </trans-unit>
-      <trans-unit id="p:intro-2" approved="yes">
-        <source xml:lang="de">Jede spätere Anpassung an Schriftgrössen, Abständen oder Makros muss dann mühsam in jeder einzelnen Sprachdatei nachgezogen werden. Gleichzeitig fehlen in einem reinen Texteditor wichtige Werkzeuge professioneller Übersetzer wie Translation Memories und Terminologie-Datenbanken.</source>
-        <target xml:lang="en" state="translated">Any subsequent adjustments to font sizes, spacing, or macros must then be painstakingly applied to each individual language file. At the same time, a basic text editor lacks important tools used by professional translators, such as translation memories and terminology databases.</target>
+      <trans-unit id="p:intro-1:1">
+        <source xml:lang="de">Kopiert man die `.typ`-Dateien für jede Sprache und übersetzt direkt im Quelltext, laufen Layout und Inhalt auseinander.</source>
+      </trans-unit>
+      <trans-unit id="p:intro-2:0">
+        <source xml:lang="de">Jede spätere Anpassung an Schriftgrössen, Abständen oder Makros muss dann mühsam in jeder einzelnen Sprachdatei nachgezogen werden.</source>
+      </trans-unit>
+      <trans-unit id="p:intro-2:1">
+        <source xml:lang="de">Gleichzeitig fehlen in einem reinen Texteditor wichtige Werkzeuge professioneller Übersetzer wie Translation Memories und Terminologie-Datenbanken.</source>
       </trans-unit>
       <trans-unit id="h2:loesung" approved="yes">
         <source xml:lang="de">Die Lösung: Trennung von Inhalt und Layout</source>
         <target xml:lang="en" state="translated">The Solution: Separating Content from Layout</target>
       </trans-unit>
-      <trans-unit id="p:loesung-1" approved="yes">
-        <source xml:lang="de">Book-Flow schlägt eine Brücke zwischen der modernen Satzwelt von Typst, etablierten Übersetzungsprogrammen (CAT-Tools) und dem Multi-Channel-Publishing. Statt rohe Typst-Dateien manuell zu duplizieren, extrahiert die Engine ausschliesslich die übersetzbaren Texte in standardisierte Java-`.properties`-Dateien.</source>
-        <target xml:lang="en" state="translated">Book-Flow bridges the gap between Typst's modern typesetting environment, established translation software (CAT tools), and multi-channel publishing. Instead of manually duplicating raw Typst files, the engine extracts only the translatable text into standardized Java `.properties` files.</target>
+      <trans-unit id="p:loesung-1:0">
+        <source xml:lang="de">Book-Flow schlägt eine Brücke zwischen der modernen Satzwelt von Typst, etablierten Übersetzungsprogrammen (CAT-Tools) und dem Multi-Channel-Publishing.</source>
+      </trans-unit>
+      <trans-unit id="p:loesung-1:1">
+        <source xml:lang="de">Statt rohe Typst-Dateien manuell zu duplizieren, extrahiert die Engine ausschliesslich die übersetzbaren Texte in standardisierte Java-`.properties`-Dateien.</source>
       </trans-unit>
       <trans-unit id="p:loesung-2" approved="yes">
         <source xml:lang="de">Beim Build-Schritt setzt Book-Flow die Zieltexte wieder exakt in die ursprüngliche Struktur ein und erzeugt daraus in einem Durchgang druckfertige PDFs, EPUB-3-E-Books, Webseiten sowie verlinkte Obsidian-Notizen – auf Wunsch inklusive individuellem Käufer-Wasserzeichen (Social DRM).</source>
@@ -86,13 +128,17 @@
         <source xml:lang="de">Mehrwert für Verlage und Produktion</source>
         <target xml:lang="en" state="translated">Added Value for Publishers and Production</target>
       </trans-unit>
-      <trans-unit id="p:verlag-wirt-1" approved="yes">
-        <source xml:lang="de">In klassischen Verlagsabläufen verursacht jede zusätzliche Sprachausgabe erhebliche Nachsatz- und Korrekturkosten. Wird ein Buch in drei Sprachen und vier Formaten (Print, EPUB, Web, Wissensdatenbank) gepflegt, entstehen zwölf getrennte Dateien, die bei jeder Textänderung manuell synchronisiert werden müssen.</source>
-        <target xml:lang="en" state="translated">In traditional publishing workflows, each additional language edition incurs significant costs for reprinting and proofreading. If a book is maintained in three languages and four formats (print, EPUB, web, knowledge base), this results in twelve separate files that must be manually synchronized whenever the text is changed.</target>
+      <trans-unit id="p:verlag-wirt-1:0">
+        <source xml:lang="de">In klassischen Verlagsabläufen verursacht jede zusätzliche Sprachausgabe erhebliche Nachsatz- und Korrekturkosten.</source>
       </trans-unit>
-      <trans-unit id="p:verlag-wirt-2" approved="yes">
-        <source xml:lang="de">Book-Flow reduziert diesen Aufwand auf eine einzige Quelldatei. Layout-Anpassungen an Typografie, Seitenrändern oder Cover-Elementen werden einmalig in der Vorlagenbibliothek vorgenommen und wirken sich beim nächsten Build automatisch auf sämtliche Sprachen und Ausgabeformate aus.</source>
-        <target xml:lang="en" state="translated">Book-Flow reduces this effort to a single source file. Layout adjustments to typography, page margins, or cover elements are made once in the template library and automatically apply to all languages and output formats during the next build.</target>
+      <trans-unit id="p:verlag-wirt-1:1">
+        <source xml:lang="de">Wird ein Buch in drei Sprachen und vier Formaten (Print, EPUB, Web, Wissensdatenbank) gepflegt, entstehen zwölf getrennte Dateien, die bei jeder Textänderung manuell synchronisiert werden müssen.</source>
+      </trans-unit>
+      <trans-unit id="p:verlag-wirt-2:0">
+        <source xml:lang="de">Book-Flow reduziert diesen Aufwand auf eine einzige Quelldatei.</source>
+      </trans-unit>
+      <trans-unit id="p:verlag-wirt-2:1">
+        <source xml:lang="de">Layout-Anpassungen an Typografie, Seitenrändern oder Cover-Elementen werden einmalig in der Vorlagenbibliothek vorgenommen und wirken sich beim nächsten Build automatisch auf sämtliche Sprachen und Ausgabeformate aus.</source>
       </trans-unit>
       <trans-unit id="p:verlag-list-1" approved="yes">
         <source xml:lang="de">- *Keine Nachsatzkosten*: Neue Sprachen oder späte Textkorrekturen erfordern keinen manuellen Eingriff in das Layout.</source>
@@ -110,13 +156,24 @@
         <source xml:lang="de">Tool-Unabhängigkeit (Loose Coupling)</source>
         <target xml:lang="en" state="translated">Tool Independence (Loose Coupling)</target>
       </trans-unit>
-      <trans-unit id="p:coupling-1" approved="yes">
-        <source xml:lang="de">Das System ist bewusst nicht an ein bestimmtes Übersetzungsprogramm gebunden. Da als Austauschformat gewöhnliche `.properties`-Dateien dienen, lässt sich der Workflow problemlos mit Programmen wie OmegaT, Poedit, Weblate oder Crowdin verbinden.</source>
-        <target xml:lang="en" state="translated">The system is intentionally not tied to any specific translation program. Since standard `.properties` files are used as the exchange format, the workflow can be easily integrated with programs such as OmegaT, Poedit, Weblate, or Crowdin.</target>
+      <trans-unit id="p:coupling-1:0">
+        <source xml:lang="de">Das System ist bewusst nicht an ein bestimmtes Übersetzungsprogramm gebunden.</source>
+      </trans-unit>
+      <trans-unit id="p:coupling-1:1">
+        <source xml:lang="de">Da als Austauschformat gewöhnliche `.properties`-Dateien dienen, lässt sich der Workflow problemlos mit Programmen wie OmegaT, Poedit, Weblate oder Crowdin verbinden.</source>
       </trans-unit>
       <trans-unit id="p:coupling-2" approved="yes">
         <source xml:lang="de">Wechselt ein Autor später das Übersetzungswerkzeug, bleiben sämtliche Typst-Quelldateien und die Projekt-Konfiguration unverändert.</source>
         <target xml:lang="en" state="translated">If an author switches to a different translation tool later on, all Typst source files and the project configuration remain unchanged.</target>
+      </trans-unit>
+      <trans-unit id="blk_318014bd09d2">
+        <source xml:lang="de">Arbeitsplätze: Web-Studio &amp; Desktop-App</source>
+      </trans-unit>
+      <trans-unit id="blk_5145835afabb">
+        <source xml:lang="de">Book-Flow stellt Autoren, Übersetzern und Verlegern eine einheitliche Oberfläche auf Basis von SvelteKit und FastAPI zur Verfügung:</source>
+      </trans-unit>
+      <trans-unit id="blk_d7942629aa17">
+        <source xml:lang="de">- *Autoren-Arbeitsplatz:* Split-Screen mit Typst-Syntax-Highlighting, Linter-Prüfung beim Speichern und Live-PDF-Vorschau inklusive bidirektionaler 1-Klick-Synchronisation zwischen Quelltext und PDF-Seite. - *Offline-Desktop-App (Tauri v2):* Autoren können lokale Buchordner direkt öffnen, ohne Serververbindung schreiben und Entwürfe lokal mit dem installierten Typst-CLI kompilieren. - *Kunden-Bücherregal:* Käufer erhalten nach dem Stripe-Checkout dauerhaften Zugriff auf ihre erworbenen Editionen mit personalisiertem On-Demand-Wasserzeichen.</source>
       </trans-unit>
     </body>
   </file>
