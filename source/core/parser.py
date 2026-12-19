@@ -112,9 +112,14 @@ def _extract_call_details(
                             ]
                             if field_node and val_nodes:
                                 key = _node_text(source_bytes, field_node)
-                                val_raw = _node_text(source_bytes, val_nodes[-1])
+                                val_node = val_nodes[-1]
+                                val_raw = _node_text(source_bytes, val_node)
                                 if val_raw.startswith('"') and val_raw.endswith('"'):
                                     params[key] = val_raw[1:-1]
+                                elif val_node.type == "content" and val_raw.startswith("[") and val_raw.endswith("]"):
+                                    # Content argument like `label: [*Autor*]` -> keep exact key name for Typst
+                                    params[key] = val_raw[1:-1]
+
             curr = curr.child_by_field_name("item")
         else:
             break
@@ -134,8 +139,13 @@ def _is_standalone_directive(node: Node, source_bytes: bytes) -> bool:
     if inner.type in IGNORED_FUNCS:
         return True
     if inner.type == "call":
-        func_name, _, _ = _extract_call_details(inner, source_bytes)
-        return func_name in IGNORED_FUNCS or func_name in OUTLINE_FUNCS or func_name == "meta-set"
+        func_name, _, content_body = _extract_call_details(inner, source_bytes)
+        return (
+                func_name in IGNORED_FUNCS
+                or func_name in OUTLINE_FUNCS
+                or func_name == "meta-set"
+                or content_body is not None
+        )
     return False
 
 
