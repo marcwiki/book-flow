@@ -5,3 +5,5 @@
 #title-sub[Single-Source-of-Truth Multi-Format- & Multi-Language-Publishing for Typst-Books] <title:sub>
 #title-note-right[Handbuch & Referenzprojekt] <title:note>
 #title-publisher[Version 1.0.0 — Open-Source-Dokumentation] <title:pub>
+
+

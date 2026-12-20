@@ -1,0 +1,76 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="04_role_translator.typ" source-language="de" target-language="en" datatype="plaintext">
+    <body>
+      <trans-unit id="blk_2c772bc75293">
+        <source xml:lang="de">Übersetzer &amp; Lektor: Mehrsprachigkeit mit Serien-Gedächtnis</source>
+      </trans-unit>
+      <trans-unit id="blk_eec5eb143b8e">
+        <source xml:lang="de">Sobald du in der *Book-Flow-Applikation* ein Buch- oder Serien-Objekt öffnest und darin die Rolle **Übersetzer** (oder **Lektor**) innehast, passt sich dein Arbeitsplatz sofort an: Die Bearbeitung des Typst-Quelltexts bleibt ausgeblendet, und die Oberfläche führt dich direkt in die freigegebenen Kapitel deiner Zielsprache.</source>
+      </trans-unit>
+      <trans-unit id="blk_711e24654c49">
+        <source xml:lang="de">Das gemeinsame Gedächtnis der Buch-Serie (Translation Memory)</source>
+      </trans-unit>
+      <trans-unit id="blk_80792f54ff77:0">
+        <source xml:lang="de">In Book-Flow wird kein Satz zweimal übersetzt.</source>
+      </trans-unit>
+      <trans-unit id="blk_80792f54ff77:1">
+        <source xml:lang="de">Jedes Buch – und über die gemeinsame Serien-Kennung (`series_id`) sogar eine ganze **Buch-Serie** – ist mit einer zentralen Übersetzungsdatenbank verbunden:</source>
+      </trans-unit>
+      <trans-unit id="blk_6c7a3f1d0cde">
+        <source xml:lang="de">- *Exakte Treffer (100 % Match):* Wurde ein Satz oder Fachbegriff bereits an anderer Stelle im Buch oder in einem früheren Band der Serie übersetzt, wird die Übersetzung automatisch übernommen. - *Ähnliche Formulierungen (Fuzzy Matches):* Während du ein Segment anklickst, durchsucht die eingebaute Ähnlichkeitssuche (*SQLite FTS5 + RapidFuzz*) das gesamte Serien-Gedächtnis und zeigt dir die besten Vergleichstreffer inklusive prozentualer Übereinstimmung an. - *Verschachtelte Inhalte ohne Tag-Salat:* Fussnoten (`#footnote[{0}]`) oder hervorgehobene Kästen werden automatisch als eigene, saubere Sub-Segmente herausgelöst und nach der Übersetzung verlustfrei wieder an exakt der richtigen Stelle im Satz eingesetzt.</source>
+      </trans-unit>
+      <trans-unit id="blk_6c7a3f1d0cde~footnote0">
+        <source xml:lang="de">...</source>
+      </trans-unit>
+      <trans-unit id="blk_4546adbd128e.title">
+        <source xml:lang="de">Schutz vor verrutschten Übersetzungen</source>
+      </trans-unit>
+      <trans-unit id="blk_4546adbd128e">
+        <source xml:lang="de">Da jedes Segment über seinen eigenen Textinhalt identifiziert wird, bleiben alle bisherigen Übersetzungen erhalten, selbst wenn der Autor vorne neue Absätze einfügt oder Kapitel umstellt.</source>
+      </trans-unit>
+      <trans-unit id="blk_c725900adad3">
+        <source xml:lang="de">Zwei Wege zu übersetzen: Browser-CAT oder XLIFF 1.2</source>
+      </trans-unit>
+      <trans-unit id="blk_f42cd95dde49">
+        <source xml:lang="de">Book-Flow zwingt Übersetzern kein einzelnes Werkzeug auf, sondern bietet zwei gleichwertige Arbeitsweisen:</source>
+      </trans-unit>
+      <trans-unit id="blk_114739b4d454:0">
+        <source xml:lang="de">1. *Integriertes CAT-Studio im Browser:* Du arbeitest direkt in der Book-Flow-Applikation.</source>
+      </trans-unit>
+      <trans-unit id="blk_114739b4d454:1">
+        <source xml:lang="de">Links steht der Originalsatz, rechts dein Eingabefeld, darunter die Fuzzy-Treffer aus dem Translation Memory.</source>
+      </trans-unit>
+      <trans-unit id="blk_114739b4d454:2">
+        <source xml:lang="de">Mit `Ctrl+Enter` bestätigst du ein Segment und springst sofort zum nächsten unübersetzten Satz; mit `Alt+1` bis `Alt+5` übernimmst du einen TM-Vorschlag per Tastendruck.</source>
+      </trans-unit>
+      <trans-unit id="blk_114739b4d454:3">
+        <source xml:lang="de">2. *Externes CAT-Werkzeug (z.</source>
+      </trans-unit>
+      <trans-unit id="blk_114739b4d454:4">
+        <source xml:lang="de">B.</source>
+      </trans-unit>
+      <trans-unit id="blk_114739b4d454:5">
+        <source xml:lang="de">OmegaT) über XLIFF 1.2:* Für grosse Buchprojekte mit tausenden Segmenten exportiert Book-Flow standardisierte `.xlf`-Dateien (`bookflow-xlate extract`).</source>
+      </trans-unit>
+      <trans-unit id="blk_114739b4d454:6">
+        <source xml:lang="de">Du übersetzt in deiner gewohnten Desktop-Umgebung und spielst die fertigen Dateien per `bookflow-xlate import` nahtlos in das gemeinsame Serien-Gedächtnis zurück.</source>
+      </trans-unit>
+      <trans-unit id="blk_509c4f8895de.caption">
+        <source xml:lang="de">Das integrierte Übersetzungs-Studio: Quellsatz, Zieltext, Fortschrittsanzeige und prozentuale Fuzzy-Treffer aus dem Serien-TM.</source>
+      </trans-unit>
+      <trans-unit id="blk_ce85e397182c">
+        <source xml:lang="de">Die Perspektive des Lektors (Prüfen &amp; Freigeben)</source>
+      </trans-unit>
+      <trans-unit id="blk_d184290e5db2:0">
+        <source xml:lang="de">Der **Lektor** bildet die Brücke zwischen Autor, Übersetzern und Verleger.</source>
+      </trans-unit>
+      <trans-unit id="blk_d184290e5db2:1">
+        <source xml:lang="de">Je nach Zuweisung im Buch-Objekt prüft er entweder das Originalmanuskript oder die fertigen Zielsprachen:</source>
+      </trans-unit>
+      <trans-unit id="blk_19c746f7b717">
+        <source xml:lang="de">- *Status-Führung:* Übersetzte Entwürfe (`draft`) werden nach der stilistischen und fachlichen Prüfung auf *freigegeben (`approved`)* gesetzt. - *Kollisionsfreies Arbeiten:* Weil Autoren im Originaltext und Übersetzer sowie Lektoren in den Sprach-Segmenten arbeiten, blockieren sich die Rollen gegenseitig nicht – Änderungen fliessen bei jeder Synchronisation sauber zusammen.</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

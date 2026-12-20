@@ -149,7 +149,7 @@
 }
 
 /// Displays a highlighted "Conclusion" or "Key Points" block with a title column on the left.
-#let summary-box(title: "", body) = {
+#let summary-box(title: "", _type: "info", body) = {
   v(-3mm)
   block(width: 100%, breakable: false, above: 1.5em, below: 1.5em)[
     #grid(

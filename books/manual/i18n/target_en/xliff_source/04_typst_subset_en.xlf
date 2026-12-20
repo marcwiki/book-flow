@@ -129,16 +129,22 @@
         <source xml:lang="de">Die folgende Übersicht zeigt das Zusammenspiel von zweispaltigen Zeilen und Dialog-Makros im mehrsprachigen Satz:</source>
         <target xml:lang="en" state="translated">The following overview illustrates the interaction between two-column lines and dialog macros in multilingual typesetting:</target>
       </trans-unit>
+      <trans-unit id="row:demo-1.label">
+        <source xml:lang="de">*Autor*</source>
+      </trans-unit>
       <trans-unit id="row:demo-1" approved="yes">
-        <source xml:lang="de">#two-column-row( label: [*Autor*], )[Schreibt den deutschen Ausgangstext einmalig mit festen Labels.]</source>
+        <source xml:lang="de">Schreibt den deutschen Ausgangstext einmalig mit festen Labels.</source>
         <target xml:lang="en" state="translated">Write the German source text once using fixed labels.</target>
       </trans-unit>
+      <trans-unit id="row:demo-2.label">
+        <source xml:lang="de">*Book-Flow*</source>
+      </trans-unit>
       <trans-unit id="row:demo-2" approved="yes">
-        <source xml:lang="de">#two-column-row( label: [*Book-Flow*], )[Extrahiert alle Segmente verlustfrei in `.properties`-Dateien und baut daraus PDF, EPUB, HTML und Obsidian-Vault.]</source>
+        <source xml:lang="de">Extrahiert alle Segmente verlustfrei in `.properties`-Dateien und baut daraus PDF, EPUB, HTML und Obsidian-Vault.</source>
         <target xml:lang="en" state="translated">Extracts all segments losslessly into `.properties` files and uses them to create PDF, EPUB, HTML, and Obsidian Vault files.</target>
       </trans-unit>
       <trans-unit id="spk:author" approved="yes">
-        <source xml:lang="de">#speaker(big-indent: true)[Autor:]</source>
+        <source xml:lang="de">Autor:</source>
         <target xml:lang="en" state="translated">Author:</target>
       </trans-unit>
       <trans-unit id="p:dlg-1:0">
@@ -148,7 +154,7 @@
         <source xml:lang="de">Muss ich jetzt alle Übersetzungen neu ordnen?</source>
       </trans-unit>
       <trans-unit id="spk:translator" approved="yes">
-        <source xml:lang="de">#speaker(big-indent: true)[Übersetzer:]</source>
+        <source xml:lang="de">Übersetzer:</source>
         <target xml:lang="en" state="translated">Translator:</target>
       </trans-unit>
       <trans-unit id="p:dlg-2" approved="yes">
@@ -159,8 +165,12 @@
         <source xml:lang="de">Hinweis: Alle gezeigten Blöcke stammen direkt aus der eingebetteten Vorlagen-Bibliothek unter `/lib/mod.typ`.</source>
         <target xml:lang="en" state="translated">Note: All blocks shown come directly from the embedded template library located at `/lib/mod.typ`.</target>
       </trans-unit>
+      <trans-unit id="box:bp-summary.title" approved="yes">
+        <source xml:lang="de">Merksatz:</source>
+        <target xml:lang="en" state="translated">Mnemonic:</target>
+      </trans-unit>
       <trans-unit id="box:bp-summary" approved="yes">
-        <source xml:lang="de">#summary-box( title: "Merksatz:", )[Stabile Labels und ausgelagerte Makros sorgen dafür, dass Übersetzer im CAT-Tool ausschliesslich reinen Inhalt bearbeiten, während das Buchlayout zentral gesteuert bleibt.]</source>
+        <source xml:lang="de">Stabile Labels und ausgelagerte Makros sorgen dafür, dass Übersetzer im CAT-Tool ausschliesslich reinen Inhalt bearbeiten, während das Buchlayout zentral gesteuert bleibt.</source>
         <target xml:lang="en" state="translated">Stable labels and external macros ensure that translators work exclusively on the actual content in the CAT tool, while the book layout remains centrally controlled.</target>
       </trans-unit>
     </body>

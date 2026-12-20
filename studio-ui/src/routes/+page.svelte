@@ -243,7 +243,7 @@
 						</button>
 						<button
 							onclick={() => (workspaceMode = 'translate')}
-							disabled={!currentBook || currentBook.target_langs.length === 0 || user.user_id === 'offline-local'}
+							disabled={!currentBook || currentBook.target_langs.length === 0}
 							class="rounded px-2.5 py-1 font-medium transition-colors disabled:opacity-40"
 							style={workspaceMode === 'translate'
 								? 'background-color: var(--bf-surface); color: var(--bf-text);'

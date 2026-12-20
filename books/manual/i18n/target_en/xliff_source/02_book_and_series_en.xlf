@@ -1,0 +1,112 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="02_book_and_series.typ" source-language="de" target-language="en" datatype="plaintext">
+    <body>
+      <trans-unit id="blk_a05e5609700c" approved="yes">
+        <source xml:lang="de">Das Buch- und Buch-Serie-Objekt</source>
+        <target xml:lang="en" state="translated">The Book and Book Series Object</target>
+      </trans-unit>
+      <trans-unit id="blk_0c6977c20a52:0" approved="yes">
+        <source xml:lang="de">Im Zentrum von Book-Flow steht nicht eine einzelne Datei, sondern das **Buch-Objekt** – oder, wenn mehrere Bände zusammengehören, das **Buch-Serie-Objekt**.</source>
+        <target xml:lang="en" state="translated">At the heart of Book-Flow is not a single file, but the **book object**—or, if multiple volumes belong together, the **book series object**.</target>
+      </trans-unit>
+      <trans-unit id="blk_0c6977c20a52:1" approved="yes">
+        <source xml:lang="de">Dieses Kapitel zeigt, wie ein solches Objekt aufgebaut ist, wie Urheber ihre Hoheit über Rollen ausüben und wie das Buch seine Kopien synchronisiert und sich selbst in verschiedene Formate verwandelt.</source>
+        <target xml:lang="en" state="translated">This chapter explains how such an object is structured, how authors exercise control over roles, and how the book synchronizes its copies and converts itself into various formats.</target>
+      </trans-unit>
+      <trans-unit id="blk_8b5bae48c61c" approved="yes">
+        <source xml:lang="de">Buch und Buch-Serie: Gemeinsames Gedächtnis</source>
+        <target xml:lang="en" state="translated">Book and Book Series: Shared Memory</target>
+      </trans-unit>
+      <trans-unit id="blk_3e5d00d120c4" approved="yes">
+        <source xml:lang="de">Ein einzelnes Buch besteht aus seiner Konfiguration (`config.yaml`), den Quelltext-Kapiteln (`src_&lt;sprache&gt;/`), den Abbildungen (`images/`) und den Übersetzungsdaten (`i18n/`).</source>
+        <target xml:lang="en" state="translated">A single book consists of its configuration (`config.yaml`), the source code chapters (`src_&lt;language&gt;/`), the images (`images/`), and the translation data (`i18n/`).</target>
+      </trans-unit>
+      <trans-unit id="blk_146fb12d2a7b:0" approved="yes">
+        <source xml:lang="de">Gehören mehrere Bände zu einer *Buch-Serie* (beispielsweise eine mehrbändige Werkausgabe oder eine Fachbuchreihe), teilen sie sich eine gemeinsame Serien-Kennung (`series_id`).</source>
+        <target xml:lang="en" state="translated">If several volumes belong to a *book series* (such as a multi-volume collected works edition or a series of scholarly books), they share a common series identifier (`series_id`).</target>
+      </trans-unit>
+      <trans-unit id="blk_146fb12d2a7b:1" approved="yes">
+        <source xml:lang="de">Dadurch profitieren alle Bände von denselben Grundlagen:</source>
+        <target xml:lang="en" state="translated">As a result, all volumes benefit from the same foundational principles:</target>
+      </trans-unit>
+      <trans-unit id="blk_01ec14cf40a0" approved="yes">
+        <source xml:lang="de">- *Gemeinsames Translation Memory (TM):* Einmal übersetzte Begriffe, Eigennamen, wiederkehrende Formulierungen und Stilkonventionen stehen automatisch in allen Bänden der Serie als Treffer bereit. - *Einheitliche Typografie &amp; Makros:* Gestaltungsregeln und Spezialblöcke können serienweit wiederverwendet werden. - *Konsistente Rollenstruktur:* Die Stamm-Autoren, Übersetzer und Verleger einer Serie lassen sich bändeübergreifend einbinden.</source>
+        <target xml:lang="en" state="translated">- *Shared Translation Memory (TM):* Terms, proper nouns, recurring phrases, and stylistic conventions that have been translated once are automatically available as matches in all volumes of the series. - *Consistent typography &amp; macros:* Design rules and special blocks can be reused across the entire series. - *Consistent role structure:* The primary authors, translators, and publishers of a series can be integrated across all volumes.
+Enter translation… (Ctrl+Enter to confirm)</target>
+      </trans-unit>
+      <trans-unit id="blk_31bc47e8f25c">
+        <source xml:lang="de">Die Rollen im Buch und die Hoheit des Urhebers</source>
+      </trans-unit>
+      <trans-unit id="blk_e3ed5ec85d40:0">
+        <source xml:lang="de">Jedes Buch-Objekt führt sein eigenes Rollenverzeichnis.</source>
+      </trans-unit>
+      <trans-unit id="blk_e3ed5ec85d40:1">
+        <source xml:lang="de">Die oberste Instanz ist dabei der **Urheber (Originator)**:</source>
+      </trans-unit>
+      <trans-unit id="blk_d4d4d2d8c2a4:0">
+        <source xml:lang="de">1. *Urheber (Originator):* Der geistige Eigentümer des Werkes.</source>
+      </trans-unit>
+      <trans-unit id="blk_d4d4d2d8c2a4:1">
+        <source xml:lang="de">Er legt fest, wer als Autor, Übersetzer, Lektor oder Verleger am Buch mitwirken darf – und ob ein Autor das Recht erhält, selbstständig weitere Übersetzer oder einen Verleger zu berufen (*Delegationsrecht*).</source>
+      </trans-unit>
+      <trans-unit id="blk_d4d4d2d8c2a4:2">
+        <source xml:lang="de">2. *Autor (Author):* Verfasst und strukturiert den Originaltext in Typst.</source>
+      </trans-unit>
+      <trans-unit id="blk_d4d4d2d8c2a4:3">
+        <source xml:lang="de">3. *Übersetzer (Translator):* Überträgt freigegebene Kapitel in eine oder mehrere Zielsprachen.</source>
+      </trans-unit>
+      <trans-unit id="blk_d4d4d2d8c2a4:4">
+        <source xml:lang="de">4. *Lektor (Editor):* Prüft Original und Übersetzungen stilistisch und inhaltlich und setzt Segmente auf *freigegeben (approved)*.</source>
+      </trans-unit>
+      <trans-unit id="blk_d4d4d2d8c2a4:5">
+        <source xml:lang="de">5. *Verleger (Publisher):* Verantwortet die Marktreife, Print-on-Demand-Parameter (Format, Papierstärke, Buchrücken) und verknüpft das Buch mit einem oder mehreren *Buchshop*-Objekten.</source>
+      </trans-unit>
+      <trans-unit id="blk_1170ecd286a6.title">
+        <source xml:lang="de">Rollen-Sichtbarkeit in der Applikation</source>
+      </trans-unit>
+      <trans-unit id="blk_1170ecd286a6:0">
+        <source xml:lang="de">Die Berechtigungen sind direkt an das Buch-Objekt gebunden.</source>
+      </trans-unit>
+      <trans-unit id="blk_1170ecd286a6:1">
+        <source xml:lang="de">Öffnet ein Übersetzer das Buch, bleibt die Typst-Bearbeitung des Originals verborgen; öffnet ein Autor ohne Delegationsrecht das Buch, erscheint keine Rollenverwaltung.</source>
+      </trans-unit>
+      <trans-unit id="blk_8154e25bccb2">
+        <source xml:lang="de">Verteilte Kopien und Delta-Synchronisation</source>
+      </trans-unit>
+      <trans-unit id="blk_1d81005cf35c:0">
+        <source xml:lang="de">Ein Buch-Objekt existiert nicht zwingend nur an einem einzigen Ort.</source>
+      </trans-unit>
+      <trans-unit id="blk_1d81005cf35c:1">
+        <source xml:lang="de">Ein Autor kann auf seinem Laptop im Zug an Kapitel 4 schreiben, während gleichzeitig eine Übersetzerin im Web-Studio Kapitel 1 ins Englische überträgt und ein Lektor Kapitel 2 prüft.</source>
+      </trans-unit>
+      <trans-unit id="blk_cdddb8efde85">
+        <source xml:lang="de">Damit diese verteilten Kopien im Gleichschritt bleiben, arbeitet Book-Flow mit **inhaltsbasierten Segment-Kennungen** und **gezielten Deltas**:</source>
+      </trans-unit>
+      <trans-unit id="blk_c8c06c13b357:0">
+        <source xml:lang="de">- *Stabile Anker:* Jeder Absatz und jeder Satz erhält eine Kennung aus seinem eigenen Textinhalt.</source>
+      </trans-unit>
+      <trans-unit id="blk_c8c06c13b357:1">
+        <source xml:lang="de">Fügt der Autor vorne neue Absätze ein, verrutschen dahinterliegende Übersetzungen nicht. - *Saubere Trennung der Schreibbereiche:* Autoren verändern den Typst-Quelltext, Übersetzer die Zielsprachen-Segmente.</source>
+      </trans-unit>
+      <trans-unit id="blk_c8c06c13b357:2">
+        <source xml:lang="de">Beim Synchronisieren (`Pull` und `Push`) werden nur die tatsächlichen Änderungen übertragen und zusammengeführt.</source>
+      </trans-unit>
+      <trans-unit id="blk_d369d13ca659.caption">
+        <source xml:lang="de">Ein Buch-Objekt in der Book-Flow-Applikation: Je nach aktiver Rolle im Buch erscheinen nur die relevanten Werkzeuge.</source>
+      </trans-unit>
+      <trans-unit id="blk_847ca5b5c552">
+        <source xml:lang="de">Selbst-Darstellung: Fünf Formate und persönliches Wasserzeichen</source>
+      </trans-unit>
+      <trans-unit id="blk_0ea047c67ed5:0">
+        <source xml:lang="de">Eine zentrale Eigenschaft des Buch-Objekts ist seine Fähigkeit zur **Selbst-Darstellung**.</source>
+      </trans-unit>
+      <trans-unit id="blk_0ea047c67ed5:1">
+        <source xml:lang="de">Weder der Buchshop noch ein externes Auslieferungssystem muss wissen, wie aus Typst-Quelltext ein fertiges Buch wird – das Buch erledigt dies selbst:</source>
+      </trans-unit>
+      <trans-unit id="blk_eab6a296ef69">
+        <source xml:lang="de">- *Lese-PDF &amp; Druck-PDF (Print-on-Demand):* Hochwertiger Buchsatz inklusive automatischer Seitenzahl-Anpassung und dynamisch berechnetem Buchrücken für den Umschlag. - *EPUB 3:* Reflowable E-Book mit sauberem Kapitel-Inhaltsverzeichnis für E-Reader. - *HTML (Einzelseite &amp; Multi-Page):* Sofort publizierbare Web-Ausgabe. - *Obsidian Vault:* Verlinkte Markdown-Notizen inklusive Zettelkasten-Index für Wissensarbeiter. - *On-Demand-Wasserzeichen:* Auf Anfrage bettet das Buch Name und Bestellnummer des jeweiligen Käufers unaufdringlich in die ausgelieferten Dateien ein.</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

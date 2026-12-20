@@ -11,6 +11,11 @@ export function isTauriApp(): boolean {
 
 const localBooks = new Map<string, { rootDir: string; srcDir: string; summary: BookSummary }>();
 
+export function getLocalBookPaths(bookId: string): { rootDir: string; srcDir: string } | null {
+	const entry = localBooks.get(bookId);
+	return entry ? { rootDir: entry.rootDir, srcDir: entry.srcDir } : null;
+}
+
 export async function openLocalBookFolder(): Promise<BookSummary | null> {
 	if (!isTauriApp()) return null;
 
@@ -45,7 +50,9 @@ export async function openLocalBookFolder(): Promise<BookSummary | null> {
 		.map((e) => e.name)
 		.sort();
 
-	const bookId = selected.split(/[/\\]/).pop() || 'local-book';
+	const idMatch = cfgText.match(/book_id:\s*["']?([^"'\r\n]+)["']?/);
+	const bookId = idMatch ? idMatch[1].trim() : selected.split(/[/\\]/).pop() || 'local-book';
+
 	const summary: BookSummary = {
 		book_id: bookId,
 		source_lang: sourceLang,
@@ -233,6 +240,19 @@ export async function compileWorkspacePreview(
 			for (const entry of libEntries) {
 				if (entry.isFile && entry.name.endsWith('.typ')) {
 					await copyFile(`${assetsTypstDir}${sep}${entry.name}`, `${tmpLib}${sep}${entry.name}`);
+				}
+			}
+		}
+
+		// 2a. Copy Images of book
+		const localImagesDir = `${local.rootDir}${sep}images`;
+		if (await exists(localImagesDir)) {
+			const tmpImages = `${tmpDir}${sep}images`;
+			await mkdir(tmpImages, { recursive: true });
+			const imgEntries = await readDir(localImagesDir);
+			for (const entry of imgEntries) {
+				if (entry.isFile) {
+					await copyFile(`${localImagesDir}${sep}${entry.name}`, `${tmpImages}${sep}${entry.name}`);
 				}
 			}
 		}

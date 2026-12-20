@@ -32,8 +32,6 @@ from source.services.user_repository import UserRecord, check_book_access, init_
 
 router = APIRouter(prefix="/api/studio", tags=["studio"])
 
-
-
 def _get_books_root() -> Path:
     return Path(os.environ.get("BOOKFLOW_BOOKS_DIR", "books")).resolve()
 
@@ -236,6 +234,10 @@ def compile_live_preview(
     if TYPST_LIB_DIR.is_dir():
         shutil.copytree(TYPST_LIB_DIR, tmp_dir / "lib")
 
+    book_images_dir = base_dir / "images"
+    if book_images_dir.is_dir():
+        shutil.copytree(book_images_dir, tmp_dir / "images", dirs_exist_ok=True)
+
     if body.draft_content is not None:
         (work_src / body.filename).write_text(body.draft_content, encoding="utf-8")
 
@@ -314,7 +316,7 @@ def get_chapter_segments(
     inklusive bestehender Übersetzungen und 100%-TM-Vorschlägen.
     """
     if not check_book_access(
-        db_path, user, book_id, ("translator", "editor", "author"), target_lang=target_lang
+        db_path, user, book_id, ("originator", "translator", "editor", "author"), target_lang=target_lang
     ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

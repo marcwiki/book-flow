@@ -1,0 +1,82 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="01_vision.typ" source-language="de" target-language="ru" datatype="plaintext">
+    <body>
+      <trans-unit id="blk_0cf402cda4d5">
+        <source xml:lang="de">Die Vision: Zwei Objekte, eine Applikation</source>
+      </trans-unit>
+      <trans-unit id="blk_a6527392ff91">
+        <source xml:lang="de">Bücher entstehen heute meist in einer zerstückelten Werkzeugkette: Autoren schreiben in einer Textverarbeitung, Setzer kopieren den Text mühsam in ein Layoutprogramm, Übersetzer erhalten fragile Exportdateien ohne Zusammenhang, und am Ende übernehmen externe Plattformen den Verkauf – inklusive hoher Gebühren und technischer Kopierschutz-Sperren.</source>
+      </trans-unit>
+      <trans-unit id="blk_acd2fdc402ab">
+        <source xml:lang="de">*Book-Flow* ersetzt diese Kette durch ein klares, souveränes Modell aus **zwei getrennten Domänen-Objekten** und **einer einzigen Applikation** für alle Beteiligten.</source>
+      </trans-unit>
+      <trans-unit id="blk_89e830baaf04.title">
+        <source xml:lang="de">Das Leitbild in einem Satz</source>
+      </trans-unit>
+      <trans-unit id="blk_89e830baaf04">
+        <source xml:lang="de">In Book-Flow existieren das *Buch* (bzw. die *Buch-Serie*) und der *Buchshop* als eigenständige Objekte – bearbeitet durch eine einzige Applikation, die sich beim Öffnen eines Buches automatisch auf die Rolle des jeweiligen Nutzers zuschneidet.</source>
+      </trans-unit>
+      <trans-unit id="blk_2d3097aec496">
+        <source xml:lang="de">Zwei souveräne Objekte mit klaren Grenzen</source>
+      </trans-unit>
+      <trans-unit id="blk_5d7c20b832d3">
+        <source xml:lang="de">Statt Inhalt, Rechte, Gestaltung und Handel miteinander zu vermischen, trennt Book-Flow die Verantwortung sauber auf:</source>
+      </trans-unit>
+      <trans-unit id="blk_8f82b56c9a8f:0">
+        <source xml:lang="de">1. *Das Buch- / Buch-Serie-Objekt (Das lebendige Werk):* Ein Buch – oder eine ganze Buch-Serie mit gemeinsamen Autoren und einem geteilten Translation Memory – ist ein autonomes, geschütztes digitales Bündel.</source>
+      </trans-unit>
+      <trans-unit id="blk_8f82b56c9a8f:1">
+        <source xml:lang="de">Es kennt seine *Urheber*, *Autoren*, *Übersetzer*, *Lektoren* und *Verleger*.</source>
+      </trans-unit>
+      <trans-unit id="blk_8f82b56c9a8f:2">
+        <source xml:lang="de">Es kennt seine verteilten Kopien auf verschiedenen Rechnern und synchronisiert sich laufend mit ihnen.</source>
+      </trans-unit>
+      <trans-unit id="blk_8f82b56c9a8f:3">
+        <source xml:lang="de">Vor allem aber kann es sich *selbst* in jedes gewünschte Zielformat verwandeln – vom druckfertigen Buch inklusive Print-on-Demand-Umschlag bis hin zu EPUB, HTML, Obsidian-Vault und personalisierten Käufer-Ausgaben mit Wasserzeichen.</source>
+      </trans-unit>
+      <trans-unit id="blk_32b64cd1f1a8:0">
+        <source xml:lang="de">2. *Das Buchshop-Objekt (Das Schaufenster &amp; der Vertrieb):* Der Buchshop verwaltet beliebige Buch- und Serien-Objekte für den Verkauf, kümmert sich um Preise, Währungen, Bezahlung (z.</source>
+      </trans-unit>
+      <trans-unit id="blk_32b64cd1f1a8:1">
+        <source xml:lang="de">B. per Karte oder TWINT) und das persönliche Bücherregal der Leser.</source>
+      </trans-unit>
+      <trans-unit id="blk_32b64cd1f1a8:2">
+        <source xml:lang="de">Dabei bleibt der Shop bewusst frei von technischem Ballast: *Er hat keine Ahnung von Typst, Übersetzungen oder Satzformaten.* Wenn ein Käufer ein Buch herunterlädt, beauftragt der Shop schlicht das Buch-Objekt, sich für diesen Käufer in der gewünschten Sprache und Ausgabe darzustellen.</source>
+      </trans-unit>
+      <trans-unit id="blk_bd1bc0cacb55">
+        <source xml:lang="de">Eine Applikation – rollenabhängige Perspektiven</source>
+      </trans-unit>
+      <trans-unit id="blk_ff7ec7e4f414:0">
+        <source xml:lang="de">Niemand muss zwischen verschiedenen Programmen wechseln.</source>
+      </trans-unit>
+      <trans-unit id="blk_ff7ec7e4f414:1">
+        <source xml:lang="de">Ob im Webbrowser oder offline in der Desktop-App: Alle Beteiligten öffnen **dieselbe Book-Flow-Applikation** und wählen ein Buch- oder Serien-Objekt aus.</source>
+      </trans-unit>
+      <trans-unit id="blk_e871a018a96f">
+        <source xml:lang="de">Sobald das Buch geöffnet ist, blendet die Oberfläche alles aus, was für die Rolle der angemeldeten Person in *diesem konkreten Buch* nicht benötigt wird:</source>
+      </trans-unit>
+      <trans-unit id="blk_0cd86fd86409">
+        <source xml:lang="de">- *Der Urheber* sieht die Rechte- und Rollenverwaltung direkt am Buch und entscheidet, wer mitarbeiten, übersetzen oder veröffentlichen darf. - *Der Autor* sieht den Typst-Editor, die Live-PDF-Vorschau und die Synchronisation seiner lokalen Kopien. - *Der Übersetzer* sieht ausschliesslich die freigegebenen Kapitel in seiner Zielsprache sowie das gemeinsame Translation Memory der Buch-Serie. - *Der Lektor* sieht Text und Übersetzungen im Prüf- und Freigabemodus. - *Der Verleger* steuert die Veröffentlichung, den Print-on-Demand-Druck und die Anbindung an ein oder mehrere Buchshop-Objekte.</source>
+      </trans-unit>
+      <trans-unit id="blk_998707733bad">
+        <source xml:lang="de">Wer mehrere Rollen gleichzeitig ausübt – etwa als Self-Publisher, der Urheber, Autor und Verleger in einer Person ist –, erhält nahtlos genau die vereinigten Werkzeuge dieser Rollen.</source>
+      </trans-unit>
+      <trans-unit id="blk_4decc28b7350">
+        <source xml:lang="de">Dezentrale Initiative im geschützten Raum</source>
+      </trans-unit>
+      <trans-unit id="blk_7f6fdadd586b">
+        <source xml:lang="de">Urheberrechtlich geschützte Werke dürfen nicht wie offener Quellcode unkontrolliert im Netz kopiert werden können – gleichzeitig sollen Autoren, Übersetzer und Lektoren eigeninitiativ und auch ohne ständige Internetverbindung arbeiten können.</source>
+      </trans-unit>
+      <trans-unit id="blk_deff3a889397:0">
+        <source xml:lang="de">Book-Flow löst diesen scheinbaren Widerspruch durch **geschützte, rollengetrennte Werk-Bündel**: - Jede Rolle bearbeitet ihren eigenen Zuständigkeitsbereich (Originaltext vs.</source>
+      </trans-unit>
+      <trans-unit id="blk_deff3a889397:1">
+        <source xml:lang="de">Zielsprachen vs.</source>
+      </trans-unit>
+      <trans-unit id="blk_deff3a889397:2">
+        <source xml:lang="de">Lektorats-Status), sodass Änderungen beim Synchronisieren kollisionsfrei zusammenfliessen. - Beiträge sind ihrem Verfasser eindeutig zugeordnet, während das Werk nach aussen hin unter der Kontrolle seines Urhebers bleibt.</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -149,15 +149,15 @@ def list_fulfillment_jobs(
     jobs = queue.list_jobs(limit=limit)
     return [
         OutboxJobOut(
-            id=j.id,
-            job_type=j.job_type,
-            idempotency_key=j.idempotency_key,
-            status=j.status,
-            attempts=j.attempts,
-            max_attempts=j.max_attempts,
-            last_error=j.last_error,
-            created_at=j.created_at,
-            updated_at=j.updated_at,
+            id=int(j["id"]),
+            job_type=str(j["job_type"]),
+            idempotency_key=str(j.get("dedupe_key") or j.get("idempotency_key") or ""),
+            status=str(j["status"]),
+            attempts=int(j.get("attempts", 0)),
+            max_attempts=int(j.get("max_attempts", 5)),
+            last_error=j.get("last_error"),
+            created_at=str(j.get("created_at") or j.get("updated_at") or ""),
+            updated_at=str(j.get("updated_at") or ""),
         )
         for j in jobs
     ]

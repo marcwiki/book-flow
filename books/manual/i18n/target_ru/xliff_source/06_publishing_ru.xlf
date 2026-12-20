@@ -203,8 +203,12 @@
       <trans-unit id="raw:queue-cli-examples">
         <source xml:lang="de">#raw( block: true, "# Fehlgeschlagene Auslieferungs- oder Druckaufträge anzeigen\nbookflow-queue list --status failed\n\n# Einzelnen Auftrag anhand seiner Job-ID sofort wiederholen\nbookflow-queue retry 42\n\n# Alle fehlgeschlagenen Aufträge auf einmal zurücksetzen\nbookflow-queue retry-all-failed", )</source>
       </trans-unit>
+      <trans-unit id="box:verlag-summary.title" approved="yes">
+        <source xml:lang="de">Fazit für Verlage:</source>
+        <target xml:lang="ru" state="translated">Вывод для издательств:</target>
+      </trans-unit>
       <trans-unit id="box:verlag-summary" approved="yes">
-        <source xml:lang="de">#summary-box( title: "Fazit für Verlage:", )[Book-Flow verbindet traditionelle Buchsatz-Ästhetik mit moderner Software-Automatisierung – ohne Lizenzkosten, ohne Herstellerabhängigkeit und mit voller Kontrolle über alle Produktionsdaten.]</source>
+        <source xml:lang="de">Book-Flow verbindet traditionelle Buchsatz-Ästhetik mit moderner Software-Automatisierung – ohne Lizenzkosten, ohne Herstellerabhängigkeit und mit voller Kontrolle über alle Produktionsdaten.</source>
         <target xml:lang="ru" state="translated">Book-Flow сочетает в себе традиционную эстетику книжного набора с современной программной автоматизацией — без затрат на лицензии, без привязки к конкретному производителю и с полным контролем над всеми производственными данными.</target>
       </trans-unit>
     </body>

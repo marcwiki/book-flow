@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from source.core.config import Settings, get_settings
 from source.core.fulfillment import DeliveryOrder
+from source.interfaces.api import peer_routes
 from source.interfaces.api.auth import router as auth_router
 from source.interfaces.api.library_routes import router as library_router
 from source.interfaces.api.studio_routes import router as studio_router
@@ -72,6 +73,7 @@ app.include_router(library_router)
 app.include_router(studio_router)
 app.include_router(shop_router)
 app.include_router(admin_router)
+app.include_router(peer_routes)
 
 app.add_middleware(
     CORSMiddleware,

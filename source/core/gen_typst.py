@@ -49,6 +49,20 @@ class TypstRenderer(BaseBlockRenderer):
                 self._prologue_lines.append("#set-pod()")
 
 
+    def _format_args(self, block: CallBlock, *, use_target: bool = True) -> str:
+        """Formats positional (_pos0, _pos1) and named parameters for a CallBlock."""
+        params = self.ctx.resolve_call_params(block, use_target=use_target)
+        pos_parts = [
+            v for k, v in sorted(params.items()) if k.startswith("_pos")
+        ]
+        named_parts = [
+            f'{k}: "{_escape_typst_str(v)}"'
+            for k, v in params.items()
+            if not k.startswith("_pos")
+        ]
+        all_parts = pos_parts + named_parts
+        return f"({', '.join(all_parts)})" if all_parts else ""
+
     def _format_call(
         self,
         block: CallBlock,
@@ -60,9 +74,7 @@ class TypstRenderer(BaseBlockRenderer):
         if block.label.startswith("_"):
             return block.raw
 
-        params = self.ctx.resolve_call_params(block, use_target=use_target)
-        args = ", ".join(f'{k}: "{_escape_typst_str(v)}"' for k, v in params.items())
-        args_str = f"({args})" if args else ""
+        args_str = self._format_args(block, use_target=use_target)
         label_str = f" <{block.label}>" if include_label else ""
 
         if block.body is None:
@@ -73,6 +85,7 @@ class TypstRenderer(BaseBlockRenderer):
         if "\n" in block.body:
             return f"#{block.func}{args_str}[\n  {body}\n]{label_str}"
         return f"#{block.func}{args_str}[{body}]{label_str}"
+
 
     def render_raw(self, block: RawBlock) -> str:
         raw_text = block.raw
@@ -131,9 +144,7 @@ class TypstRenderer(BaseBlockRenderer):
             pair = self.ctx.resolve_pair(block.label, block.body.strip())
             if not pair.is_different:
                 return self._format_call(block, use_target=False, include_label=True)
-            params = self.ctx.resolve_call_params(block, use_target=True)
-            args = ", ".join(f'{k}: "{_escape_typst_str(v)}"' for k, v in params.items())
-            args_str = f"({args})" if args else ""
+            args_str = self._format_args(block, use_target=True)
             return f"#{block.func}{args_str}[#bilingual-head[{pair.src}][{pair.tgt}]] <{block.label}>"
 
         if block.func == "meta-teaser" and block.body is not None:

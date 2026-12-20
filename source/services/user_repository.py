@@ -93,6 +93,12 @@ def init_user_schema(db_path: Path) -> None:
         for stmt in statements:
             conn.execute(stmt)
 
+        # Idempotente Migration für `can_delegate` an book_permissions
+        cols = [r["name"] for r in conn.execute("PRAGMA table_info(book_permissions)").fetchall()]
+        if "can_delegate" not in cols:
+            conn.execute(
+                "ALTER TABLE book_permissions ADD COLUMN can_delegate INTEGER NOT NULL DEFAULT 0"
+            )
 
 # --- User Management ---
 
@@ -169,20 +175,28 @@ def grant_book_permission(
     book_id: str,
     role: str,
     allowed_langs: str = "*",
+    can_delegate: bool = False,
 ) -> None:
-    """Weist einem Nutzer eine Rolle ('author', 'translator', 'editor') für ein Buch zu."""
+    """Weist einem Nutzer eine Rolle ('originator', 'author', 'editor', 'translator', 'publisher') zu."""
+    if role not in ("originator", "author", "editor", "translator", "publisher"):
+        raise ValueError(f"Ungültige Buchrolle: {role}")
+
+    init_user_schema(db_path)
+    delegate_flag = 1 if (can_delegate or role == "originator") else 0
+    now = _utc_now()
     with sqlite_transaction(db_path) as conn:
-        conn.execute("PRAGMA foreign_keys=ON;")
         conn.execute(
             """
-            INSERT INTO book_permissions (user_id, book_id, role, allowed_langs, granted_at)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO book_permissions (user_id, book_id, role, allowed_langs, granted_at, can_delegate)
+            VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id, book_id, role) DO UPDATE SET
                 allowed_langs = excluded.allowed_langs,
+                can_delegate = excluded.can_delegate,
                 granted_at = excluded.granted_at
             """,
-            (user_id, book_id, role, allowed_langs, _utc_now()),
+            (user_id, book_id, role, allowed_langs, now, delegate_flag),
         )
+
 
 
 def check_book_access(

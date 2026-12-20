@@ -15,6 +15,12 @@
 
 #pagebreak()
 
+#include "01_vision.typ"
+#include "02_book_and_series.typ"
+#include "03_role_author.typ"
+#include "04_role_translator.typ"
+#include "05_originator_and_publisher.typ"
+
 #include "03_overview.typ"
 #include "04_typst_subset.typ"
 #include "05_i18n_workflow.typ"

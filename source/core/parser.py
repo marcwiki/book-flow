@@ -80,8 +80,9 @@ def _extract_call_details(
     call_node: Node, source_bytes: bytes
 ) -> tuple[str, dict[str, str], str | None]:
     """
-    Extracts `(func_name, named_string_params, trailing_content_body)` from a tree-sitter `call` node.
-    Handles both `#func[body]` and `#func(key: "val")[body]`.
+    Extracts `(func_name, params, trailing_content_body)` from a tree-sitter `call` node.
+    Handles `#func[body]`, `#func(key: "val")[body]`, and positional arguments like
+    `#figure(image("..."), caption: "...")`.
     """
     params: dict[str, str] = {}
     content_body: str | None = None
@@ -94,7 +95,7 @@ def _extract_call_details(
         if raw_c.startswith("[") and raw_c.endswith("]"):
             content_body = raw_c[1:-1]
 
-    # Walk down `item` chain to find function name and `(key: "val")` group
+    # Walk down `item` chain to find function name and `(key: "val", pos_arg)` group
     curr: Node | None = call_node
     func_name = ""
     while curr is not None:
@@ -102,13 +103,14 @@ def _extract_call_details(
             func_name = _node_text(source_bytes, curr)
             break
         if curr.type == "call":
+            pos_idx = 0
             for child in curr.children:
                 if child.type == "group":
-                    for tagged in child.children:
-                        if tagged.type == "tagged":
-                            field_node = tagged.child_by_field_name("field")
+                    for item in child.children:
+                        if item.type == "tagged":
+                            field_node = item.child_by_field_name("field")
                             val_nodes = [
-                                t for t in tagged.children if t != field_node and t.type not in (":", ",")
+                                t for t in item.children if t != field_node and t.type not in (":", ",")
                             ]
                             if field_node and val_nodes:
                                 key = _node_text(source_bytes, field_node)
@@ -116,15 +118,23 @@ def _extract_call_details(
                                 val_raw = _node_text(source_bytes, val_node)
                                 if val_raw.startswith('"') and val_raw.endswith('"'):
                                     params[key] = val_raw[1:-1]
-                                elif val_node.type == "content" and val_raw.startswith("[") and val_raw.endswith("]"):
-                                    # Content argument like `label: [*Autor*]` -> keep exact key name for Typst
+                                elif (
+                                    val_node.type == "content"
+                                    and val_raw.startswith("[")
+                                    and val_raw.endswith("]")
+                                ):
                                     params[key] = val_raw[1:-1]
+                        elif item.type not in ("(", ")", ",", " ", "\n") and _node_text(source_bytes, item).strip():
+                            # Positional argument (e.g. `image("images/foo.png", width: 95%)`)
+                            params[f"_pos{pos_idx}"] = _node_text(source_bytes, item).strip()
+                            pos_idx += 1
 
             curr = curr.child_by_field_name("item")
         else:
             break
 
     return func_name, params, content_body
+
 
 def _is_standalone_directive(node: Node, source_bytes: bytes) -> bool:
     """Returns True if `node` is a top-level `#import`, `#include`, `#show`, `#set`, or standalone macro call."""
