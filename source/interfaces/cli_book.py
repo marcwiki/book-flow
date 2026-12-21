@@ -67,6 +67,75 @@ def main(argv: list[str] | None = None) -> int:
     render_p.add_argument("--format", choices=["pdf", "typst"], default="pdf", help="Output format")
     render_p.add_argument("--watermark", default=None, help="Optional watermark 'Buyer Name|ORDER-ID'")
 
+    # --- 5. translator ---
+    studio_p = sub.add_parser(
+        "translator",
+        help="Launch keyboard-driven Textual TUI studio with SumatraPDF live preview",
+    )
+    studio_p.add_argument("book_file", help="Path to the local `.book` file")
+    studio_p.add_argument(
+        "--tm-db",
+        default=None,
+        help="Path to SQLite Translation Memory DB (default: <book_dir>/<book_id>.tm.sqlite3)",
+    )
+    studio_p.add_argument("--node-id", default=_default_node_id(), help="Unique identifier for this replica node")
+    studio_p.add_argument("--actor", default="originator@local", help="Actor email/ID editing in studio")
+    studio_p.add_argument("--source-lang", default="en", help="Source language code (default: en)")
+    studio_p.add_argument("--target-lang", default="de", help="Target language code (default: de)")
+    studio_p.add_argument(
+        "--peer-dir",
+        action="append",
+        default=[],
+        help="Directory containing fellow `<book_id>.book` and outbox queues (repeatable)",
+    )
+    studio_p.add_argument(
+        "--peer-url",
+        action="append",
+        default=[],
+        help="Base HTTP URL of a fellow Book-Flow node (repeatable)",
+    )
+    studio_p.add_argument("--offline", action="store_true", help="Do not poll peers on startup")
+
+    # --- 6. author ---
+    author_p = sub.add_parser(
+        "author",
+        help="Launch dedicated Typst authoring TUI with live AST linting and SumatraPDF preview",
+    )
+    author_p.add_argument("book_file", help="Path to the local `.book` file")
+    author_p.add_argument("--lang", default=None, help="Manuscript language code (auto-detected if omitted)")
+    author_p.add_argument("--node-id", default=_default_node_id(), help="Unique identifier for this replica node")
+    author_p.add_argument("--actor", default="originator@local", help="Actor email/ID editing in studio")
+    author_p.add_argument(
+        "--peer-dir",
+        action="append",
+        default=[],
+        help="Directory containing fellow `<book_id>.book` and outbox queues (repeatable)",
+    )
+    author_p.add_argument(
+        "--peer-url",
+        action="append",
+        default=[],
+        help="Base HTTP URL of a fellow Book-Flow node (repeatable)",
+    )
+    author_p.add_argument("--offline", action="store_true", help="Do not poll peers on startup")
+
+    # --- 7. gui ---
+    gui_p = sub.add_parser("gui", help="Launch NiceGUI visual Studio (Author + Translator)")
+    gui_p.add_argument("book_file", help="Path to the local `.book` file")
+    gui_p.add_argument("--tm-db", default=None, help="Path to SQLite TM DB")
+    gui_p.add_argument("--node-id", default=_default_node_id())
+    gui_p.add_argument("--actor", default="originator@local")
+    gui_p.add_argument("--source-lang", default=None)
+    gui_p.add_argument("--target-lang", default=None)
+    gui_p.add_argument("--browser", action="store_true", help="Open in browser instead of native window")
+
+    # --- 8. governance ---
+    gov_p = sub.add_parser("governance", help="Manage team roles & permissions on a `.book` archive")
+    gov_p.add_argument("book_file", help="Path to the local `.book` file")
+    gov_p.add_argument("--node-id", default=_default_node_id())
+    gov_p.add_argument("--actor", default="originator@local")
+    gov_p.add_argument("--offline", action="store_true")
+
     args = parser.parse_args(argv)
     settings = get_settings()
 
@@ -161,6 +230,109 @@ def main(argv: list[str] | None = None) -> int:
                 watermark=wm,
             )
             print(f"[RENDER] Produced deliverable: {artifact}")
+        return 0
+
+    if args.command == "translator":
+        book_path = Path(args.book_file).resolve()
+        if not book_path.is_file():
+            print(f"[ERROR] .book file not found: '{args.book_file}'", file=sys.stderr)
+            return 1
+
+        from source.interfaces.tui.translator_app import BookFlowTranslatorTuiApp
+        from source.services.translator_session import TranslatorSession
+
+        tm_db_path = (
+            Path(args.tm_db).resolve()
+            if args.tm_db
+            else book_path.parent / f"{book_path.stem}.tm.sqlite3"
+        )
+
+        with LivingBook(book_path, node_id=args.node_id, actor_id=args.actor) as lb:
+            for pdir in args.peer_dir:
+                lb.attach_peer(
+                    lb.book_id,
+                    SharedFolderPeerTransport(Path(pdir).resolve()),
+                    auto_register=not args.offline,
+                )
+            for purl in args.peer_url:
+                lb.attach_peer(
+                    lb.book_id,
+                    HttpPeerTransport(purl),
+                    auto_register=not args.offline,
+                )
+
+            session = TranslatorSession(
+                lb,
+                tm_db_path,
+                source_lang=args.source_lang,
+                target_lang=args.target_lang,
+            )
+            BookFlowTranslatorTuiApp(session).run()
+        return 0
+
+    if args.command == "author":
+        book_path = Path(args.book_file).resolve()
+        if not book_path.is_file():
+            print(f"[ERROR] .book file not found: '{args.book_file}'", file=sys.stderr)
+            return 1
+
+        from source.interfaces.tui.author_app import BookFlowAuthorTuiApp
+        from source.services.author_session import AuthorSession
+
+        with LivingBook(book_path, node_id=args.node_id, actor_id=args.actor) as lb:
+            for pdir in args.peer_dir:
+                lb.attach_peer(
+                    lb.book_id,
+                    SharedFolderPeerTransport(Path(pdir).resolve()),
+                    auto_register=not args.offline,
+                )
+            for purl in args.peer_url:
+                lb.attach_peer(
+                    lb.book_id,
+                    HttpPeerTransport(purl),
+                    auto_register=not args.offline,
+                )
+
+            session = AuthorSession(lb, lang=args.lang)
+            BookFlowAuthorTuiApp(session).run()
+        return 0
+
+    if args.command == "gui":
+        book_path = Path(args.book_file).resolve()
+        if not book_path.is_file():
+            print(f"[ERROR] .book file not found: '{args.book_file}'", file=sys.stderr)
+            return 1
+
+        from source.interfaces.gui.studio_app import launch_nicegui_studio
+
+        tm_db_path = (
+            Path(args.tm_db).resolve()
+            if args.tm_db
+            else book_path.parent / f"{book_path.stem}.tm.sqlite3"
+        )
+        launch_nicegui_studio(
+            book_path=book_path,
+            tm_db_path=tm_db_path,
+            node_id=args.node_id,
+            actor_id=args.actor,
+            source_lang=args.source_lang,
+            target_lang=args.target_lang,
+            native=not args.browser,
+        )
+        return 0
+
+    if args.command == "governance":
+        book_path = Path(args.book_file).resolve()
+        if not book_path.is_file():
+            print(f"[ERROR] .book file not found: '{args.book_file}'", file=sys.stderr)
+            return 1
+
+        from source.interfaces.tui.governance_app import BookFlowGovernanceTuiApp
+        from source.services.governance_session import GovernanceSession
+
+        with LivingBook(book_path, node_id=args.node_id, actor_id=args.actor) as lb:
+            session = GovernanceSession(lb)
+            BookFlowGovernanceTuiApp(session).run()
         return 0
 
     return 1

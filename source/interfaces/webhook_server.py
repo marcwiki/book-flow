@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import hashlib
 import hmac
+import os
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
@@ -29,6 +30,9 @@ from source.services.job_queue import OutboxWorkerThread, SqliteJobQueue
 from source.services.tm_repository import init_tm_schema
 from source.services.user_repository import init_user_schema
 
+from source.interfaces.gui.shop_app import mount_shop_on_fastapi
+from source.services.shop_session import ShopSession
+
 
 def get_fulfillment_service(
     settings: Settings = Depends(get_settings),
@@ -41,6 +45,14 @@ def get_job_queue(
 ) -> SqliteJobQueue:
     return SqliteJobQueue(settings.workspace_root / "workspace" / "orders.db")
 
+def get_shop_session(
+    settings: Settings = Depends(get_settings),
+) -> ShopSession:
+    return ShopSession(
+        books_dir=settings.workspace_root / "out",
+        shop_db_path=settings.workspace_root / "data" / "bookshop.sqlite3",
+        deliverables_dir=settings.workspace_root / "out" / "deliverables",
+    )
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -73,7 +85,7 @@ app.include_router(library_router)
 app.include_router(studio_router)
 app.include_router(shop_router)
 app.include_router(admin_router)
-app.include_router(peer_routes)
+app.include_router(peer_routes.router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -123,6 +135,7 @@ async def handle_shop_order(
     settings: Settings = Depends(get_settings),
     service: FulfillmentService = Depends(get_fulfillment_service),
     queue: SqliteJobQueue = Depends(get_job_queue),
+    shop: ShopSession = Depends(get_shop_session),
 ) -> dict[str, str]:
     raw_body = await request.body()
     if not verify_signature(raw_body, x_shop_signature, settings=settings):
@@ -132,6 +145,17 @@ async def handle_shop_order(
     order = payload.to_domain()
     job_id = service.enqueue_digital(queue, order)
 
+    # Kauf zusätzlich direkt in der NiceGUI Kundenbibliothek freischalten (falls .book vorhanden)
+    try:
+        shop.set_customer(email=order.customer_email, name=order.customer_name)
+        shop.record_purchase(
+            book_id=order.book_id,
+            lang=order.target_language,
+            order_id=order.order_id,
+        )
+    except FileNotFoundError:
+        pass
+
     return {
         "status": "accepted",
         "order_id": order.order_id,
@@ -140,12 +164,14 @@ async def handle_shop_order(
     }
 
 
+
 @app.post("/webhooks/stripe", status_code=202)
 async def handle_stripe_webhook(
     request: Request,
     settings: Settings = Depends(get_settings),
     service: FulfillmentService = Depends(get_fulfillment_service),
     queue: SqliteJobQueue = Depends(get_job_queue),
+    shop: ShopSession = Depends(get_shop_session),
 ) -> dict[str, str]:
     """Receives Stripe Checkout events, verifies signature, and enqueues fulfillment."""
     raw_body = await request.body()
@@ -161,6 +187,21 @@ async def handle_stripe_webhook(
         return {"status": "ignored", "message": "Event type or product not configured."}
 
     job_id = service.enqueue_fulfillment(queue, order)
+
+    # Gekaufte Positionen zusätzlich in der NiceGUI Kundenbibliothek freischalten
+    shop.set_customer(email=order.customer_email, name=order.customer_name)
+    for idx, item in enumerate(order.items):
+        item_order_id = order.order_id if len(order.items) == 1 else f"{order.order_id}-{idx + 1}"
+        try:
+            shop.record_purchase(
+                book_id=item.book_id,
+                lang=item.target_language,
+                order_id=item_order_id,
+            )
+        except FileNotFoundError:
+            # Falls das Buch nur über den klassischen Katalog und nicht als .book vorliegt
+            pass
+
     return {
         "status": "accepted",
         "order_id": order.order_id,

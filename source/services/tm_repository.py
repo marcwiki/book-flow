@@ -223,67 +223,80 @@ def load_target_translations_from_db(
 
 def find_fuzzy_matches(
     db_path: Path,
-    query_text: str,
     source_lang: str,
     target_lang: str,
-    min_score: float = 65.0,
+    query_text: str,
+    min_score: float = 70.0,
     limit: int = 5,
 ) -> list[TmMatch]:
     """
-    Sucht ähnliche Segmente im TM (wie die Fuzzy-Matches in OmegaT).
-    Nutzt SQLite FTS5 zur Vorfilterung und RapidFuzz für exakte Prozent-Scores.
+    Sucht unscharfe Übereinstimmungen (Fuzzy Matches) im globalen TM.
+    Nutzt FTS5 zur schnellen Vorfilterung (mit Fallback auf alle Sprachpaar-Einträge)
+    und bewertet Kandidaten längensensitiv mit `fuzz.token_sort_ratio`.
     """
-    norm_query = " ".join(query_text.split())
-    if not norm_query:
+    normalized_query = " ".join(query_text.split())
+    if not normalized_query:
         return []
 
-    # Tokens für FTS5-Vorfilter extrahieren (nur alphanumerische Wörter >= 3 Zeichen)
-    tokens = [w for w in "".join(c if c.isalnum() else " " for c in norm_query).split() if len(w) >= 3]
+    tokens = [
+        tok.strip('",.*()[]{}!?;:')
+        for tok in normalized_query.split()
+        if len(tok.strip('",.*()[]{}!?;:')) >= 3
+    ]
 
     with sqlite_connection(db_path) as conn:
+        rows: list[sqlite3.Row] = []
+
+        # 1. Schnelle FTS5-Vorfilterung über OR-verknüpfte Suchbegriffe
         if tokens:
-            fts_query = " OR ".join(f'"{t}"' for t in tokens[:10])
-            candidates = conn.execute(
-                """
-                SELECT tm.source_text, tm.target_text, tm.origin
-                FROM tm_fts
-                JOIN tm_entries tm ON tm.id = tm_fts.rowid
-                WHERE tm_fts MATCH ? AND tm.source_lang = ? AND tm.target_lang = ?
-                LIMIT 250
-                """,
-                (fts_query, source_lang, target_lang),
-            ).fetchall()
-        else:
-            candidates = conn.execute(
+            fts_query = " OR ".join(f'"{t.replace(chr(34), "")}"' for t in tokens[:8])
+            try:
+                rows = conn.execute(
+                    """
+                    SELECT e.source_text, e.target_text, e.origin
+                    FROM tm_fts f
+                    JOIN tm_entries e ON e.id = f.rowid
+                    WHERE tm_fts MATCH ?
+                      AND e.source_lang = ?
+                      AND e.target_lang = ?
+                    LIMIT 250
+                    """,
+                    (fts_query, source_lang, target_lang),
+                ).fetchall()
+            except sqlite3.OperationalError:
+                rows = []
+
+        # 2. Fallback: falls FTS5 keine Treffer liefert (z. B. nur kurze Wörter < 3 Zeichen)
+        if not rows:
+            rows = conn.execute(
                 """
                 SELECT source_text, target_text, origin
                 FROM tm_entries
                 WHERE source_lang = ? AND target_lang = ?
-                LIMIT 250
                 """,
                 (source_lang, target_lang),
             ).fetchall()
 
-    if not candidates:
+    if not rows:
         return []
 
-    choices = {idx: row["source_text"] for idx, row in enumerate(candidates)}
-    ranked = process.extract(
-        norm_query,
+    choices = {idx: row["source_text"] for idx, row in enumerate(rows)}
+    results = process.extract(
+        normalized_query,
         choices,
-        scorer=fuzz.WRatio,
+        scorer=fuzz.token_sort_ratio,
         score_cutoff=min_score,
         limit=limit,
     )
 
     return [
         TmMatch(
-            source_text=candidates[idx]["source_text"],
-            target_text=candidates[idx]["target_text"],
-            score=round(score, 1),
-            origin=candidates[idx]["origin"],
+            source_text=rows[idx]["source_text"],
+            target_text=rows[idx]["target_text"],
+            score=round(float(score), 2),
+            origin=rows[idx]["origin"],
         )
-        for _, score, idx in ranked
+        for _, score, idx in results
     ]
 
 def export_chapter_to_xliff(

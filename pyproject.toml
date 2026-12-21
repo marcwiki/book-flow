@@ -41,6 +41,7 @@ bookflow-doctor = "source.interfaces.cli_doctor:main"
 bookflow-server = "source.interfaces.webhook_server:main"
 bookflow-queue = "source.interfaces.cli_queue:main"
 bookflow-book = "source.interfaces.cli_book:main"
+bookflow-shop = "source.interfaces.cli_shop:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["source"]
