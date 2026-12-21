@@ -48,10 +48,12 @@ if [ ! -f .env ]; then
 BOOKFLOW_DOMAIN=localhost
 BOOKFLOW_PUBLIC_URL=https://localhost
 BOOKFLOW_SECRET_KEY=${SECRET_KEY}
+BOOKFLOW_COOKIE_SECURE=true
 BOOKFLOW_DEV_CHECKOUT=true
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 EOF
+
     echo "Created .env with generated BOOKFLOW_SECRET_KEY."
 else
     echo ".env already exists, keeping existing configuration."

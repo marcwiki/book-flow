@@ -11,7 +11,6 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -89,18 +88,11 @@ app.include_router(peer_routes.router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://tauri.localhost",
-        "tauri://localhost",
-    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["X-Jump-Map"],
 )
-
 
 class ShopOrderPayload(BaseModel):
     """JSON payload received from a generic digital store checkout webhook."""
@@ -236,21 +228,18 @@ async def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
-# Falls 'studio-ui/build' existiert, liefert FastAPI das gebaute Frontend direkt aus
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
+# NiceGUI BookShop & Kundenbibliothek direkt auf FastAPI mounten (außerhalb von pytest-Läufen)
+if "PYTEST_CURRENT_TEST" not in os.environ:
+    _cfg = get_settings()
+    mount_shop_on_fastapi(
+        app,
+        books_dir=_cfg.workspace_root / "out",
+        shop_db_path=_cfg.workspace_root / "data" / "bookshop.sqlite3",
+        deliverables_dir=_cfg.workspace_root / "out" / "deliverables",
+        mount_path="/",
+        storage_secret=_cfg.bookflow_secret_key.get_secret_value()
+    )
 
-STUDIO_BUILD_DIR = Path(__file__).resolve().parents[2] / "studio-ui" / "build"
-
-if STUDIO_BUILD_DIR.is_dir():
-    app.mount("/_app", StaticFiles(directory=STUDIO_BUILD_DIR / "_app"), name="studio_assets")
-
-    @app.get("/{full_path:path}", include_in_schema=False)
-    def serve_spa(full_path: str):
-        candidate = (STUDIO_BUILD_DIR / full_path).resolve()
-        if candidate.is_file() and candidate.is_relative_to(STUDIO_BUILD_DIR):
-            return FileResponse(candidate)
-        return FileResponse(STUDIO_BUILD_DIR / "index.html")
 
 def main() -> None:
     """Entry point for the 'bookflow-server' command-line tool."""

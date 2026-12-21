@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     shop_catalog_path: Path | None = None
 
     # --- Security Secrets ---
+    bookflow_secret_key: SecretStr = Field(default=SecretStr("change_me_in_production"))
     pod_file_secret: SecretStr = Field(default=SecretStr(""))
     shop_webhook_secret: SecretStr = Field(default=SecretStr("change_me_in_production"))
 

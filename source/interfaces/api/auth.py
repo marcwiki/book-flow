@@ -64,7 +64,7 @@ def _b64url_decode(data: str) -> bytes:
 
 
 def create_access_token(user: UserRecord) -> str:
-    """Erstellt ein signiertes HS256-JWT für Browser-Cookies und Tauri-Clients."""
+    """Erstellt ein signiertes HS256-JWT für Browser-Cookies."""
     now = datetime.now(timezone.utc)
     header = {"alg": "HS256", "typ": "JWT"}
     payload = {
@@ -120,8 +120,8 @@ def get_current_user(
     bookflow_session: str | None = Cookie(default=None, alias=_COOKIE_NAME),
 ) -> UserRecord:
     """
-    Retrieves the logged-in user either from the Bearer header (Tauri / API)
-    or from the HttpOnly session cookie (web browser / HTMX / SvelteKit).
+    Retrieves the logged-in user either from the Bearer header
+    or from the HttpOnly session cookie (web browser / HTMX).
     """
     token: str | None = None
     if authorization and authorization.lower().startswith("bearer "):

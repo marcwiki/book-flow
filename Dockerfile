@@ -1,14 +1,4 @@
-# --- Stage 1: Build SvelteKit Frontend ---
-FROM node:22-bookworm-slim AS frontend-builder
-WORKDIR /build/studio-ui
-
-COPY studio-ui/package.json studio-ui/package-lock.json ./
-RUN npm ci
-
-COPY studio-ui/ ./
-RUN npm run build
-
-# --- Stage 2: Fetch Official Typst CLI Binary ---
+# --- Stage 1: Fetch Official Typst CLI Binary ---
 FROM debian:bookworm-slim AS typst-fetcher
 ARG TARGETARCH
 ARG TYPST_VERSION=0.13.1
@@ -23,7 +13,7 @@ RUN ARCH=$([ "$TARGETARCH" = "arm64" ] && echo "aarch64" || echo "x86_64") \
     && mv /tmp/typst-${ARCH}-unknown-linux-musl/typst /usr/local/bin/typst \
     && chmod +x /usr/local/bin/typst
 
-# --- Stage 3: Python 3.12 + FastAPI + Typst Runtime ---
+# --- Stage 2: Python 3.12 + FastAPI + NiceGUI + Typst Runtime ---
 FROM python:3.12-slim-bookworm AS runtime
 WORKDIR /app
 
@@ -42,13 +32,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=typst-fetcher /usr/local/bin/typst /usr/local/bin/typst
 
-# Install Python package and dependencies
+# Install Python package including server & NiceGUI web dependencies
 COPY pyproject.toml ./
 COPY source/ ./source/
-RUN pip install --no-cache-dir .
-
-# Copy built SvelteKit SPA so FastAPI serves `/`, `/shop`, `/library`, `/admin`
-COPY --from=frontend-builder /build/studio-ui/build ./studio-ui/build
+RUN pip install --no-cache-dir ".[server,gui]"
 
 # Copy default catalog & books (will be overlaid by persistent volumes in compose)
 COPY books/ ./books/
