@@ -1,0 +1,127 @@
+"""Translator Studio panel (CAT segment grid, target editor & fuzzy TM suggestions)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from nicegui import ui
+
+from source.interfaces.gui.panels import StudioPanelHandle
+from source.services.translator_session import TranslatorSession
+
+
+def build_translator_panel(
+    translator_tab: ui.tab,
+    translator_session: TranslatorSession,
+    *,
+    on_status: Callable[[str], None],
+) -> StudioPanelHandle:
+    """Builds Panel 2 (CAT Translator Studio) and returns its refresh/save handle."""
+    with ui.tab_panel(translator_tab).classes("p-0 h-full"):
+        with ui.splitter(value=52).classes("w-full h-full border rounded") as cat_split:
+            with cat_split.before:
+                with ui.column().classes("w-full h-full p-3 gap-2 overflow-y-auto"):
+                    with ui.row().classes("w-full items-center justify-between"):
+                        ui.label(
+                            f"Segments ({translator_session.source_lang} -> {translator_session.target_lang})"
+                        ).classes("font-bold text-sm text-slate-700")
+                        chapter_select = ui.select(
+                            options=translator_session.state.chapter_stems or ["main"],
+                            value=translator_session.state.active_stem or "main",
+                            on_change=lambda e: _select_chapter(str(e.value)),
+                        ).props("dense outlined").classes("w-48")
+
+
+                    segments_col = ui.column().classes("w-full gap-1.5")
+
+            with cat_split.after:
+                with ui.column().classes("w-full h-full p-3 gap-3"):
+                    ui.label("Source Segment").classes("font-bold text-xs uppercase text-slate-500")
+                    with ui.card().classes("w-full bg-slate-50 p-3 text-sm"):
+                        cat_source_label = ui.label("").classes("whitespace-pre-wrap")
+
+                    ui.label("Target Translation").classes("font-bold text-xs uppercase text-slate-500")
+                    cat_editor = ui.textarea(
+                        placeholder="Enter translation...",
+                    ).props("outlined rows=5").classes("w-full font-sans text-sm")
+
+                    with ui.row().classes("w-full justify-between items-center"):
+                        ui.button(
+                            "Save Segment (Ctrl+S)",
+                            icon="check",
+                            on_click=lambda: save(False),
+                        ).props("color=primary size=sm")
+                        ui.button(
+                            "Save & Next",
+                            icon="arrow_forward",
+                            on_click=lambda: _save_and_next(),
+                        ).props("outline color=primary size=sm")
+
+                    ui.separator()
+                    ui.label("Translation Memory (Fuzzy Matches)").classes("font-bold text-xs uppercase text-slate-500")
+                    tm_matches_col = ui.column().classes("w-full gap-1.5 overflow-y-auto")
+
+    def _select_chapter(chapter_stem: str) -> None:
+        translator_session.select_chapter(chapter_stem)
+        refresh()
+        on_status(translator_session.state.status_message)
+
+    def _select_segment(index: int) -> None:
+        translator_session.select_segment(index)
+        refresh()
+
+    def save(auto_preview: bool = False) -> None:
+        try:
+            translator_session.save_segment_translation(cat_editor.value, auto_preview=auto_preview)
+            refresh()
+            on_status(translator_session.state.status_message)
+        except PermissionError as exc:
+            ui.notify(str(exc), type="negative")
+
+    def _save_and_next() -> None:
+        save(False)
+        translator_session.next_segment()
+        refresh()
+
+    def refresh() -> None:
+        st = translator_session.state
+        if st.chapter_stems:
+            chapter_select.set_options(st.chapter_stems, value=st.active_stem)
+
+        cur = translator_session.current_segment
+        cat_source_label.set_text(cur.source_text if cur else "(no segment)")
+        cat_editor.set_value(cur.target_text if cur else "")
+
+        segments_col.clear()
+        with segments_col:
+            for idx, seg in enumerate(st.segments):
+                is_sel = idx == st.selected_index
+                bg = "bg-blue-50 border-blue-400" if is_sel else "bg-white border-slate-200"
+                with ui.card().classes(f"w-full p-2.5 border cursor-pointer {bg}").on(
+                    "click", lambda i=idx: _select_segment(i)
+                ):
+                    with ui.row().classes("w-full items-center justify-between text-xs"):
+                        ui.label(seg.segment_key).classes("font-mono font-semibold text-slate-600")
+                        ui.badge(
+                            seg.status,
+                            color="green" if seg.status == "translated" else "amber",
+                        )
+                    ui.label(seg.source_text).classes("text-xs text-slate-800 line-clamp-2 mt-1")
+                    if seg.target_text:
+                        ui.label(seg.target_text).classes("text-xs text-emerald-700 line-clamp-2 mt-0.5")
+
+        tm_matches_col.clear()
+        with tm_matches_col:
+            if not st.fuzzy_matches:
+                ui.label("No fuzzy matches found.").classes("text-xs text-slate-400")
+            for idx, match in enumerate(st.fuzzy_matches, start=1):
+                with ui.card().classes("w-full p-2 bg-amber-50/60 border border-amber-200"):
+                    with ui.row().classes("w-full items-center justify-between"):
+                        ui.badge(f"#{idx} • {match.score:.0f}%", color="amber")
+                        ui.button(
+                            "Insert",
+                            on_click=lambda txt=match.target_text: cat_editor.set_value(txt),
+                        ).props("flat dense size=xs color=primary")
+                    ui.label(match.target_text).classes("text-xs text-slate-800 mt-1")
+
+    refresh()
+    return StudioPanelHandle(refresh=refresh, save=save)
