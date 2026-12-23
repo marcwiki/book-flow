@@ -19,6 +19,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import tempfile
@@ -258,6 +259,94 @@ class BookContainer:
 
         return out_book_path
 
+    @classmethod
+    def create_new_book(
+        cls,
+        title: str,
+        *,
+        out_path: Path,
+        originator_name: str,
+        originator_email: str,
+        source_lang: str = "de",
+        roles: list[str] | None = None,
+        book_id: str | None = None,
+        series_id: str = "",
+        typst_lib_dir: Path | None = None,
+    ) -> Path:
+        """
+        Gründet ein brandneues, sofort kompilierbares `.book`-Archiv aus einem Titel
+        und den Angaben des Originators (1:1-Kopplung von `actor_id` und `node_id`).
+        """
+        clean_title = title.strip()
+        if not clean_title:
+            raise ValueError("Buchtitel darf nicht leer sein.")
+        clean_email = originator_email.strip()
+        if not clean_email:
+            raise ValueError("E-Mail des Originators darf nicht leer sein.")
+
+        slug = re.sub(r"[^a-z0-9]+", "_", clean_title.lower()).strip("_") or "neues_buch"
+        resolved_book_id = book_id or slug
+        resolved_roles = roles or ["originator", "author", "publisher"]
+        if "originator" not in resolved_roles:
+            resolved_roles = ["originator", *resolved_roles]
+
+        out_path = Path(out_path).resolve()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+
+        with tempfile.TemporaryDirectory(prefix="bookflow_new_") as tmp:
+            stage = Path(tmp) / resolved_book_id
+            src_dir = stage / f"src_{source_lang}"
+            src_dir.mkdir(parents=True, exist_ok=True)
+
+            # Standard-Typst-Bibliothek mitpacken (falls vorhanden)
+            default_lib = typst_lib_dir or (
+                Path(__file__).resolve().parents[1] / "assets" / "typst"
+            )
+            if default_lib.is_dir():
+                shutil.copytree(default_lib, stage / "lib", dirs_exist_ok=True)
+
+            # config.yaml mit Metadaten & Originator
+            safe_title = clean_title.replace('"', '\\"')
+            safe_author = (originator_name.strip() or clean_email.split("@")[0]).replace('"', '\\"')
+            (stage / "config.yaml").write_text(
+                f'book_id: "{resolved_book_id}"\n'
+                f'title: "{safe_title}"\n'
+                f'author: "{safe_author}"\n'
+                f'source_lang: "{source_lang}"\n'
+                "price_cents: 2900\n"
+                'currency: "CHF"\n',
+                encoding="utf-8",
+            )
+
+            # Einstiegs-Manuskript (`main.typ` + erstes Kapitel)
+            (src_dir / "main.typ").write_text(
+                '#include "01_kapitel.typ"\n',
+                encoding="utf-8",
+            )
+            (src_dir / "01_kapitel.typ").write_text(
+                f"= {clean_title} <sec_title>\n\n"
+                "Hier beginnt dein neues Buch. <p_intro>\n",
+                encoding="utf-8",
+            )
+
+            team = [
+                TeamMember(
+                    actor_id=clean_email,
+                    display_name=originator_name.strip() or clean_email.split("@")[0],
+                    roles=resolved_roles,
+                    allowed_langs=[source_lang, "*"] if "originator" in resolved_roles else [source_lang],
+                    can_delegate=True,
+                )
+            ]
+
+            return cls.pack_from_directory(
+                stage,
+                out_path,
+                series_id=series_id,
+                team=team,
+            )
+
+
 
 class LivingBook:
     """
@@ -397,6 +486,10 @@ class LivingBook:
             return False
         if "originator" in member.roles:
             return True
+        if "translator" in member.roles:
+            for lang in member.allowed_langs:
+                if lang == "*" or rel_path.startswith(f"i18n/target_{lang}/"):
+                    return True
         if rel_path.startswith("governance/"):
             return member.can_delegate
         if rel_path.startswith("typst/"):

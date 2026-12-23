@@ -5,6 +5,9 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import json
+import shutil
+import tempfile
+import zipfile
 from pathlib import Path
 
 from source.core.living_book import (
@@ -24,7 +27,9 @@ class GovernanceState:
     node_id: str
     can_manage_team: bool = False
     members: list[TeamMember] = field(default_factory=list)
-    peers: list[PeerSubscription] = field(default_factory=list)  # Symmetrisch: Outbox-Empfänger + Upstream-Quelle
+    peers: list[PeerSubscription] = field(default_factory=list)
+    invited_by: str = ""
+    needs_sync_setup: bool = False
     selected_index: int = 0
     status_message: str = "Ready"
 
@@ -83,6 +88,19 @@ class GovernanceSession:
             for s in self.book.manifest.get("subscribers", [])
             if s.get("subscriber_id")
         ]
+        self.state.invited_by = str(self.book.manifest.get("invited_by", "")).strip()
+
+        # First-Run-Check: Wenn diese Kopie per Einladung kam (`invited_by`), aber der
+        # Einladende noch keinen Sync-Endpoint besitzt, muss der Empfänger ihn konfigurieren.
+        if self.state.invited_by:
+            inviter_peer = next(
+                (p for p in self.state.peers if p.subscriber_id == self.state.invited_by),
+                None,
+            )
+            self.state.needs_sync_setup = not bool(inviter_peer and inviter_peer.endpoint.strip())
+        else:
+            self.state.needs_sync_setup = False
+
         if self.state.members:
             self.state.selected_index = max(
                 0, min(self.state.selected_index, len(self.state.members) - 1)
@@ -90,6 +108,38 @@ class GovernanceSession:
         else:
             self.state.selected_index = 0
         return self.state
+
+    def complete_first_run_sync(
+        self,
+        inviter_endpoint: str,
+        *,
+        sync_immediately: bool = True,
+    ) -> GovernanceState:
+        """
+        Schliesst den First-Run-Wizard beim Empfänger ab:
+        - Hinterlegt den Sync-Endpoint (Ordnerpfad oder HTTP-URL) des Einladenden.
+        - Verbindet den Peer, registriert den Empfänger dort als Subscriber und zieht sofort Deltas.
+        """
+        inviter_id = self.state.invited_by
+        if not inviter_id:
+            raise ValueError("Kein Einladender (`invited_by`) im Manifest hinterlegt.")
+        clean_ep = inviter_endpoint.strip()
+        if not clean_ep:
+            raise ValueError("Bitte einen Sync-Ordnerpfad oder eine HTTP-URL angeben.")
+
+        self.upsert_peer(
+            peer_node_id=inviter_id,
+            endpoint=clean_ep,
+            auto_register=sync_immediately,
+        )
+        if sync_immediately:
+            applied = self.book.sync_now()
+            self.refresh()
+            self.state.status_message = (
+                f"Sync eingerichtet mit '{inviter_id}' ({len(applied)} Delta(s) abgerufen)."
+            )
+        return self.state
+
 
     @property
     def selected_member(self) -> TeamMember | None:
@@ -227,3 +277,100 @@ class GovernanceSession:
             f"synced {len(applied)} Delta(s)."
         )
         return self.state
+
+    def invite_member_and_export(
+        self,
+        *,
+        actor_id: str,
+        display_name: str,
+        roles: list[str],
+        allowed_langs: list[str],
+        can_delegate: bool = False,
+        inviter_endpoint: str = "",
+        export_dir: Path | None = None,
+    ) -> Path:
+        """
+        1:1 Einladungs- & Delegations-Workflow:
+        1. Trägt das neue Mitglied in `governance/team.json` ein.
+        2. Registriert dessen 1:1-Queue (`actor_id` == `node_id`) in `manifest.json['subscribers']`.
+        3. Exportiert eine versandfertige `<book_id>_for_<recipient>.book`-Kopie für den E-Mail-Versand,
+           in der der Einladende bereits als symmetrischer Sync-Partner eingetragen ist.
+        """
+        clean_actor = actor_id.strip()
+        if not clean_actor:
+            raise ValueError("E-Mail / Actor-ID des Eingeladenen darf nicht leer sein.")
+        clean_langs = [l.strip() for l in allowed_langs if l.strip()] or ["*"]
+
+        # Delegations-Check: Originator darf alles; Delegierte nur ihre erlaubten Sprachen
+        inviter = next(
+            (m for m in self.book.get_team_members() if m.actor_id == self.book.actor_id),
+            None,
+        )
+        is_originator = bool(inviter and "originator" in inviter.roles)
+        if not is_originator:
+            if not inviter or not inviter.can_delegate:
+                raise PermissionError(
+                    f"Actor '{self.book.actor_id}' besitzt keine Delegations-Berechtigung (`can_delegate`)."
+                )
+            if "*" not in inviter.allowed_langs:
+                forbidden = [l for l in clean_langs if l not in inviter.allowed_langs]
+                if forbidden:
+                    raise PermissionError(
+                        f"Delegation nur für eigene Sprachen {inviter.allowed_langs} erlaubt (nicht {forbidden})."
+                    )
+
+
+        # 1. Rolle speichern & committen
+        self.upsert_member(
+            actor_id=clean_actor,
+            display_name=display_name,
+            roles=roles,
+            allowed_langs=clean_langs,
+            can_delegate=can_delegate,
+            auto_commit=False,
+        )
+        # 2. 1:1-Outbox-Queue für den Eingeladenen anlegen
+        self.upsert_peer(peer_node_id=clean_actor, endpoint="", auto_register=False)
+        self.book.commit(f"Invite {clean_actor} ({', '.join(roles)})")
+
+        # 3. Versandfertige `.book`-Kopie für den Empfänger bauen
+        target_folder = export_dir or (self.book.book_path.parent / "invites")
+        target_folder.mkdir(parents=True, exist_ok=True)
+        safe_recipient = clean_actor.replace("@", "_at_").replace(".", "_")
+        invite_book_path = target_folder / f"{self.book.book_id}_for_{safe_recipient}.book"
+
+        with tempfile.TemporaryDirectory(prefix="bookflow_invite_") as tmp:
+            stage = Path(tmp) / "pkg"
+            with zipfile.ZipFile(self.book.book_path, "r") as zf:
+                zf.extractall(stage)
+
+            # Leere alte lokale Queues des Senders im Export-Paket
+            for q_sub in ("inbox", "outbox"):
+                q_dir = stage / ".queue" / q_sub
+                if q_dir.exists():
+                    shutil.rmtree(q_dir)
+                q_dir.mkdir(parents=True, exist_ok=True)
+
+            # Manifest für den Empfänger vorkonfigurieren (1:1 Identity + Einladender als Peer)
+            manifest_file = stage / "manifest.json"
+            manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+            manifest["node_id"] = clean_actor
+            manifest["default_actor_id"] = clean_actor
+            manifest["invited_by"] = self.book.actor_id
+            manifest["subscribers"] = [
+                {
+                    "subscriber_id": self.book.actor_id,
+                    "endpoint": inviter_endpoint.strip(),
+                    "registered_at": datetime.now(timezone.utc).isoformat(),
+                }
+            ]
+            manifest_file.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+            with zipfile.ZipFile(invite_book_path, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+                for fpath in sorted(stage.rglob("*")):
+                    if fpath.is_file():
+                        zout.write(fpath, fpath.relative_to(stage).as_posix())
+
+        self.refresh()
+        self.state.status_message = f"Einladung erstellt: {invite_book_path.name}"
+        return invite_book_path

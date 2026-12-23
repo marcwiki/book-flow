@@ -53,7 +53,7 @@ def test_author_tui_loads_outline_navigates_and_commits(tmp_path: Path) -> None:
 
                 # 1. Verify auto-detected language, chapter selection (skips main.typ first), outline & images
                 assert session.lang == "de"
-                assert session.state.active_file == "01_einleitung.typ"
+                assert session.state.active_file == "typst/src_de/01_einleitung.typ"
                 assert table.row_count == 3
                 assert "Einleitung" in session.state.outline
                 assert "  Hintergrund" in session.state.outline
@@ -62,7 +62,7 @@ def test_author_tui_loads_outline_navigates_and_commits(tmp_path: Path) -> None:
                 # 2. Switch to next file (`02_kapitel.typ`) via Command Mode (`Esc` -> `]`)
                 await pilot.press("escape", "]")
                 await pilot.pause()
-                assert session.state.active_file == "02_kapitel.typ"
+                assert session.state.active_file == "typst/src_de/02_kapitel.typ"
                 assert "Zweites Kapitel" in editor.text
 
                 # 3. Edit content and save via `Ctrl+S`

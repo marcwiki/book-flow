@@ -13,6 +13,7 @@ from source.services.preview_viewer import open_or_refresh_pdf
 import yaml
 from source.services.tm_repository import (
     TmMatch,
+    export_chapter_to_xliff,
     find_fuzzy_matches,
     import_xliff_to_db,
     init_tm_schema,
@@ -20,7 +21,6 @@ from source.services.tm_repository import (
     sync_book_segments,
     upsert_tm_entry,
 )
-
 
 @dataclass
 class SegmentItem:
@@ -266,73 +266,103 @@ class TranslatorSession:
         return self.state.segments[self.state.selected_index]
 
     def save_segment_translation(self, target_text: str, *, auto_preview: bool = False) -> TranslatorState:
-        """Saves segment translation into SQLite TM + book_translations and reconstructs target `.typ`."""
+        """Saves segment translation into SQLite TM + book_translations and exports XLIFF / target `.typ`."""
         seg = self.current_segment
         if seg is None:
             return self.state
 
-        cleaned = target_text.strip()
+        clean_target = target_text.strip()
         with sqlite_transaction(self.tm_db_path) as conn:
-            conn.execute("PRAGMA foreign_keys=ON;")
-            if cleaned:
+            conn.execute(
+                """
+                INSERT INTO book_translations
+                    (book_id, file_stem, segment_key, target_lang, target_text, status, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+                ON CONFLICT(book_id, file_stem, segment_key, target_lang) DO UPDATE SET
+                    target_text = excluded.target_text,
+                    status = excluded.status,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    self.book.book_id,
+                    seg.file_stem,
+                    seg.segment_key,
+                    self.target_lang,
+                    clean_target,
+                    "translated" if clean_target else "new",
+                ),
+            )
+            if clean_target:
                 upsert_tm_entry(
                     conn,
                     source_lang=self.source_lang,
                     target_lang=self.target_lang,
                     source_text=seg.source_text,
-                    target_text=cleaned,
+                    target_text=clean_target,
                     origin="human",
                 )
-                conn.execute(
-                    """
-                    INSERT INTO book_translations
-                        (book_id, file_stem, segment_key, target_lang, target_text, status, updated_at)
-                    VALUES (?, ?, ?, ?, ?, 'approved', datetime('now'))
-                    ON CONFLICT(book_id, file_stem, segment_key, target_lang) DO UPDATE SET
-                        target_text = excluded.target_text,
-                        status = 'approved',
-                        updated_at = excluded.updated_at
-                    """,
-                    (self.book.book_id, seg.file_stem, seg.segment_key, self.target_lang, cleaned),
-                )
 
-        seg.target_text = cleaned
-        seg.status = "translated" if cleaned else "new"
+        # Update in-memory segment state
+        self.state.segments[self.state.selected_index] = SegmentItem(
+            file_stem=seg.file_stem,
+            segment_key=seg.segment_key,
+            source_text=seg.source_text,
+            target_text=clean_target,
+            status="translated" if clean_target else "new",
+        )
+
+        # 1. Export updated XLIFF into `.book` workspace (for translators & originators)
+        xlf_rel = f"i18n/target_{self.target_lang}/{seg.file_stem}_{self.target_lang}.xlf"
+        if self.book.can_actor_modify(self.book.actor_id, xlf_rel):
+            xlf_out = self.book.workspace_dir / xlf_rel
+            ordered_segments = [(s.segment_key, s.source_text) for s in self.state.segments]
+            export_chapter_to_xliff(
+                db_path=self.tm_db_path,
+                book_id=self.book.book_id,
+                file_stem=seg.file_stem,
+                source_lang=self.source_lang,
+                target_lang=self.target_lang,
+                ordered_segments=ordered_segments,
+                out_xliff_path=xlf_out,
+            )
+            self.book.write_text(xlf_rel, xlf_out.read_text(encoding="utf-8"))
+
+        # 2. Reconstruct target `.typ` in workspace if actor has write permissions on `typst/src_<lang>/`
         self._write_target_typst_to_workspace(seg.file_stem)
         self._sync_workspace_flags()
-        self.state.status_message = f"Saved [{seg.segment_key}]"
 
+        self.state.status_message = f"Saved [{seg.segment_key}]"
         if auto_preview:
             self.build_and_preview_pdf()
         return self.state
 
     def _write_target_typst_to_workspace(self, file_stem: str) -> None:
-        """Reconstructs target-language `.typ` file inside LivingBook workspace."""
-        src_typ = (
-            self.book.workspace_dir / "typst" / f"src_{self.source_lang}" / f"{file_stem}.typ"
-        )
-        blocks = parse_document(
-            src_typ.read_text(encoding="utf-8"),
-            filename=src_typ.name,
-        )
-        raw_translations = load_target_translations_from_db(
+        """Materializes translated `.typ` into workspace if the active actor has write rights on `typst/src_<lang>/`."""
+        rel_target = f"typst/src_{self.target_lang}/{file_stem}.typ"
+        if not self.book.can_actor_modify(self.book.actor_id, rel_target):
+            return
+
+        rel_src = f"typst/src_{self.source_lang}/{file_stem}.typ"
+        src_path = self.book.workspace_dir / rel_src
+        if not src_path.is_file():
+            return
+
+        blocks = parse_document(src_path.read_text(encoding="utf-8"), filename=src_path.name)
+        translations = load_target_translations_from_db(
             self.tm_db_path,
             book_id=self.book.book_id,
             file_stem=file_stem,
             source_lang=self.source_lang,
             target_lang=self.target_lang,
         )
-        resolved_translations = resolve_block_translations(blocks, raw_translations)
         rendered = render_typst_file(
-            filename=f"{file_stem}.typ",
+            filename=src_path.name,
             blocks=blocks,
-            translations=resolved_translations,
+            translations=translations,
             source_lang=self.source_lang,
             target_lang=self.target_lang,
         )
-        rel_target = f"typst/src_{self.target_lang}/{file_stem}.typ"
         self.book.write_text(rel_target, rendered)
-
 
     def commit_and_sync(self, message: str = "Studio update") -> TranslatorState:
         """Commits local workspace deltas to peer outboxes and pulls/consumes peer inboxes."""

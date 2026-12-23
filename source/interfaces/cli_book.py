@@ -6,6 +6,8 @@ import argparse
 from pathlib import Path
 import socket
 import sys
+import json
+import zipfile
 
 from source.core.config import get_settings
 from source.core.fulfillment import WatermarkInfo
@@ -16,10 +18,52 @@ from source.core.living_book import (
     SharedFolderPeerTransport,
     TeamMember,
 )
+from source.interfaces.tui.author_app import BookFlowAuthorTuiApp
+from source.services.author_session import AuthorSession
 
 
 def _default_node_id() -> str:
     return f"node_{socket.gethostname().lower()}"
+
+import json
+import os
+import zipfile
+
+def _resolve_actor_id(book_path: Path | None = None, explicit_actor: str | None = None) -> str:
+    """
+    Resolves the active `actor_id` in priority order:
+    1. Explicit `--actor` CLI flag
+    2. `BOOKFLOW_ACTOR` environment variable
+    3. Copy-specific `default_actor_id` in `manifest.json` (set for invited copies)
+    4. First `originator` in `governance/team.json` (for newly packed originator archives)
+    5. Fallback `"originator@bookflow.local"`
+    """
+    if explicit_actor:
+        return explicit_actor
+    env_actor = os.environ.get("BOOKFLOW_ACTOR", "").strip()
+    if env_actor:
+        return env_actor
+    if book_path and book_path.is_file():
+        try:
+            with zipfile.ZipFile(book_path, "r") as zf:
+                names = set(zf.namelist())
+                if "manifest.json" in names:
+                    manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
+                    if manifest.get("default_actor_id"):
+                        return str(manifest["default_actor_id"])
+                if "governance/team.json" in names:
+                    data = json.loads(zf.read("governance/team.json").decode("utf-8"))
+                    members = data.get("members", [])
+                    for m in members:
+                        if "originator" in m.get("roles", []) and m.get("actor_id"):
+                            return str(m["actor_id"])
+                    if members and members[0].get("actor_id"):
+                        return str(members[0]["actor_id"])
+        except Exception:
+            pass
+    return "originator@bookflow.local"
+
+
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -29,12 +73,21 @@ def main(argv: list[str] | None = None) -> int:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
+    # --- 0. new ---
+    new_p = sub.add_parser("new", help="Create a brand-new `.book` archive from title and originator details")
+    new_p.add_argument("title", help='Book title (e.g. "asdf")')
+    new_p.add_argument("--author", required=True, help='Originator display name (e.g. "Marc")')
+    new_p.add_argument("--email", required=True, help='Originator email / actor_id (e.g. "marc@verlag.ch")')
+    new_p.add_argument("--lang", default="de", help="Primary manuscript language (default: de)")
+    new_p.add_argument("--out", default=None, help="Output `.book` path (default: out/<slug>.book)")
+    new_p.add_argument("--series", default="", help="Optional series_id")
+
     # --- 1. pack ---
     pack_p = sub.add_parser("pack", help="Pack a book directory into a portable `.book` archive")
     pack_p.add_argument("book_dir", help="Path to the source book directory (e.g. books/manual)")
     pack_p.add_argument("--out", default=None, help="Output `.book` file path (default: <book_id>.book)")
     pack_p.add_argument("--series", default="", help="Optional series_id shared across multiple volumes")
-    pack_p.add_argument("--originator", default="originator@local", help="Actor email/ID of the book originator")
+    pack_p.add_argument("--originator", default=_resolve_actor_id(), help="Actor email/ID of the book originator")
 
     # --- 2. status ---
     status_p = sub.add_parser("status", help="Inspect manifest, team roles, and pending queues of a `.book` file")
@@ -44,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
     sync_p = sub.add_parser("sync", help="Consume inbox deltas and pull/dequeue from registered peer outboxes")
     sync_p.add_argument("book_file", help="Path to the local `.book` file")
     sync_p.add_argument("--node-id", default=_default_node_id(), help="Unique identifier for this replica node")
-    sync_p.add_argument("--actor", default="originator@local", help="Actor email/ID performing the sync")
+    sync_p.add_argument("--actor", default=None, help="Actor email/ID performing the sync")
     sync_p.add_argument(
         "--peer-dir",
         action="append",
@@ -79,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Path to SQLite Translation Memory DB (default: <book_dir>/<book_id>.tm.sqlite3)",
     )
     studio_p.add_argument("--node-id", default=_default_node_id(), help="Unique identifier for this replica node")
-    studio_p.add_argument("--actor", default="originator@local", help="Actor email/ID editing in studio")
+    studio_p.add_argument("--actor", default=None, help="Actor email/ID editing in studio")
     studio_p.add_argument("--source-lang", default="en", help="Source language code (default: en)")
     studio_p.add_argument("--target-lang", default="de", help="Target language code (default: de)")
     studio_p.add_argument(
@@ -104,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
     author_p.add_argument("book_file", help="Path to the local `.book` file")
     author_p.add_argument("--lang", default=None, help="Manuscript language code (auto-detected if omitted)")
     author_p.add_argument("--node-id", default=_default_node_id(), help="Unique identifier for this replica node")
-    author_p.add_argument("--actor", default="originator@local", help="Actor email/ID editing in studio")
+    author_p.add_argument("--actor", default=None, help="Actor email/ID editing in studio")
     author_p.add_argument(
         "--peer-dir",
         action="append",
@@ -124,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     gui_p.add_argument("book_file", help="Path to the local `.book` file")
     gui_p.add_argument("--tm-db", default=None, help="Path to SQLite TM DB")
     gui_p.add_argument("--node-id", default=_default_node_id())
-    gui_p.add_argument("--actor", default="originator@local")
+    gui_p.add_argument("--actor", default=None)
     gui_p.add_argument("--source-lang", default=None)
     gui_p.add_argument("--target-lang", default=None)
     gui_p.add_argument("--browser", action="store_true", help="Open in browser instead of native window")
@@ -133,11 +186,40 @@ def main(argv: list[str] | None = None) -> int:
     gov_p = sub.add_parser("governance", help="Manage team roles & permissions on a `.book` archive")
     gov_p.add_argument("book_file", help="Path to the local `.book` file")
     gov_p.add_argument("--node-id", default=_default_node_id())
-    gov_p.add_argument("--actor", default="originator@local")
+    gov_p.add_argument("--actor", default=None)
     gov_p.add_argument("--offline", action="store_true")
+
+    # --- 10. invite ---
+    inv_p = sub.add_parser("invite", help="Invite a team member and export a ready-to-send `.book` copy")
+    inv_p.add_argument("book_file", help="Path to your `.book` archive")
+    inv_p.add_argument("--name", required=True, help='Invitee display name (e.g. "Publisher X")')
+    inv_p.add_argument("--email", required=True, help='Invitee email / actor_id (e.g. "publisherx@uk.co")')
+    inv_p.add_argument("--roles", default="translator", help="Comma-separated roles (e.g. publisher,translator)")
+    inv_p.add_argument("--langs", default="en", help="Comma-separated allowed languages (e.g. en or *)")
+    inv_p.add_argument("--delegate", action="store_true", help="Allow invitee to delegate further (can_delegate)")
+    inv_p.add_argument("--my-endpoint", default="", help="Your sync folder path or HTTP URL for automatic delta sync")
+    inv_p.add_argument("--actor", default=None, help="Your own actor_id (auto-detected if omitted)")
+
 
     args = parser.parse_args(argv)
     settings = get_settings()
+
+    if args.command == "new":
+        import re
+
+        slug = re.sub(r"[^a-z0-9]+", "_", args.title.lower()).strip("_") or "neues_buch"
+        out_path = Path(args.out).resolve() if args.out else (Path.cwd() / "out" / f"{slug}.book").resolve()
+        created = BookContainer.create_new_book(
+            args.title,
+            out_path=out_path,
+            originator_name=args.author,
+            originator_email=args.email,
+            source_lang=args.lang,
+            series_id=args.series,
+        )
+        print(f"[NEW] Created '{args.title}' -> {created}")
+        print(f"      Originator: {args.author} <{args.email}> [originator, author, publisher] ({args.lang})")
+        return 0
 
     if args.command == "pack":
         book_dir = Path(args.book_dir).resolve()
@@ -172,7 +254,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[ERROR] .book file not found: '{args.book_file}'", file=sys.stderr)
             return 1
 
-        with LivingBook(book_path, node_id=_default_node_id(), actor_id="inspector") as lb:
+        actor_id = _resolve_actor_id(book_path, args.actor)
+        with LivingBook(book_path, node_id=_default_node_id(), actor_id=actor_id) as lb:
             lb.startup(online=False)
             print(f"Book ID:     {lb.book_id}")
             print(f"Series ID:   {lb.series_id}")
@@ -221,7 +304,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
         wm = WatermarkInfo.from_raw(args.watermark)
-        with LivingBook(book_path, node_id=_default_node_id(), actor_id="renderer") as lb:
+        actor_id = _resolve_actor_id(book_path, args.actor)
+        with LivingBook(book_path, node_id=_default_node_id(), actor_id=actor_id) as lb:
             lb.startup(online=False)
             artifact = lb.produce_deliverable(
                 Path(args.out_dir),
@@ -276,9 +360,6 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[ERROR] .book file not found: '{args.book_file}'", file=sys.stderr)
             return 1
 
-        from source.interfaces.tui.author_app import BookFlowAuthorTuiApp
-        from source.services.author_session import AuthorSession
-
         with LivingBook(book_path, node_id=args.node_id, actor_id=args.actor) as lb:
             for pdir in args.peer_dir:
                 lb.attach_peer(
@@ -310,16 +391,18 @@ def main(argv: list[str] | None = None) -> int:
             if args.tm_db
             else book_path.parent / f"{book_path.stem}.tm.sqlite3"
         )
+        actor_id = _resolve_actor_id(book_path, args.actor)
         launch_nicegui_studio(
             book_path=book_path,
             tm_db_path=tm_db_path,
             node_id=args.node_id,
-            actor_id=args.actor,
+            actor_id=actor_id,
             source_lang=args.source_lang,
             target_lang=args.target_lang,
             native=not args.browser,
         )
         return 0
+
 
     if args.command == "governance":
         book_path = Path(args.book_file).resolve()
@@ -333,6 +416,31 @@ def main(argv: list[str] | None = None) -> int:
         with LivingBook(book_path, node_id=args.node_id, actor_id=args.actor) as lb:
             session = GovernanceSession(lb)
             BookFlowGovernanceTuiApp(session).run()
+        return 0
+
+    if args.command == "invite":
+        book_path = Path(args.book_file).resolve()
+        if not book_path.is_file():
+            print(f"[ERROR] .book file not found: '{args.book_file}'", file=sys.stderr)
+            return 1
+
+        from source.services.governance_session import GovernanceSession
+
+        actor_id = _resolve_actor_id(book_path, args.actor)
+        with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:
+            lb.startup(online=False)
+            gov = GovernanceSession(lb)
+            gov.open_book(online=False)
+            exported = gov.invite_member_and_export(
+                actor_id=args.email,
+                display_name=args.name,
+                roles=args.roles.split(","),
+                allowed_langs=args.langs.split(","),
+                can_delegate=args.delegate,
+                inviter_endpoint=args.my_endpoint,
+            )
+            print(f"[INVITE] Added {args.name} <{args.email}> [{args.roles}] (langs={args.langs}, delegate={args.delegate})")
+            print(f"[EXPORT] Ready to email -> {exported}")
         return 0
 
     return 1

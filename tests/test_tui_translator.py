@@ -78,4 +78,5 @@ def test_tui_pilot_loads_segments_applies_tm_and_commits(tmp_path: Path) -> None
                 await pilot.pause()
                 assert book.records["typst/src_de/ch01.typ"].state == "loaded"
 
+
     asyncio.run(_run_pilot())

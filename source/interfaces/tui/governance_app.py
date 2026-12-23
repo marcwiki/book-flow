@@ -80,6 +80,16 @@ class BookFlowGovernanceTuiApp(App[None]):
         p_table.add_columns("Peer Node-ID", "Endpoint (Ordner / HTTP-URL)")
 
         self.session.open_book(online=True)
+        if self.session.state.needs_sync_setup:
+            inviter = self.session.state.invited_by
+            self.query_one("#inp-peer-id", Input).value = inviter
+            ep_input = self.query_one("#inp-peer-endpoint", Input)
+            ep_input.placeholder = f"Sync-Pfad/URL von {inviter} eingeben & Ctrl+P drücken"
+            self.session.state.status_message = (
+                f"FIRST-RUN: Bitte Sync-Endpoint für '{inviter}' eingeben und Ctrl+P drücken!"
+            )
+            self._refresh_status()
+            ep_input.focus()
         self._refresh_all()
         m_table.focus()
 

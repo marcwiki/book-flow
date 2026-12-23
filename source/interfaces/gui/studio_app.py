@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 from nicegui import app, ui
+from typing import Callable
 
-from source.core.living_book import LivingBook
+from source.core.living_book import BookContainer, LivingBook
 from source.services.author_session import AuthorSession
 from source.services.translator_session import TranslatorSession
 from source.services.governance_session import GovernanceSession, VALID_ROLES
@@ -15,7 +16,10 @@ def build_studio_ui(
     author_session: AuthorSession,
     translator_session: TranslatorSession,
     governance_session: GovernanceSession,
+    *,
+    on_switch_book: Callable[[Path, str], None] | None = None,
 ) -> None:
+
     """Renders the role-adaptive Author + Translator Studio UI in NiceGUI."""
     ui.add_head_html(r"""
     <style>
@@ -104,6 +108,7 @@ def build_studio_ui(
         with ui.row().classes("items-center gap-3"):
             ui.icon("auto_stories", size="sm")
             ui.label(f"Book-Flow Studio — {author_session.book.book_id}").classes("text-lg font-semibold")
+            ui.button("Neues Buch", icon="add_circle", on_click=new_book_dialog.open).props("flat color=white dense")
             ui.badge(f"Actor: {author_session.book.actor_id}", color="primary")
 
         with ui.row().classes("items-center gap-2"):
@@ -143,53 +148,169 @@ def build_studio_ui(
         translator_tab = ui.tab("translator", label="Translator Studio (CAT)", icon="translate")
         gov_tab = ui.tab("governance", label="Berechtigungen", icon="admin_panel_settings")
 
+    # --- First-Run Sync-Wizard für erhaltene Einladungs-`.book`-Kopien ---
+    with ui.dialog().props("persistent") as first_run_dialog, ui.card().classes("w-[460px] p-5 gap-3"):
+        ui.label("Willkommen! Sync-Verbindung einrichten").classes("text-lg font-bold text-slate-900")
+        ui.label(
+            f"Du öffnest diese `.book`-Kopie als {governance_session.book.actor_id}. "
+            f"Eingeladen von: {governance_session.state.invited_by}."
+        ).classes("text-sm text-slate-700")
+        ui.label(
+            "Bitte gib den gemeinsamen Sync-Ordner (z. B. Netzlaufwerk / Cloud-Ordner) oder die "
+            "Server-URL des Einladenden an, damit Änderungen automatisch ausgetauscht werden:"
+        ).classes("text-xs text-slate-600")
 
+        fr_endpoint = ui.input(
+            "Sync-Endpoint (Ordnerpfad oder HTTP-URL)",
+            placeholder=r"z. B. \\NAS\bookflow oder https://example.com",
+        ).classes("w-full")
+
+        def _finish_first_run() -> None:
+            try:
+                governance_session.complete_first_run_sync(
+                    fr_endpoint.value,
+                    sync_immediately=True,
+                )
+                first_run_dialog.close()
+                _refresh_author_view()
+                _refresh_translator_view()
+                _refresh_gov_view()
+                status_badge.set_text(governance_session.state.status_message)
+                ui.notify(governance_session.state.status_message, type="positive")
+            except Exception as exc:
+                ui.notify(str(exc), type="negative")
+
+        with ui.row().classes("w-full justify-end gap-2 mt-2"):
+            ui.button("Später einrichten", on_click=first_run_dialog.close).props("flat")
+            ui.button("Verbinden & Synchronisieren", icon="sync", on_click=_finish_first_run).props("color=primary")
+
+    if governance_session.state.needs_sync_setup:
+        first_run_dialog.open()
+
+
+    #--- Dialog: New Book
+    with ui.dialog() as new_book_dialog, ui.card().classes("w-96 p-4 gap-3"):
+        ui.label("Neues Buch gründen (.book)").classes("font-bold text-base")
+        nb_title = ui.input("Buchtitel", placeholder="z. B. Alpen-Handbuch").classes("w-full")
+        nb_author = ui.input("Dein Name", value="Marc").classes("w-full")
+        nb_email = ui.input("Deine E-Mail (Originator)", value=author_session.book.actor_id).classes("w-full")
+        nb_lang = ui.select(
+            options={"de": "Deutsch (de)", "en": "Englisch (en)", "fr": "Französisch (fr)", "it": "Italienisch (it)"},
+            value="de",
+            label="Ausgangssprache",
+        ).classes("w-full")
+
+        def _create_and_open_book() -> None:
+            try:
+                import re
+                slug = re.sub(r"[^a-z0-9]+", "_", nb_title.value.lower()).strip("_") or "neues_buch"
+                target_path = author_session.book.book_path.parent / f"{slug}.book"
+                created = BookContainer.create_new_book(
+                    nb_title.value,
+                    out_path=target_path,
+                    originator_name=nb_author.value,
+                    originator_email=nb_email.value,
+                    source_lang=str(nb_lang.value),
+                )
+                new_book_dialog.close()
+                ui.notify(f"Buch erstellt: {created.name}", type="positive")
+                if on_switch_book is not None:
+                    on_switch_book(created, nb_email.value.strip())
+                    ui.navigate.to("/")
+            except Exception as exc:
+                ui.notify(str(exc), type="negative")
+
+        with ui.row().classes("w-full justify-end gap-2"):
+            ui.button("Abbrechen", on_click=new_book_dialog.close).props("flat")
+            ui.button("Buch erstellen & öffnen", on_click=_create_and_open_book).props("color=primary")
+
+
+    # --- Dialog: Neue Datei (Kapitel / Typst Lib / CSS) auf Seitenebene ---
+    with ui.dialog() as new_file_dialog, ui.card().classes("w-96 p-4 gap-3"):
+        ui.label("Neue Datei im `.book`-Archiv anlegen").classes("font-bold text-base")
+        nf_cat = ui.select(
+            options={
+                "chapter": f"Kapitel (typst/src_{author_session.lang}/*.typ)",
+                "lib": "Typst Layout-Modul (typst/lib/*.typ)",
+                "css": "CSS Stylesheet (typst/lib/*.css)",
+            },
+            value="chapter",
+            label="Dateityp",
+        ).classes("w-full")
+        nf_name = ui.input("Dateiname", placeholder="z. B. 07_anhang.typ oder custom.css").classes("w-full")
+        nf_heading = ui.input("Start-Überschrift (nur Kapitel)", value="Neues Kapitel").classes("w-full")
+
+        def _create_new_file() -> None:
+            try:
+                author_session.create_file(
+                    nf_name.value,
+                    category=str(nf_cat.value),
+                    initial_heading=nf_heading.value,
+                )
+                nf_name.set_value("")
+                new_file_dialog.close()
+                _refresh_author_view()
+                ui.notify(author_session.state.status_message, type="positive")
+            except Exception as exc:
+                ui.notify(str(exc), type="negative")
+
+        with ui.row().classes("w-full justify-end gap-2"):
+            ui.button("Abbrechen", on_click=new_file_dialog.close).props("flat")
+            ui.button("Anlegen", on_click=_create_new_file).props("color=primary")
+
+    # --- Genau EIN tab_panels-Container für alle drei Tabs ---
     with ui.tab_panels(tabs, value="author").classes("w-full h-[calc(100vh-115px)] p-2"):
         # =====================================================================
         # PANEL 1: AUTHOR STUDIO
         # =====================================================================
         with ui.tab_panel(author_tab).classes("p-0 h-full"):
-            with ui.splitter(value=24).classes("w-full h-full border rounded") as author_split:
-                with author_split.before:
-                    with ui.column().classes("w-full h-full p-3 gap-2 bg-slate-50"):
-                        ui.label("Manuscript Files").classes("font-bold text-sm text-slate-700")
-                        files_container = ui.column().classes("w-full gap-1")
+                with ui.splitter(value=24).classes("w-full h-full border rounded") as author_split:
+                    with author_split.before:
+                        with ui.column().classes("w-full h-full p-3 gap-2 bg-slate-50 overflow-y-auto"):
+                            with ui.row().classes("w-full items-center justify-between"):
+                                ui.label("Dateien & Layout").classes("font-bold text-sm text-slate-700")
+                                ui.button(
+                                    "+ Neu",
+                                    icon="add",
+                                    on_click=lambda: new_file_dialog.open(),
+                                ).props("dense flat color=primary")
+                            files_container = ui.column().classes("w-full gap-1")
 
-                        ui.separator()
-                        ui.label("Section Outline").classes("font-bold text-sm text-slate-700")
-                        outline_container = ui.column().classes("w-full gap-0.5 text-xs text-slate-600")
+                            ui.separator()
+                            ui.label("Section Outline").classes("font-bold text-sm text-slate-700")
+                            outline_container = ui.column().classes("w-full gap-0.5 text-xs text-slate-600")
 
-                        ui.separator()
-                        ui.label("Bundled Images").classes("font-bold text-sm text-slate-700")
-                        images_container = ui.column().classes("w-full gap-0.5 text-xs text-slate-500")
+                            ui.separator()
+                            ui.label("Bundled Images").classes("font-bold text-sm text-slate-700")
+                            images_container = ui.column().classes("w-full gap-0.5 text-xs text-slate-500")
 
-                with author_split.after:
-                    with ui.column().classes("w-full h-full p-3 gap-2"):
-                        with ui.row().classes("w-full items-center justify-between"):
-                            author_file_label = ui.label("").classes("font-mono font-semibold text-sm")
-                            ui.button(
-                                "Save & Lint (Ctrl+S)",
-                                icon="save",
-                                on_click=lambda: _save_author(),
-                            ).props("size=sm color=primary")
+                    with author_split.after:
+                        with ui.column().classes("w-full h-full p-3 gap-2"):
+                            with ui.row().classes("w-full items-center justify-between"):
+                                author_file_label = ui.label("").classes("font-mono font-semibold text-sm")
+                                ui.button(
+                                    "Save & Lint (Ctrl+S)",
+                                    icon="save",
+                                    on_click=lambda: _save_author(),
+                                ).props("size=sm color=primary")
 
-                        lint_banner = ui.label("").classes(
-                            "w-full bg-red-100 text-red-800 border border-red-300 rounded px-3 py-1.5 text-xs font-mono"
-                        )
-                        lint_banner.set_visibility(False)
+                            lint_banner = ui.label("").classes(
+                                "w-full bg-red-100 text-red-800 border border-red-300 rounded px-3 py-1.5 text-xs font-mono"
+                            )
+                            lint_banner.set_visibility(False)
 
-                        author_editor = ui.codemirror(
-                            value=author_session.state.editor_text,
-                            language="None",
-                            theme="githubLight",
-                        ).classes("w-full flex-grow border rounded font-mono text-sm")
+                            author_editor = ui.codemirror(
+                                value=author_session.state.editor_text,
+                                language=None,
+                                theme="githubLight",
+                            ).classes("w-full flex-grow border rounded font-mono text-sm")
 
-                        ui.timer(
-                            0.25,
-                            lambda: ui.run_javascript(
-                                "window.runTypstHighlight && window.runTypstHighlight()"
-                            ),
-                        )
+                            ui.timer(
+                                0.25,
+                                lambda: ui.run_javascript(
+                                    "window.runTypstHighlight && window.runTypstHighlight()"
+                                ),
+                            )
 
         # =====================================================================
         # PANEL 2: TRANSLATOR CAT STUDIO
@@ -290,6 +411,26 @@ def build_studio_ui(
                         placeholder=r"z. B. \\NAS\books oder http://192.168.1.50:8000",
                     ).classes("w-full")
 
+                    def _invite_and_export() -> None:
+                        try:
+                            exported = governance_session.invite_member_and_export(
+                                actor_id=g_actor.value,
+                                display_name=g_name.value,
+                                roles=list(g_roles.value or []),
+                                allowed_langs=g_langs.value.split(","),
+                                can_delegate=bool(g_delegate.value),
+                                inviter_endpoint=g_sync_ep.value,
+                            )
+                            _refresh_gov_view()
+                            ui.notify(f"Exportiert: {exported.name}", type="positive")
+                            ui.download(exported, filename=exported.name)
+                        except Exception as exc:
+                            ui.notify(str(exc), type="negative")
+
+                    with ui.row().classes("w-full gap-2 mt-2"):
+                        ui.button("Nur Rolle speichern", icon="person_add", on_click=_save_gov_member).props("outline color=primary")
+                        ui.button("Einladen & .book exportieren", icon="send", on_click=_invite_and_export).props("unelevated color=emerald-7")
+
                     def _save_peer() -> None:
                         try:
                             governance_session.upsert_peer(
@@ -377,7 +518,7 @@ def build_studio_ui(
 
     def _refresh_author_view() -> None:
         st = author_session.state
-        author_file_label.set_text(f"typst/src_{st.lang}/{st.active_file}")
+        author_file_label.set_text(st.active_file or "")
         if author_editor.value != st.editor_text:
             author_editor.set_value(st.editor_text)
 
@@ -389,11 +530,11 @@ def build_studio_ui(
 
         files_container.clear()
         with files_container:
-            for fname in st.files:
-                is_active = fname == st.active_file
+            for item in st.files:
+                is_active = item.rel_path == st.active_file
                 ui.button(
-                    fname,
-                    on_click=lambda f=fname: _select_author_file(f),
+                    item.display_name,
+                    on_click=lambda rel=item.rel_path: _select_author_file(rel),
                 ).props(f"flat dense align=left {'color=primary' if is_active else 'color=dark'}").classes("w-full text-xs font-mono")
 
         outline_container.clear()
@@ -495,21 +636,38 @@ def launch_nicegui_studio(
         port: int = 8080,
 ) -> None:
     """Starts the NiceGUI Studio either as a native desktop window or local web app."""
-    lb = LivingBook(book_path, node_id=node_id, actor_id=actor_id)
-    author_sess = AuthorSession(lb, lang=source_lang)
-    translator_sess = TranslatorSession(
-        lb,
-        tm_db_path,
-        source_lang=source_lang,
-        target_lang=target_lang,
-    )
-    governance_sess = GovernanceSession(lb)
+    # 1:1-Kopplung: E-Mail (`actor_id`) ist gleichzeitig die Queue-Node-ID
+    effective_node = actor_id if actor_id else node_id
+    state_holder = {
+        "lb": LivingBook(book_path, node_id=effective_node, actor_id=actor_id),
+    }
 
-    app.on_shutdown(lb.close)
+    def _build_sessions(lb: LivingBook) -> tuple[AuthorSession, TranslatorSession, GovernanceSession]:
+        return (
+            AuthorSession(lb, lang=source_lang),
+            TranslatorSession(
+                lb,
+                tm_db_path,
+                source_lang=source_lang,
+                target_lang=target_lang,
+            ),
+            GovernanceSession(lb),
+        )
+
+    sessions = {"current": _build_sessions(state_holder["lb"])}
+
+    def _switch_book(new_book_path: Path, new_actor_id: str) -> None:
+        state_holder["lb"].close()
+        new_lb = LivingBook(new_book_path, node_id=new_actor_id, actor_id=new_actor_id)
+        state_holder["lb"] = new_lb
+        sessions["current"] = _build_sessions(new_lb)
+
+    app.on_shutdown(lambda: state_holder["lb"].close())
 
     @ui.page("/")
     def index_page() -> None:
-        build_studio_ui(author_sess, translator_sess, governance_sess)
+        a_sess, t_sess, g_sess = sessions["current"]
+        build_studio_ui(a_sess, t_sess, g_sess, on_switch_book=_switch_book)
 
     ui.run(
         title=f"Book-Flow Studio ({book_path.stem})",
@@ -517,3 +675,4 @@ def launch_nicegui_studio(
         port=port,
         reload=False,
     )
+
