@@ -1,3 +1,22 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "book-flow"
+version = "2.0.0"
+description = "Typst-Linter, Übersetzungs-Pipeline und Publishing-Suite"
+readme = "README.md"
+requires-python = ">=3.11"
+
+dependencies = [
+    "pyyaml>=6.0",
+    "pypdf>=5.0.0",
+    "rapidfuzz>=3.10.0",
+    "tree-sitter-language-pack>=2.0.0",
+    "stripe>=11.0.0",
+]
+
 [project.optional-dependencies]
 server = [
     "fastapi>=0.115.0",
@@ -23,3 +42,15 @@ dev = [
     "textual>=0.80.0",
     "nicegui>=2.0.0",
 ]
+
+[project.scripts]
+bookflow-xlate = "source.interfaces.cli_translator:main"
+bookflow-publish = "source.interfaces.cli_publisher:main"
+bookflow-doctor = "source.interfaces.cli_doctor:main"
+bookflow-server = "source.interfaces.webhook_server:main"
+bookflow-queue = "source.interfaces.cli_queue:main"
+bookflow-book = "source.interfaces.cli_book:main"
+bookflow-shop = "source.interfaces.cli_shop:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["source"]
