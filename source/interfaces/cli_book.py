@@ -304,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
         wm = WatermarkInfo.from_raw(args.watermark)
-        actor_id = _resolve_actor_id(book_path, args.actor)
+        actor_id = _resolve_actor_id(book_path, getattr(args, "actor", None))
         with LivingBook(book_path, node_id=_default_node_id(), actor_id=actor_id) as lb:
             lb.startup(online=False)
             artifact = lb.produce_deliverable(
