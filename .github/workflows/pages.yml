@@ -44,7 +44,7 @@ jobs:
           pip install -e ".[dev]"
 
       - name: Build Manual (DE, EN, RU & Bilingual)
-        run: bookflow-publish build books/manual/config.yaml
+        run: python -c "from pathlib import Path; from source.core.runner import run_pipeline; run_pipeline(Path('books/manual/config.yaml'), mode='build')"
 
       - name: Prepare GitHub Pages site structure
         run: python source/scripts/build_pages.py
