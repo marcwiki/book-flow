@@ -17,17 +17,11 @@ from pydantic import BaseModel
 from source.core.config import Settings, get_settings
 from source.core.fulfillment import DeliveryOrder
 from source.interfaces.api import peer_routes
-from source.interfaces.api.auth import router as auth_router
-from source.interfaces.api.library_routes import router as library_router
-from source.interfaces.api.studio_routes import router as studio_router
 from source.interfaces.pod_ports import verify_pod_file_token
 from source.interfaces.shops.stripe_adapter import StripeShopAdapter
-from source.interfaces.api.shop_routes import router as shop_router
-from source.interfaces.api.admin_routes import router as admin_router
 from source.services.fulfillment_service import FulfillmentService
 from source.services.job_queue import OutboxWorkerThread, SqliteJobQueue
 from source.services.tm_repository import init_tm_schema
-from source.services.user_repository import init_user_schema
 
 from source.interfaces.gui.shop_app import mount_shop_on_fastapi
 from source.services.shop_session import ShopSession
@@ -59,7 +53,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     # Studio-, User- und TM-Datenbank beim Serverstart sicherstellen
     bookflow_db = settings.workspace_root / "data" / "bookflow.db"
-    init_user_schema(bookflow_db)
     init_tm_schema(bookflow_db)
 
     queue = SqliteJobQueue(settings.workspace_root / "workspace" / "orders.db")
@@ -79,11 +72,6 @@ app = FastAPI(
 )
 
 # Neue Studio-, Auth- und Bücherregal-APIs registrieren
-app.include_router(auth_router)
-app.include_router(library_router)
-app.include_router(studio_router)
-app.include_router(shop_router)
-app.include_router(admin_router)
 app.include_router(peer_routes.router)
 
 app.add_middleware(

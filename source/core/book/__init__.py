@@ -1,0 +1,1 @@
+"""Modular `.book` domain package."""

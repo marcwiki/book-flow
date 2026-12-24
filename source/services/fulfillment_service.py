@@ -20,7 +20,32 @@ from source.interfaces.pod_ports import sign_pod_file_url
 from source.interfaces.pod_router import HybridPrintRouter, OrderLedger
 from source.interfaces.printers.gelato_provider import GelatoPrintProvider
 from source.interfaces.printers.lulu_provider import LuluPrintProvider
-from source.services.user_repository import init_user_schema, add_library_item
+
+
+def _grant_shop_library_access(
+        self,
+        *,
+        buyer_email: str,
+        buyer_name: str,
+        book_id: str,
+        target_lang: str,
+        order_id: str,
+) -> None:
+    """Records completed digital fulfillment in the NiceGUI ShopSession library (if `.book` exists)."""
+    shop = ShopSession(
+        books_dir=self.settings.workspace_root / "out",
+        shop_db_path=self.settings.workspace_root / "data" / "bookshop.sqlite3",
+        deliverables_dir=self.settings.workspace_root / "out" / "deliverables",
+    )
+    try:
+        shop.set_customer(email=buyer_email, name=buyer_name)
+        shop.record_purchase(
+            book_id=book_id,
+            lang=target_lang,
+            order_id=order_id,
+        )
+    except FileNotFoundError:
+        pass
 
 def serialize_delivery_order(order: DeliveryOrder) -> str:
     return json.dumps(asdict(order), ensure_ascii=False)
@@ -202,15 +227,13 @@ class FulfillmentService:
 
         send_bundle_email(order, bundle_path, settings=self.settings)
         db_path = self.settings.workspace_root / "data" / "bookflow.db"
-        init_user_schema(db_path)
-        add_library_item(
-            db_path=db_path,
+        send_bundle_email(order, bundle_path, settings=self.settings)
+        self._grant_shop_library_access(
             buyer_email=order.customer_email,
             buyer_name=order.customer_name,
             book_id=order.book_id,
-            edition_key=f"{order.target_language}_digital_bundle",
             target_lang=order.target_language,
-            order_ref=order.order_id,
+            order_id=order.order_id,
         )
         return bundle_path
 
@@ -269,16 +292,18 @@ class FulfillmentService:
             # --- PHASE 2: Ohne Lock (Netzwerk-Calls & Datenbank) ---
             if bundle_path and digital_order:
                 send_bundle_email(digital_order, bundle_path, settings=self.settings)
-                grant_purchase_to_library(
-                    db_path=self.settings.workspace_root / "data" / "bookflow.db",
+                item_order_id = (
+                    order.order_id
+                    if len(order.items) == 1
+                    else f"{order.order_id}-{idx}"
+                )
+                self._grant_shop_library_access(
                     buyer_email=order.customer_email,
                     buyer_name=order.customer_name,
                     book_id=spec.book_id,
-                    edition_key=spec.product_id,
                     target_lang=spec.lang,
-                    order_ref=order.order_id,
+                    order_id=item_order_id,
                 )
-
 
             if spec.fulfillment in ("print", "both"):
                 provider = router.select_provider(order)

@@ -35,127 +35,25 @@ from source.core.builders.typst_builder import (
     build_typst_sources_format,
 )
 
+from source.core.book.models import (
+    DeltaChange,
+    DeltaManifest,
+    PeerSubscription,
+    TeamMember,
+    WorkspaceFileRecord,
+    check_actor_permission,
+    sha256_bytes as _sha256_bytes,
+    utc_now as _utc_now,
+    write_zip_atomic as _write_zip_atomic,
+)
 
+from source.core.book.transports import (
+    HttpPeerTransport,
+    PeerTransport,
+    SharedFolderPeerTransport,
+)
 
-def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
-
-
-def _sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-@dataclass
-class WorkspaceFileRecord:
-    path: str
-    sha256: str
-    state: str = "loaded"  # 'loaded' | 'updated' | 'remote_updated'
-    loaded_at: str = ""
-    updated_at: str = ""
-    updated_by: str = ""
-
-
-@dataclass
-class TeamMember:
-    actor_id: str
-    display_name: str
-    roles: list[str]  # 'originator', 'author', 'translator', 'editor', 'publisher'
-    allowed_langs: list[str] = field(default_factory=lambda: ["*"])
-    can_delegate: bool = False
-
-
-@dataclass
-class PeerSubscription:
-    subscriber_id: str
-    endpoint: str = ""  # Optional HTTP URL or shared directory path
-    registered_at: str = ""
-
-
-@dataclass
-class DeltaChange:
-    op: str  # 'upsert' | 'delete'
-    path: str
-    sha256: str = ""
-    updated_at: str = ""
-    updated_by: str = ""
-
-
-@dataclass
-class DeltaManifest:
-    delta_id: str
-    book_id: str
-    series_id: str
-    author: str
-    source_node_id: str
-    timestamp: str
-    message: str
-    base_hashes: dict[str, str]
-    changes: list[DeltaChange]
-
-
-class PeerTransport:
-    """Abstract transport interface for pulling/dequeuing from a fellow peer's outbox."""
-
-    def register_consumer(self, book_id: str, subscriber_id: str, endpoint: str = "") -> None:
-        raise NotImplementedError
-
-    def pull_and_dequeue(self, book_id: str, subscriber_id: str, dest_inbox_dir: Path) -> list[Path]:
-        raise NotImplementedError
-
-
-class SharedFolderPeerTransport(PeerTransport):
-    """
-    Zero-config transport over a shared folder, LAN share, or local test directory.
-    Expects peer root containing `<book_id>.book` and `<book_id>.queue/outbox/<subscriber_id>/`.
-    """
-
-    def __init__(self, peer_root: Path) -> None:
-        self.peer_root = Path(peer_root)
-
-    def register_consumer(self, book_id: str, subscriber_id: str, endpoint: str = "") -> None:
-        peer_book_path = self.peer_root / f"{book_id}.book"
-        if not peer_book_path.is_file():
-            raise FileNotFoundError(f"Fellow book not found at {peer_book_path}")
-
-        # Update peer's manifest subscribers list and ensure outbox lane exists
-        with tempfile.TemporaryDirectory(prefix="bf_reg_") as tmp_dir:
-            tmp_path = Path(tmp_dir)
-            with zipfile.ZipFile(peer_book_path, "r") as zf:
-                zf.extractall(tmp_path)
-
-            manifest_path = tmp_path / "manifest.json"
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            subs: list[dict] = manifest.setdefault("subscribers", [])
-            if not any(s.get("subscriber_id") == subscriber_id for s in subs):
-                subs.append(
-                    asdict(
-                        PeerSubscription(
-                            subscriber_id=subscriber_id,
-                            endpoint=endpoint,
-                            registered_at=_utc_now(),
-                        )
-                    )
-                )
-                manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-                _write_zip_atomic(tmp_path, peer_book_path)
-
-        outbox_lane = self.peer_root / f"{book_id}.queue" / "outbox" / subscriber_id
-        outbox_lane.mkdir(parents=True, exist_ok=True)
-
-    def pull_and_dequeue(self, book_id: str, subscriber_id: str, dest_inbox_dir: Path) -> list[Path]:
-        outbox_lane = self.peer_root / f"{book_id}.queue" / "outbox" / subscriber_id
-        if not outbox_lane.is_dir():
-            return []
-
-        dest_inbox_dir.mkdir(parents=True, exist_ok=True)
-        pulled: list[Path] = []
-        for pkt in sorted(outbox_lane.glob("*.zip")):
-            target = dest_inbox_dir / pkt.name
-            shutil.copy2(pkt, target)
-            pkt.unlink()  # Explicit dequeue from fellow peer's outbox
-            pulled.append(target)
-        return pulled
-
+from source.core.book.container import BookContainer
 
 def _write_zip_atomic(source_dir: Path, target_zip: Path) -> None:
     """Atomically writes all contents of `source_dir` into `target_zip`."""
@@ -175,178 +73,6 @@ def _write_zip_atomic(source_dir: Path, target_zip: Path) -> None:
     finally:
         if tmp_zip.exists():
             tmp_zip.unlink(missing_ok=True)
-
-
-class BookContainer:
-    """Packs traditional directory-based books into a self-contained `.book` archive."""
-
-    @staticmethod
-    def pack_from_directory(
-        book_dir: Path,
-        out_book_path: Path,
-        *,
-        typst_lib_dir: Path | None = None,
-        series_id: str = "",
-        team: list[TeamMember] | None = None,
-    ) -> Path:
-        book_dir = Path(book_dir).resolve()
-        out_book_path = Path(out_book_path).resolve()
-        book_id = book_dir.name
-        now = _utc_now()
-
-        with tempfile.TemporaryDirectory(prefix="bf_pack_") as tmp_dir:
-            stage = Path(tmp_dir)
-            (stage / "governance").mkdir(parents=True)
-            (stage / "typst" / "lib").mkdir(parents=True)
-            (stage / "i18n").mkdir(parents=True)
-
-            # Copy config.yaml
-            cfg_file = book_dir / "config.yaml"
-            if cfg_file.is_file():
-                shutil.copy2(cfg_file, stage / "config.yaml")
-
-            # Copy source Typst directories (src_*) and images/
-            for child in book_dir.iterdir():
-                if child.is_dir() and child.name.startswith("src_"):
-                    shutil.copytree(child, stage / "typst" / child.name, dirs_exist_ok=True)
-                elif child.is_dir() and child.name == "images":
-                    shutil.copytree(child, stage / "typst" / "images", dirs_exist_ok=True)
-                elif child.is_dir() and child.name == "i18n":
-                    shutil.copytree(child, stage / "i18n", dirs_exist_ok=True)
-
-            # Bundle self-contained Typst library macros
-            if typst_lib_dir and Path(typst_lib_dir).is_dir():
-                for typ in Path(typst_lib_dir).glob("*.typ"):
-                    shutil.copy2(typ, stage / "typst" / "lib" / typ.name)
-
-            # Write governance/team.json
-            team_members = team or [
-                TeamMember(
-                    actor_id="originator@local",
-                    display_name="Originator",
-                    roles=["originator", "author", "translator", "editor", "publisher"],
-                    allowed_langs=["*"],
-                    can_delegate=True,
-                )
-            ]
-            (stage / "governance" / "team.json").write_text(
-                json.dumps({"members": [asdict(m) for m in team_members]}, indent=2),
-                encoding="utf-8",
-            )
-
-            # Compute initial file hashes for manifest.json
-            file_hashes: dict[str, dict[str, str]] = {}
-            for fp in sorted(stage.rglob("*")):
-                if fp.is_file():
-                    rel = fp.relative_to(stage).as_posix()
-                    file_hashes[rel] = {
-                        "sha256": _sha256_bytes(fp.read_bytes()),
-                        "updated_at": now,
-                        "updated_by": "pack",
-                    }
-
-            manifest = {
-                "format_version": 1,
-                "book_id": book_id,
-                "series_id": series_id or book_id,
-                "updated_at": now,
-                "subscribers": [],
-                "files": file_hashes,
-            }
-            (stage / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-
-            _write_zip_atomic(stage, out_book_path)
-
-        return out_book_path
-
-    @classmethod
-    def create_new_book(
-        cls,
-        title: str,
-        *,
-        out_path: Path,
-        originator_name: str,
-        originator_email: str,
-        source_lang: str = "de",
-        roles: list[str] | None = None,
-        book_id: str | None = None,
-        series_id: str = "",
-        typst_lib_dir: Path | None = None,
-    ) -> Path:
-        """
-        Gründet ein brandneues, sofort kompilierbares `.book`-Archiv aus einem Titel
-        und den Angaben des Originators (1:1-Kopplung von `actor_id` und `node_id`).
-        """
-        clean_title = title.strip()
-        if not clean_title:
-            raise ValueError("Buchtitel darf nicht leer sein.")
-        clean_email = originator_email.strip()
-        if not clean_email:
-            raise ValueError("E-Mail des Originators darf nicht leer sein.")
-
-        slug = re.sub(r"[^a-z0-9]+", "_", clean_title.lower()).strip("_") or "neues_buch"
-        resolved_book_id = book_id or slug
-        resolved_roles = roles or ["originator", "author", "publisher"]
-        if "originator" not in resolved_roles:
-            resolved_roles = ["originator", *resolved_roles]
-
-        out_path = Path(out_path).resolve()
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-
-        with tempfile.TemporaryDirectory(prefix="bookflow_new_") as tmp:
-            stage = Path(tmp) / resolved_book_id
-            src_dir = stage / f"src_{source_lang}"
-            src_dir.mkdir(parents=True, exist_ok=True)
-
-            # Standard-Typst-Bibliothek mitpacken (falls vorhanden)
-            default_lib = typst_lib_dir or (
-                Path(__file__).resolve().parents[1] / "assets" / "typst"
-            )
-            if default_lib.is_dir():
-                shutil.copytree(default_lib, stage / "lib", dirs_exist_ok=True)
-
-            # config.yaml mit Metadaten & Originator
-            safe_title = clean_title.replace('"', '\\"')
-            safe_author = (originator_name.strip() or clean_email.split("@")[0]).replace('"', '\\"')
-            (stage / "config.yaml").write_text(
-                f'book_id: "{resolved_book_id}"\n'
-                f'title: "{safe_title}"\n'
-                f'author: "{safe_author}"\n'
-                f'source_lang: "{source_lang}"\n'
-                "price_cents: 2900\n"
-                'currency: "CHF"\n',
-                encoding="utf-8",
-            )
-
-            # Einstiegs-Manuskript (`main.typ` + erstes Kapitel)
-            (src_dir / "main.typ").write_text(
-                '#include "01_kapitel.typ"\n',
-                encoding="utf-8",
-            )
-            (src_dir / "01_kapitel.typ").write_text(
-                f"= {clean_title} <sec_title>\n\n"
-                "Hier beginnt dein neues Buch. <p_intro>\n",
-                encoding="utf-8",
-            )
-
-            team = [
-                TeamMember(
-                    actor_id=clean_email,
-                    display_name=originator_name.strip() or clean_email.split("@")[0],
-                    roles=resolved_roles,
-                    allowed_langs=[source_lang, "*"] if "originator" in resolved_roles else [source_lang],
-                    can_delegate=True,
-                )
-            ]
-
-            return cls.pack_from_directory(
-                stage,
-                out_path,
-                series_id=series_id,
-                team=team,
-            )
-
-
 
 class LivingBook:
     """
@@ -480,32 +206,7 @@ class LivingBook:
 
     def can_actor_modify(self, actor_id: str, rel_path: str) -> bool:
         """Verifies whether `actor_id` has governance rights to modify `rel_path`."""
-        members = {m.actor_id: m for m in self.get_team_members()}
-        member = members.get(actor_id)
-        if not member:
-            return False
-        if "originator" in member.roles:
-            return True
-        if "translator" in member.roles:
-            for lang in member.allowed_langs:
-                if lang == "*" or rel_path.startswith(f"i18n/target_{lang}/"):
-                    return True
-        if rel_path.startswith("governance/"):
-            return member.can_delegate
-        if rel_path.startswith("typst/"):
-            return any(r in member.roles for r in ("author", "editor"))
-        if rel_path.startswith("i18n/"):
-            if not any(r in member.roles for r in ("translator", "editor")):
-                return False
-            if "*" in member.allowed_langs:
-                return True
-            parts = rel_path.split("/")
-            if len(parts) >= 2 and parts[1] in member.allowed_langs:
-                return True
-            return False
-        if rel_path == "config.yaml":
-            return any(r in member.roles for r in ("publisher", "author"))
-        return False
+        return check_actor_permission(self.get_team_members(), actor_id, rel_path)
 
     def read_text(self, rel_path: str) -> str:
         return (self.workspace_dir / rel_path).read_text(encoding="utf-8")
@@ -812,79 +513,3 @@ class LivingBook:
             return typst_out
         raise ValueError(f"Unsupported deliverable format: {fmt}")
 
-class HttpPeerTransport(PeerTransport):
-    """
-    HTTP/LAN transport for registering with a fellow Book-Flow node and pulling/dequeuing
-    delta ZIPs over REST (`/api/peers/...`). Accepts an optional `client` (e.g. FastAPI TestClient).
-    """
-
-    def __init__(
-        self,
-        base_url: str,
-        *,
-        bearer_token: str | None = None,
-        client: object | None = None,
-        timeout: float = 15.0,
-    ) -> None:
-        self.base_url = base_url.rstrip("/")
-        self.bearer_token = bearer_token
-        self._injected_client = client
-        self.timeout = timeout
-
-    def _headers(self) -> dict[str, str]:
-        if self.bearer_token:
-            return {"Authorization": f"Bearer {self.bearer_token}"}
-        return {}
-
-    def _get_client(self):
-        if self._injected_client is not None:
-            return self._injected_client, False
-        import httpx
-
-        return httpx.Client(base_url=self.base_url, timeout=self.timeout), True
-
-    def register_consumer(self, book_id: str, subscriber_id: str, endpoint: str = "") -> None:
-        client, should_close = self._get_client()
-        try:
-            res = client.post(
-                f"{self.base_url}/api/peers/{book_id}/register",
-                json={"subscriber_id": subscriber_id, "endpoint": endpoint},
-                headers=self._headers(),
-            )
-            res.raise_for_status()
-        finally:
-            if should_close:
-                client.close()
-
-    def pull_and_dequeue(self, book_id: str, subscriber_id: str, dest_inbox_dir: Path) -> list[Path]:
-        client, should_close = self._get_client()
-        dest_inbox_dir.mkdir(parents=True, exist_ok=True)
-        pulled: list[Path] = []
-        try:
-            list_res = client.get(
-                f"{self.base_url}/api/peers/{book_id}/outbox/{subscriber_id}",
-                headers=self._headers(),
-            )
-            list_res.raise_for_status()
-            deltas: list[str] = list_res.json().get("deltas", [])
-
-            for fname in deltas:
-                dl_res = client.get(
-                    f"{self.base_url}/api/peers/{book_id}/outbox/{subscriber_id}/{fname}",
-                    headers=self._headers(),
-                )
-                dl_res.raise_for_status()
-                target = dest_inbox_dir / fname
-                target.write_bytes(dl_res.content)
-
-                # Explicit HTTP dequeue once safely persisted in local inbox
-                del_res = client.delete(
-                    f"{self.base_url}/api/peers/{book_id}/outbox/{subscriber_id}/{fname}",
-                    headers=self._headers(),
-                )
-                del_res.raise_for_status()
-                pulled.append(target)
-        finally:
-            if should_close:
-                client.close()
-        return pulled
