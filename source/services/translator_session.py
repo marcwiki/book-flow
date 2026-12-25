@@ -7,6 +7,7 @@ from pathlib import Path
 
 from source.core.living_book import LivingBook, WorkspaceFileRecord
 from source.core.parser import extract_translatable_segments, parse_document, resolve_block_translations
+from source.core.segmentation import SegmentationRule
 from source.core.gen_typst import render_typst_file
 from source.services.db import sqlite_transaction
 from source.services.preview_viewer import open_or_refresh_pdf
@@ -194,6 +195,22 @@ class TranslatorSession:
             r.path for r in self.book.records.values() if r.state == "updated"
         ]
 
+    def _load_segmentation_rules(self) -> list[SegmentationRule] | None:
+        cfg_path = self.book.workspace_dir / "config.yaml"
+        if not cfg_path.is_file():
+            return None
+        cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+        seg_map = cfg.get("segmentation") or {}
+        raw_rules = seg_map.get(self.source_lang)
+        if not isinstance(raw_rules, list) or not raw_rules:
+            return None
+        return [
+            SegmentationRule.from_dict(r)
+            for r in raw_rules
+            if isinstance(r, dict) and "before" in r and "after" in r
+        ]
+
+
     def select_chapter(self, file_stem: str) -> TranslatorState:
         """Parses the chosen `.typ` chapter, syncs segments to SQLite, and loads translations."""
         self.state.active_stem = file_stem
@@ -209,7 +226,7 @@ class TranslatorSession:
             typ_path.read_text(encoding="utf-8"),
             filename=typ_path.name,
         )
-        extracted = extract_translatable_segments(blocks)  # list[(segment_key, source_text)]
+        extracted = extract_translatable_segments(blocks, rules=self._load_segmentation_rules())  # list[(segment_key, source_text)]
 
         sync_book_segments(
             self.tm_db_path,
@@ -264,6 +281,20 @@ class TranslatorSession:
         if not self.state.segments:
             return None
         return self.state.segments[self.state.selected_index]
+
+    def next_segment(self, *, only_untranslated: bool = False) -> TranslatorState:
+        """Advances selection to the next segment (optionally skipping already translated ones)."""
+        total = len(self.state.segments)
+        if total == 0:
+            return self.state
+        start = self.state.selected_index + 1
+        if only_untranslated:
+            for idx in range(start, total):
+                if not self.state.segments[idx].target.strip():
+                    return self.select_segment(idx)
+        if start < total:
+            return self.select_segment(start)
+        return self.state
 
     def save_segment_translation(self, target_text: str, *, auto_preview: bool = False) -> TranslatorState:
         """Saves segment translation into SQLite TM + book_translations and exports XLIFF / target `.typ`."""

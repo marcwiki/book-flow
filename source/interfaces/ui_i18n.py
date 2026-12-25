@@ -48,6 +48,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "tm_header": "Translation Memory (Fuzzy Matches)",
         "no_fuzzy_matches": "No fuzzy matches found.",
         "insert": "Insert",
+        "copy_source": "Copy",
+        "copied_to_clipboard": "Source text copied to clipboard.",
         # Governance Panel
         "team_permissions": "Team Permissions (governance/team.json)",
         "invite_edit_member": "Invite / Edit Member",
@@ -166,6 +168,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "tm_header": "Translation Memory (Fuzzy Matches)",
         "no_fuzzy_matches": "Keine passenden TM-Treffer gefunden.",
         "insert": "Übernehmen",
+        "copy_source": "Kopieren",
+        "copied_to_clipboard": "Quelltext in die Zwischenablage kopiert.",
         # Governance Panel
         "team_permissions": "Team-Berechtigungen (governance/team.json)",
         "invite_edit_member": "Mitglied einladen / bearbeiten",
@@ -284,6 +288,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "tm_header": "Память переводов (Нечеткие совпадения)",
         "no_fuzzy_matches": "Подходящих совпадений не найдено.",
         "insert": "Вставить",
+        "copy_source": "Копировать",
+        "copied_to_clipboard": "Исходный текст скопирован в буфер обмена.",
         # Governance Panel
         "team_permissions": "Права команды (governance/team.json)",
         "invite_edit_member": "Пригласить / изменить участника",

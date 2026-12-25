@@ -150,7 +150,11 @@ def build_studio_ui(
     with ui.dialog().props("persistent") as first_run_dialog, ui.card().classes("w-[460px] p-5 gap-3"):
         ui.label(t("first_run_title")).classes("text-lg font-bold text-slate-900")
         ui.label(
-            f"first_run_desc", actor=governance_session.book.actor_id, inviter=governance_session.state.invited_by
+            t(
+                "first_run_desc",
+                actor=governance_session.book.actor_id,
+                inviter=governance_session.state.invited_by,
+            )
         ).classes("text-sm text-slate-700")
         fr_endpoint = ui.input(t("your_sync_entpoint"),
             placeholder=t("sync_endpoint_ph"),

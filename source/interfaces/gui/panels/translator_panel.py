@@ -34,9 +34,22 @@ def build_translator_panel(
 
             with cat_split.after:
                 with ui.column().classes("w-full h-full p-3 gap-3"):
-                    ui.label(t("source_segment")).classes("font-bold text-xs uppercase text-slate-500")
-                    with ui.card().classes("w-full bg-slate-50 p-3 text-sm"):
-                        cat_source_label = ui.label("").classes("whitespace-pre-wrap")
+                    with ui.row().classes("w-full items-center justify-between"):
+                        ui.label(t("source_segment")).classes("font-bold text-xs uppercase text-slate-500")
+                        ui.button(
+                            t("copy_source"),
+                            icon="content_copy",
+                            on_click=lambda: (
+                                ui.clipboard.write(cat_source_label.value),
+                                ui.notify(t("copied_to_clipboard"), type="info"),
+                            ),
+                        ).props("flat dense size=sm color=primary")
+
+                    cat_source_label = (
+                        ui.textarea(value="")
+                        .props("readonly filled autogrow")
+                        .classes("w-full text-sm select-text")
+                    )
 
                     ui.label(t("target_translation")).classes("font-bold text-xs uppercase text-slate-500")
                     cat_editor = ui.textarea(
@@ -87,7 +100,7 @@ def build_translator_panel(
             chapter_select.set_options(st.chapter_stems, value=st.active_stem)
 
         cur = translator_session.current_segment
-        cat_source_label.set_text(cur.source_text if cur else "(no segment)")
+        cat_source_label.set_value(cur.source_text if cur else "(no segment)")
         cat_editor.set_value(cur.target_text if cur else "")
 
         segments_col.clear()
