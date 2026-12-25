@@ -31,3 +31,6 @@ data/*.db
 # IDE (PyCharm / VS Code)
 .idea/
 .vscode/
+
+# NiceGUI runtime user/browser session storage
+.nicegui/
