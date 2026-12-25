@@ -122,10 +122,10 @@ class GovernanceSession:
         """
         inviter_id = self.state.invited_by
         if not inviter_id:
-            raise ValueError("Kein Einladender (`invited_by`) im Manifest hinterlegt.")
+            raise ValueError("No inviter (invited_by) recorded in manifest.")
         clean_ep = inviter_endpoint.strip()
         if not clean_ep:
-            raise ValueError("Bitte einen Sync-Ordnerpfad oder eine HTTP-URL angeben.")
+            raise ValueError("Please enter a sync folder path or HTTP URL.")
 
         self.upsert_peer(
             peer_node_id=inviter_id,
@@ -136,7 +136,7 @@ class GovernanceSession:
             applied = self.book.sync_now()
             self.refresh()
             self.state.status_message = (
-                f"Sync eingerichtet mit '{inviter_id}' ({len(applied)} Delta(s) abgerufen)."
+                f"Sync configured with '{inviter_id}' ({len(applied)} delta(s) applied)."
             )
         return self.state
 
@@ -298,7 +298,7 @@ class GovernanceSession:
         """
         clean_actor = actor_id.strip()
         if not clean_actor:
-            raise ValueError("E-Mail / Actor-ID des Eingeladenen darf nicht leer sein.")
+            raise ValueError("Invitee email / actor_id must not be empty.")
         clean_langs = [l.strip() for l in allowed_langs if l.strip()] or ["*"]
 
         # Delegations-Check: Originator darf alles; Delegierte nur ihre erlaubten Sprachen
@@ -310,13 +310,13 @@ class GovernanceSession:
         if not is_originator:
             if not inviter or not inviter.can_delegate:
                 raise PermissionError(
-                    f"Actor '{self.book.actor_id}' besitzt keine Delegations-Berechtigung (`can_delegate`)."
+                    f"Actor '{self.book.actor_id}' does not have delegation permission (can_delegate)."
                 )
             if "*" not in inviter.allowed_langs:
                 forbidden = [l for l in clean_langs if l not in inviter.allowed_langs]
                 if forbidden:
                     raise PermissionError(
-                        f"Delegation nur für eigene Sprachen {inviter.allowed_langs} erlaubt (nicht {forbidden})."
+                        f"Delegation is only permitted for your allowed languages {inviter.allowed_langs} (not {forbidden})."
                     )
 
 
@@ -372,5 +372,5 @@ class GovernanceSession:
                         zout.write(fpath, fpath.relative_to(stage).as_posix())
 
         self.refresh()
-        self.state.status_message = f"Einladung erstellt: {invite_book_path.name}"
+        self.state.status_message = f"Invitation created: {invite_book_path.name}"
         return invite_book_path

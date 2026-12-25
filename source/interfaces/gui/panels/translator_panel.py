@@ -7,7 +7,7 @@ from nicegui import ui
 
 from source.interfaces.gui.panels import StudioPanelHandle
 from source.services.translator_session import TranslatorSession
-
+from source.interfaces.ui_i18n import t
 
 def build_translator_panel(
     translator_tab: ui.tab,
@@ -21,8 +21,7 @@ def build_translator_panel(
             with cat_split.before:
                 with ui.column().classes("w-full h-full p-3 gap-2 overflow-y-auto"):
                     with ui.row().classes("w-full items-center justify-between"):
-                        ui.label(
-                            f"Segments ({translator_session.source_lang} -> {translator_session.target_lang})"
+                        ui.label(t("segments_header", src=translator_session.source_lang, tgt=translator_session.target_lang)
                         ).classes("font-bold text-sm text-slate-700")
                         chapter_select = ui.select(
                             options=translator_session.state.chapter_stems or ["main"],
@@ -35,29 +34,29 @@ def build_translator_panel(
 
             with cat_split.after:
                 with ui.column().classes("w-full h-full p-3 gap-3"):
-                    ui.label("Source Segment").classes("font-bold text-xs uppercase text-slate-500")
+                    ui.label(t("source_segment")).classes("font-bold text-xs uppercase text-slate-500")
                     with ui.card().classes("w-full bg-slate-50 p-3 text-sm"):
                         cat_source_label = ui.label("").classes("whitespace-pre-wrap")
 
-                    ui.label("Target Translation").classes("font-bold text-xs uppercase text-slate-500")
+                    ui.label(t("target_translation")).classes("font-bold text-xs uppercase text-slate-500")
                     cat_editor = ui.textarea(
-                        placeholder="Enter translation...",
+                        placeholder=t("enter_translation_ph"),
                     ).props("outlined rows=5").classes("w-full font-sans text-sm")
 
                     with ui.row().classes("w-full justify-between items-center"):
                         ui.button(
-                            "Save Segment (Ctrl+S)",
+                            t("save_segment"),
                             icon="check",
                             on_click=lambda: save(False),
                         ).props("color=primary size=sm")
                         ui.button(
-                            "Save & Next",
+                            t("save_and_next"),
                             icon="arrow_forward",
                             on_click=lambda: _save_and_next(),
                         ).props("outline color=primary size=sm")
 
                     ui.separator()
-                    ui.label("Translation Memory (Fuzzy Matches)").classes("font-bold text-xs uppercase text-slate-500")
+                    ui.label(t("tm_header")).classes("font-bold text-xs uppercase text-slate-500")
                     tm_matches_col = ui.column().classes("w-full gap-1.5 overflow-y-auto")
 
     def _select_chapter(chapter_stem: str) -> None:
@@ -112,13 +111,13 @@ def build_translator_panel(
         tm_matches_col.clear()
         with tm_matches_col:
             if not st.fuzzy_matches:
-                ui.label("No fuzzy matches found.").classes("text-xs text-slate-400")
+                ui.label(t("no_fuzzy_matches")).classes("text-xs text-slate-400")
             for idx, match in enumerate(st.fuzzy_matches, start=1):
                 with ui.card().classes("w-full p-2 bg-amber-50/60 border border-amber-200"):
                     with ui.row().classes("w-full items-center justify-between"):
                         ui.badge(f"#{idx} • {match.score:.0f}%", color="amber")
                         ui.button(
-                            "Insert",
+                            t("insert"),
                             on_click=lambda txt=match.target_text: cat_editor.set_value(txt),
                         ).props("flat dense size=xs color=primary")
                     ui.label(match.target_text).classes("text-xs text-slate-800 mt-1")

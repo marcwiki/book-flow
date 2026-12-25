@@ -113,7 +113,7 @@ def test_full_creation_invitation_delegation_and_sync_lifecycle(tmp_path: Path) 
         assert trans_gov.state.needs_sync_setup is False
 
         # Translator Y übersetzt ins Englische über TranslatorSession und committet
-        t_sess.select_chapter("01_kapitel")
+        t_sess.select_chapter("01_chapter")
         t_sess.save_segment_translation("Alpine Guide")
         t_sess.commit_and_sync("Add English translation")
 
@@ -122,5 +122,5 @@ def test_full_creation_invitation_delegation_and_sync_lifecycle(tmp_path: Path) 
         pub_lb.attach_peer("alpen_guide", SharedFolderPeerTransport(trans_dir), auto_register=False)
         applied = pub_lb.startup(online=True)
         assert len(applied) >= 1
-        assert "Alpine Guide" in pub_lb.read_text("i18n/target_en/01_kapitel_en.xlf")
+        assert "Alpine Guide" in pub_lb.read_text("i18n/target_en/01_chapter_en.xlf")
 

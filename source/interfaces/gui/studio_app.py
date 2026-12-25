@@ -16,6 +16,7 @@ from source.interfaces.gui.typst_highlight import register_typst_highlighter
 from source.services.author_session import AuthorSession
 from source.services.governance_session import GovernanceSession
 from source.services.translator_session import TranslatorSession
+from source.interfaces.ui_i18n import get_ui_lang, set_ui_lang, t
 
 
 def build_studio_ui(
@@ -36,19 +37,19 @@ def build_studio_ui(
 
     # --- Modal 1: Create New Book ---
     with ui.dialog() as new_book_dialog, ui.card().classes("w-96 p-4 gap-3"):
-        ui.label("Neues Buch gründen (.book)").classes("font-bold text-base")
-        nb_title = ui.input("Buchtitel", placeholder="z. B. Alpen-Handbuch").classes("w-full")
-        nb_author = ui.input("Dein Name", value="Marc").classes("w-full")
-        nb_email = ui.input("Deine E-Mail (Originator)", value=author_session.book.actor_id).classes("w-full")
+        ui.label(t("create_book_title")).classes("font-bold text-base")
+        nb_title = ui.input(t("book_title"), placeholder="z. B. Alpen-Handbuch").classes("w-full")
+        nb_author = ui.input(t("your_name"), value="Marc").classes("w-full")
+        nb_email = ui.input(t("your_email"), value=author_session.book.actor_id).classes("w-full")
         nb_lang = ui.select(
-            options={"de": "Deutsch (de)", "en": "Englisch (en)", "fr": "Französisch (fr)", "it": "Italienisch (it)"},
+            options={"de": "Deutsch (de)", "en": "English (en)", "fr": "Français (fr)", "it": "Italiano (it)"},
             value="de",
-            label="Ausgangssprache",
+            label=t("source_lang"),
         ).classes("w-full")
 
         def _create_and_open_book() -> None:
             try:
-                slug = re.sub(r"[^a-z0-9]+", "_", nb_title.value.lower()).strip("_") or "neues_buch"
+                slug = re.sub(r"[^a-z0-9]+", "_", nb_title.value.lower()).strip("_") or t("new_book")
                 target_path = author_session.book.book_path.parent / f"{slug}.book"
                 created = BookContainer.create_new_book(
                     nb_title.value,
@@ -58,7 +59,7 @@ def build_studio_ui(
                     source_lang=str(nb_lang.value),
                 )
                 new_book_dialog.close()
-                ui.notify(f"Buch erstellt: {created.name}", type="positive")
+                ui.notify(f"Book created: {created.name}", type="positive")
                 if on_switch_book is not None:
                     on_switch_book(created, nb_email.value.strip())
                     ui.navigate.to("/")
@@ -66,15 +67,15 @@ def build_studio_ui(
                 ui.notify(str(exc), type="negative")
 
         with ui.row().classes("w-full justify-end gap-2"):
-            ui.button("Abbrechen", on_click=new_book_dialog.close).props("flat")
-            ui.button("Buch erstellen & öffnen", on_click=_create_and_open_book).props("color=primary")
+            ui.button(t("cancel"), on_click=new_book_dialog.close).props("flat")
+            ui.button(t("create_and_open"), on_click=_create_and_open_book).props("color=primary")
 
     # --- Top Bar ---
     with ui.header().classes("items-center justify-between bg-slate-900 text-white px-4 py-2"):
         with ui.row().classes("items-center gap-3"):
             ui.icon("auto_stories", size="sm")
             ui.label(f"Book-Flow Studio — {author_session.book.book_id}").classes("text-lg font-semibold")
-            ui.button("Neues Buch", icon="add_circle", on_click=new_book_dialog.open).props("flat color=white dense")
+            ui.button(t("new_book"), icon="add_circle", on_click=new_book_dialog.open).props("flat color=white dense")
 
             actor_options = {
                 m.actor_id: f"{m.display_name} ({m.actor_id})"
@@ -87,13 +88,23 @@ def build_studio_ui(
                 author_session.book.actor_id = new_actor
                 governance_session.state.actor_id = new_actor
                 gov_handle.refresh()
-                ui.notify(f"Aktiver Actor: {new_actor}", type="info")
+                ui.notify(f"Aktive Actor: {new_actor}", type="info")
 
             ui.select(
                 options=actor_options,
                 value=author_session.book.actor_id,
                 on_change=lambda e: _switch_actor(str(e.value)),
             ).props("dense dark outlined").classes("w-72 text-xs")
+
+            def _switch_ui_lang(new_lang: str) -> None:
+                set_ui_lang(new_lang)
+                ui.navigate.to("/")
+
+            ui.select(
+                options={"en": "EN", "de": "DE"},
+                value=get_ui_lang(),
+                on_change=lambda e: _switch_ui_lang(str(e.value)),
+            ).props("dense dark outlined").classes("w-20 text-xs")
 
         with ui.row().classes("items-center gap-2"):
             status_badge = ui.label(author_session.state.status_message).classes("text-xs text-slate-300 mr-2")
@@ -120,14 +131,14 @@ def build_studio_ui(
                 gov_handle.refresh()
                 ui.notify(status_badge.text, type="info")
 
-            ui.button("Preview PDF", icon="picture_as_pdf", on_click=_preview_pdf).props("outline color=white size=sm")
-            ui.button("Commit & Sync", icon="sync", on_click=_commit_sync).props("unelevated color=emerald-6 size=sm")
+            ui.button(t("preview_pdf"), icon="picture_as_pdf", on_click=_preview_pdf).props("outline color=white size=sm")
+            ui.button(t("commit_sync"), icon="sync", on_click=_commit_sync).props("unelevated color=emerald-6 size=sm")
 
     # --- Mode Tabs ---
     with ui.tabs(value="author", on_change=lambda e: active_mode.update(tab=e.value)).classes("w-full bg-slate-100") as tabs:
-        author_tab = ui.tab("author", label="Author Studio (Typst)", icon="edit_note")
-        translator_tab = ui.tab("translator", label="Translator Studio (CAT)", icon="translate")
-        gov_tab = ui.tab("governance", label="Berechtigungen", icon="admin_panel_settings")
+        author_tab = ui.tab("author", label=t("tab_author"), icon="edit_note")
+        translator_tab = ui.tab("translator", label=t("tab_translator"), icon="translate")
+        gov_tab = ui.tab("governance", label=t("tab_governance"), icon="admin_panel_settings")
 
     with ui.tab_panels(tabs, value="author").classes("w-full h-[calc(100vh-115px)] p-2"):
         author_handle = build_author_panel(author_tab, author_session, on_status=status_badge.set_text)
@@ -136,14 +147,12 @@ def build_studio_ui(
 
     # --- Modal 2: First-Run Sync Wizard for Invited Copies ---
     with ui.dialog().props("persistent") as first_run_dialog, ui.card().classes("w-[460px] p-5 gap-3"):
-        ui.label("Willkommen! Sync-Verbindung einrichten").classes("text-lg font-bold text-slate-900")
+        ui.label(t("first_run_title")).classes("text-lg font-bold text-slate-900")
         ui.label(
-            f"Du öffnest diese `.book`-Kopie als {governance_session.book.actor_id}. "
-            f"Eingeladen von: {governance_session.state.invited_by}."
+            f"first_run_desc", actor=governance_session.book.actor_id, inviter=governance_session.state.invited_by
         ).classes("text-sm text-slate-700")
-        fr_endpoint = ui.input(
-            "Sync-Endpoint (Ordnerpfad oder HTTP-URL)",
-            placeholder=r"z. B. \\NAS\bookflow oder https://example.com",
+        fr_endpoint = ui.input(t("your_sync_entpoint"),
+            placeholder=t("sync_endpoint_ph"),
         ).classes("w-full")
 
         def _finish_first_run() -> None:
@@ -159,8 +168,8 @@ def build_studio_ui(
                 ui.notify(str(exc), type="negative")
 
         with ui.row().classes("w-full justify-end gap-2 mt-2"):
-            ui.button("Später einrichten", on_click=first_run_dialog.close).props("flat")
-            ui.button("Verbinden & Synchronisieren", icon="sync", on_click=_finish_first_run).props("color=primary")
+            ui.button(t("setup_later"), on_click=first_run_dialog.close).props("flat")
+            ui.button(t("connect_sync"), icon="sync", on_click=_finish_first_run).props("color=primary")
 
     if governance_session.state.needs_sync_setup:
         first_run_dialog.open()

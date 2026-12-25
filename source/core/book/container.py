@@ -109,12 +109,12 @@ class BookContainer:
         """
         clean_title = title.strip()
         if not clean_title:
-            raise ValueError("Buchtitel darf nicht leer sein.")
+            raise ValueError("Book title must not be empty.")
         clean_email = originator_email.strip()
         if not clean_email:
-            raise ValueError("E-Mail des Originators darf nicht leer sein.")
+            raise ValueError("Originator email must not be empty.")
 
-        slug = re.sub(r"[^a-z0-9]+", "_", clean_title.lower()).strip("_") or "neues_buch"
+        slug = re.sub(r"[^a-z0-9]+", "_", clean_title.lower()).strip("_") or "new_book"
         resolved_book_id = book_id or slug
         resolved_roles = roles or ["originator", "author", "publisher"]
         if "originator" not in resolved_roles:
@@ -147,12 +147,12 @@ class BookContainer:
             )
 
             (src_dir / "main.typ").write_text(
-                '#include "01_kapitel.typ"\n',
+                '#include "01_chapter.typ"\n',
                 encoding="utf-8",
             )
-            (src_dir / "01_kapitel.typ").write_text(
+            (src_dir / "01_chapter.typ").write_text(
                 f"= {clean_title} <sec_title>\n\n"
-                "Hier beginnt dein neues Buch. <p_intro>\n",
+                "Your new book starts here. <p_intro>\n",
                 encoding="utf-8",
             )
 

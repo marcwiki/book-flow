@@ -7,6 +7,7 @@ from nicegui import ui
 
 from source.interfaces.gui.panels import StudioPanelHandle
 from source.services.governance_session import GovernanceSession, VALID_ROLES
+from source.interfaces.ui_i18n import t
 
 
 def build_governance_panel(
@@ -20,24 +21,24 @@ def build_governance_panel(
         # --- Top half: Team Members, Roles & 1:1 Invitation Export ---
         with ui.row().classes("w-full gap-6 items-start"):
             with ui.card().classes("w-3/5 p-4"):
-                ui.label("Team-Berechtigungen (governance/team.json)").classes("font-bold text-base")
+                ui.label(t("team_permissions")).classes("font-bold text-base")
                 gov_list_col = ui.column().classes("w-full gap-2 mt-2")
 
             with ui.card().classes("w-2/5 p-4 gap-2"):
-                ui.label("Mitglied einladen / bearbeiten").classes("font-bold text-base")
-                g_actor = ui.input("Actor-ID (E-Mail)", placeholder="publisherx@uk.co").classes("w-full")
-                g_name = ui.input("Anzeigename", placeholder="Publisher X").classes("w-full")
+                ui.label(t("invite_edit_member")).classes("font-bold text-base")
+                g_actor = ui.input(t("actor_id_email"), placeholder="publisherx@uk.co").classes("w-full")
+                g_name = ui.input(t("display_name"), placeholder="Publisher X").classes("w-full")
                 g_roles = ui.select(
                     options=list(VALID_ROLES),
                     value=["translator"],
                     multiple=True,
-                    label="Rollen",
+                    label=t("roles"),
                 ).classes("w-full")
-                g_langs = ui.input("Sprachen (kommagetrennt oder *)", value="en").classes("w-full")
-                g_delegate = ui.checkbox("Darf Rechte delegieren (can_delegate)")
+                g_langs = ui.input(t("allowed_langs"), value="en").classes("w-full")
+                g_delegate = ui.checkbox(t("can_delegate"))
                 g_sync_ep = ui.input(
-                    "Dein Sync-Endpoint für den Empfänger (optional)",
-                    placeholder=r"z. B. \\NAS\bookflow oder https://example.com",
+                    t("your_sync_endpoint"),
+                    placeholder=t("sync_endpoint_ph"),
                 ).classes("w-full")
 
                 def _save_gov_member() -> None:
@@ -67,16 +68,16 @@ def build_governance_panel(
                         )
                         refresh()
                         on_status(governance_session.state.status_message)
-                        ui.notify(f"Exportiert: {exported.name}", type="positive")
+                        ui.notify(f"exported: {exported.name}", type="positive")
                         ui.download(exported, filename=exported.name)
                     except Exception as exc:
                         ui.notify(str(exc), type="negative")
 
                 with ui.row().classes("w-full gap-2 mt-2"):
-                    ui.button("Nur Rolle speichern", icon="person_add", on_click=_save_gov_member).props(
+                    ui.button(t("save_role_only"), icon="person_add", on_click=_save_gov_member).props(
                         "outline color=primary"
                     )
-                    ui.button("Einladen & .book exportieren", icon="send", on_click=_invite_and_export).props(
+                    ui.button(t("invite_and_export"), icon="send", on_click=_invite_and_export).props(
                         "unelevated color=emerald-7"
                     )
 
@@ -85,18 +86,18 @@ def build_governance_panel(
         # --- Bottom half: Symmetric `.book` Peers (Outbox & Upstream in one) ---
         with ui.row().classes("w-full gap-6 items-start"):
             with ui.card().classes("w-3/5 p-4"):
-                ui.label("Verbundene `.book`-Kopien (Outbox-Empfänger & Delta-Quellen)").classes("font-bold text-base")
+                ui.label(t("connected_peers")).classes("font-bold text-base")
                 peer_list_col = ui.column().classes("w-full gap-2 mt-2")
 
             with ui.card().classes("w-2/5 p-4 gap-2"):
-                ui.label("Peer-Kopie verbinden").classes("font-bold text-base")
+                ui.label(t("connect_peer")).classes("font-bold text-base")
                 p_node_id = ui.input(
-                    "Peer Node-ID (E-Mail)",
+                    t("peer_node_id"),
                     placeholder="z. B. publisherx@uk.co",
                 ).classes("w-full")
                 p_endpoint = ui.input(
-                    "Endpoint (Ordnerpfad oder HTTP-URL)",
-                    placeholder=r"z. B. \\NAS\books oder http://192.168.1.50:8000",
+                    t("endpoint_label"),
+                    placeholder=t("sync_enpoint_ph"),
                 ).classes("w-full")
 
                 def _save_peer() -> None:
@@ -114,7 +115,7 @@ def build_governance_panel(
                     except Exception as exc:
                         ui.notify(str(exc), type="negative")
 
-                ui.button("Peer speichern", icon="hub", on_click=_save_peer).props("color=primary")
+                ui.button(t("save_peer"), icon="hub", on_click=_save_peer).props("color=primary")
 
     def refresh() -> None:
         governance_session.refresh()
@@ -126,7 +127,10 @@ def build_governance_panel(
                     with ui.column().classes("gap-0"):
                         ui.label(f"{m.display_name} <{m.actor_id}>").classes("font-semibold text-sm")
                         ui.label(
-                            f"Rollen: {', '.join(m.roles)} | Sprachen: {', '.join(m.allowed_langs)} | Delegieren: {'Ja' if m.can_delegate else 'Nein'}"
+                            t("roles_summary",
+                            roles={', '.join(m.roles)},
+                            langs={', '.join(m.allowed_langs)},
+                            delegate={t("yes") if m.can_delegate else t("no")})
                         ).classes("text-xs text-slate-600")
                     with ui.row().classes("gap-1"):
                         def _fill(member=m) -> None:
@@ -151,13 +155,13 @@ def build_governance_panel(
         peer_list_col.clear()
         with peer_list_col:
             if not governance_session.state.peers:
-                ui.label("Noch keine weiteren `.book`-Peers verbunden.").classes("text-xs text-slate-400")
+                ui.label(t("no_peers_yet")).classes("text-xs text-slate-400")
             for p in governance_session.state.peers:
                 with ui.row().classes("w-full items-center justify-between p-2 border rounded"):
                     with ui.column().classes("gap-0"):
                         ui.label(p.subscriber_id).classes("font-mono font-semibold text-sm")
                         ui.label(
-                            f"Endpoint: {p.endpoint or '(nur lokale Outbox-Spur)'}"
+                            f"Endpoint: {p.endpoint or t("local_outbox_only")}"
                         ).classes("text-xs text-slate-600")
                     with ui.row().classes("gap-1"):
                         def _fill_peer(peer=p) -> None:

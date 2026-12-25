@@ -84,9 +84,9 @@ class BookFlowGovernanceTuiApp(App[None]):
             inviter = self.session.state.invited_by
             self.query_one("#inp-peer-id", Input).value = inviter
             ep_input = self.query_one("#inp-peer-endpoint", Input)
-            ep_input.placeholder = f"Sync-Pfad/URL von {inviter} eingeben & Ctrl+P drücken"
+            ep_input.placeholder = f"Enter sync path/URL for {inviter} & press Ctrl+P"
             self.session.state.status_message = (
-                f"FIRST-RUN: Bitte Sync-Endpoint für '{inviter}' eingeben und Ctrl+P drücken!"
+                f"FIRST-RUN: Enter sync endpoint for '{inviter}' and press Ctrl+P!"
             )
             self._refresh_status()
             ep_input.focus()
