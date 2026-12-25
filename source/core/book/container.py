@@ -147,9 +147,11 @@ class BookContainer:
             )
 
             (src_dir / "main.typ").write_text(
+                '#import "/lib/mod.typ": *\n'
                 '#include "01_chapter.typ"\n',
                 encoding="utf-8",
             )
+
             (src_dir / "01_chapter.typ").write_text(
                 f"= {clean_title} <sec_title>\n\n"
                 "Your new book starts here. <p_intro>\n",

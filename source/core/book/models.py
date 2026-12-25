@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import tempfile
 import zipfile
-
+from source.core.fulfillment import WatermarkInfo
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -159,3 +159,18 @@ def check_actor_permission(members: list[TeamMember], actor_id: str, rel_path: s
     if rel_path == "config.yaml":
         return any(r in member.roles for r in ("publisher", "author"))
     return False
+
+def can_actor_produce_pod(members: list[TeamMember], actor_id: str) -> bool:
+    """Only `originator` or `publisher` roles may generate Print-on-Demand (`pod`) deliverables."""
+    member = next((m for m in members if m.actor_id == actor_id), None)
+    if not member:
+        return False
+    return any(r in member.roles for r in ("originator", "publisher"))
+
+def build_actor_watermark(members: list[TeamMember], actor_id: str, book_id: str) -> WatermarkInfo:
+    """Builds a mandatory internal provenance watermark identifying the team member rendering a build."""
+    member = next((m for m in members if m.actor_id == actor_id), None)
+    label = f"{member.display_name} <{actor_id}>" if member else actor_id
+    wm = WatermarkInfo.from_raw(f"INTERNAL COPY — {label}|ACTOR-{book_id}-{actor_id}")
+    assert wm is not None
+    return wm

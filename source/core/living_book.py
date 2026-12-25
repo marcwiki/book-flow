@@ -27,7 +27,6 @@ import uuid
 import zipfile
 
 from source.core.fulfillment import WatermarkInfo
-from source.core.book.models import RevocationRecord, can_actor_revoke
 
 from source.core.builders.typst_builder import (
     BuildJob,
@@ -40,8 +39,12 @@ from source.core.book.models import (
     DeltaChange,
     DeltaManifest,
     PeerSubscription,
+    RevocationRecord,
     TeamMember,
     WorkspaceFileRecord,
+    build_actor_watermark,
+    can_actor_produce_pod,
+    can_actor_revoke,
     check_actor_permission,
     sha256_bytes as _sha256_bytes,
     utc_now as _utc_now,
@@ -479,11 +482,24 @@ class LivingBook:
         target_lang: str = "de",
         fmt: str = "pdf",
         watermark: WatermarkInfo | None = None,
+        actor_id: str | None = None,
     ) -> Path:
         """
-        Self-contained deliverable producer: renders PDF or Typst sources directly
-        from this `.book` archive (usable by a BookShop without any Typst knowledge).
+        Self-contained deliverable producer:
+        - Enforces that only `publisher` or `originator` roles can generate `pod` deliverables.
+        - Automatically watermarks every team member build with their `actor_id` unless an
+          explicit buyer `WatermarkInfo` (e.g. from BookShop) is passed.
         """
+        who = actor_id or self.actor_id
+        members = self.get_team_members()
+
+        if fmt == "pod" and not can_actor_produce_pod(members, who):
+            raise PermissionError(
+                f"Actor '{who}' is not permitted to generate Print-on-Demand ('pod') deliverables (publisher role required)."
+            )
+
+        effective_watermark = watermark or build_actor_watermark(members, who, self.book_id)
+
         out_dir = Path(out_dir).resolve()
         out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -510,7 +526,7 @@ class LivingBook:
             toc_entries=[],
             label_to_stem={},
             master_css=self.workspace_dir / "typst" / "master.css",
-            watermark=watermark,
+            watermark=effective_watermark,
             typst_source_dir=src_dir,
         )
 
@@ -518,11 +534,16 @@ class LivingBook:
             pdf_out = out_dir / f"{self.book_id}_{target_lang}.pdf"
             build_pdf_format(pdf_out, job)
             return pdf_out
+        if fmt == "pod":
+            pod_out = out_dir / f"{self.book_id}_{target_lang}_pod.pdf"
+            build_pod_format(pod_out, job)
+            return pod_out
         if fmt == "typst":
             typst_out = out_dir / f"{self.book_id}_{target_lang}_typst"
             build_typst_sources_format(typst_out, job)
             return typst_out
         raise ValueError(f"Unsupported deliverable format: {fmt}")
+
 
     def get_revoked_records(self) -> list[RevocationRecord]:
         rev_file = self.workspace_dir / "governance" / "revoked.json"

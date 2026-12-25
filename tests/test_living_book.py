@@ -15,7 +15,6 @@ from source.core.living_book import (
     TeamMember,
 )
 
-
 def _create_sample_book_dir(root: Path, book_id: str = "demo_book") -> Path:
     bdir = root / book_id
     (bdir / "src_de").mkdir(parents=True)
@@ -179,3 +178,41 @@ def test_book_produces_watermarked_deliverable(tmp_path: Path) -> None:
         pdf_out = lb.produce_deliverable(tmp_path / "deliverables", target_lang="de", fmt="pdf", watermark=wm)
         assert pdf_out.is_file()
         assert pdf_out.stat().st_size > 1000
+
+def test_pod_restricted_to_publisher_and_member_builds_carry_actor_watermark(tmp_path: Path) -> None:
+    from pypdf import PdfReader
+    from source.core.book.container import BookContainer
+    from source.core.book.models import TeamMember
+    from source.core.living_book import LivingBook
+
+    book_path = tmp_path / "watermarked_roles.book"
+    BookContainer.create_new_book(
+        "Protected Book",
+        out_path=book_path,
+        originator_name="Marc",
+        originator_email="marc@verlag.ch",
+        source_lang="de",
+    )
+
+    with LivingBook(book_path, node_id="marc@verlag.ch", actor_id="marc@verlag.ch") as lb:
+        lb.startup(online=False)
+        lb.grant_role(
+            TeamMember(
+                actor_id="translator@uk.co",
+                display_name="Translator Y",
+                roles=["translator"],
+                allowed_langs=["de", "en"],
+            )
+        )
+        lb.commit("Add translator")
+
+    # Translator cannot generate PoD, and any PDF they build carries their actor_id watermark
+    with LivingBook(book_path, node_id="translator@uk.co", actor_id="translator@uk.co") as trans_lb:
+        trans_lb.startup(online=False)
+        with pytest.raises(PermissionError):
+            trans_lb.produce_deliverable(tmp_path / "out_trans", target_lang="de", fmt="pod")
+
+        pdf_path = trans_lb.produce_deliverable(tmp_path / "out_trans", target_lang="de", fmt="pdf")
+        reader = PdfReader(str(pdf_path))
+        full_text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        assert "translator@uk.co" in full_text

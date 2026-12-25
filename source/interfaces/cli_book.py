@@ -117,8 +117,9 @@ def main(argv: list[str] | None = None) -> int:
     render_p.add_argument("book_file", help="Path to the `.book` file")
     render_p.add_argument("--out-dir", default="out", help="Output directory (default: out)")
     render_p.add_argument("--lang", default="de", help="Target language code (default: de)")
-    render_p.add_argument("--format", choices=["pdf", "typst"], default="pdf", help="Output format")
+    render_p.add_argument("--format", choices=["pdf", "pod", "typst"], default="pdf", help="Output format")
     render_p.add_argument("--watermark", default=None, help="Optional watermark 'Buyer Name|ORDER-ID'")
+    render_p.add_argument("--actor", default=None, help="Actor ID rendering the deliverable (auto-detected if omitted)")
 
     # --- 5. translator ---
     studio_p = sub.add_parser(
@@ -313,13 +314,18 @@ def main(argv: list[str] | None = None) -> int:
         actor_id = _resolve_actor_id(book_path, getattr(args, "actor", None))
         with LivingBook(book_path, node_id=_default_node_id(), actor_id=actor_id) as lb:
             lb.startup(online=False)
-            artifact = lb.produce_deliverable(
-                Path(args.out_dir),
-                target_lang=args.lang,
-                fmt=args.format,
-                watermark=wm,
-            )
-            print(f"[RENDER] Produced deliverable: {artifact}")
+            try:
+                artifact = lb.produce_deliverable(
+                    Path(args.out_dir),
+                    target_lang=args.lang,
+                    fmt=args.format,
+                    watermark=wm,
+                )
+                print(f"[RENDER] Produced deliverable: {artifact}")
+            except PermissionError as exc:
+                print(f"[DENIED] {exc}", file=sys.stderr)
+                return 1
+
         return 0
 
     if args.command == "translator":

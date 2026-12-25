@@ -74,6 +74,19 @@ def _compile_pdf(pdf_out: Path, job: BuildJob, *, pod: bool = False) -> None:
         for typ_file in TYPST_LIB_DIR.glob("*.typ"):
             shutil.copy2(typ_file, target_lib / typ_file.name)
 
+        if job.watermark is not None and not job.bilingual and not pod:
+            main_typ = tmp_root / "main.typ"
+            if main_typ.is_file():
+                safe_buyer = job.watermark.buyer_name.replace("\\", "\\\\").replace('"', '\\"')
+                safe_order = job.watermark.order_id.replace("\\", "\\\\").replace('"', '\\"')
+                safe_fp = job.watermark.fingerprint.replace("\\", "\\\\").replace('"', '\\"')
+                wm_snippet = (
+                    f'\n#set page(footer: align(center, text(size: 7pt, fill: luma(120), '
+                    f'"{safe_buyer} • {safe_order} • {safe_fp}")))\n'
+                )
+                existing = main_typ.read_text(encoding="utf-8")
+                main_typ.write_text(wm_snippet + existing, encoding="utf-8")
+
         result = subprocess.run(
             [
                 "typst",
