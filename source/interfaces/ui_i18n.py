@@ -87,6 +87,41 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "bind_del_member": "Revoke Member",
         "bind_new_peer": "New Peer",
         "bind_del_peer": "Remove Peer",
+        # BookShop Web App (en)
+        "shop_title": "BookShop",
+        "shop_subtitle": "Direct Digital & Print Editions",
+        "shop_tab_catalog": "Catalog",
+        "shop_tab_library": "My Bookshelf",
+        "shop_customer_email": "Customer Email",
+        "shop_customer_name": "Customer Name",
+        "shop_select_lang": "Edition Language",
+        "shop_buy_now": "Buy Edition",
+        "shop_open_library": "Owned — Open in Bookshelf",
+        "shop_empty_catalog": "No `.book` editions available in catalog yet.",
+        "shop_empty_library": "No purchased books for this email yet.",
+        "shop_download_pdf": "Download Watermarked PDF",
+        "shop_order_recorded": "Order recorded for '{title}' ({lang}).",
+        "shop_pdf_ready": "Watermarked PDF ready: {name}",
+        # Extra BookShop keys (en)
+        "shop_header": "Book-Flow Shop & Library",
+        "shop_load_account": "Load account",
+        "shop_active_account": "Active account: {email}",
+        "shop_available_editions": "Available Editions",
+        "shop_by_author": "By {author}",
+        "shop_bought_notify": "Bought: {title} ({order_id})",
+        "shop_library_heading": "Your Purchased Books",
+        "shop_library_sub": "Each download is generated in real time from the current `.book` archive with your personal watermark.",
+        "shop_order_meta": "Order: {order_id} | Buyer: {buyer} | Date: {date}",
+        "shop_generating_pdf": "Creating personalized watermarked PDF...",
+        "shop_download_failed": "Download failed: {error}",
+        # Customer Auth (en)
+        "auth_sign_in": "Sign In",
+        "auth_register": "Register",
+        "auth_sign_out": "Sign Out",
+        "auth_password": "Password",
+        "auth_dialog_title": "Customer Account",
+        "auth_login_required": "Please sign in or register to purchase and access your bookshelf.",
+        "auth_welcome": "Welcome, {name}!",
     },
     "de": {
         "new_book": "Neues Buch",
@@ -170,6 +205,41 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "bind_del_member": "Mitglied entf.",
         "bind_new_peer": "Neuer Peer",
         "bind_del_peer": "Peer entf.",
+        # BookShop Web App (de)
+        "shop_title": "Buchshop",
+        "shop_subtitle": "Direktverkauf — Digital & Print",
+        "shop_tab_catalog": "Katalog",
+        "shop_tab_library": "Mein Bücherregal",
+        "shop_customer_email": "Kunden-E-Mail",
+        "shop_customer_name": "Kundenname",
+        "shop_select_lang": "Ausgabesprache",
+        "shop_buy_now": "Ausgabe kaufen",
+        "shop_open_library": "Im Bücherregal öffnen",
+        "shop_empty_catalog": "Noch keine `.book`-Ausgaben im Katalog verfügbar.",
+        "shop_empty_library": "Noch keine gekauften Bücher für diese E-Mail.",
+        "shop_download_pdf": "Personalisiertes PDF herunterladen",
+        "shop_order_recorded": "Bestellung erfasst für '{title}' ({lang}).",
+        "shop_pdf_ready": "Personalisiertes PDF bereit: {name}",
+        # Extra BookShop keys (de)
+        "shop_header": "Book-Flow Shop & Bibliothek",
+        "shop_load_account": "Konto laden",
+        "shop_active_account": "Aktives Konto: {email}",
+        "shop_available_editions": "Verfügbare Ausgaben",
+        "shop_by_author": "Von {author}",
+        "shop_bought_notify": "Gekauft: {title} ({order_id})",
+        "shop_library_heading": "Deine gekauften Bücher",
+        "shop_library_sub": "Jeder Download wird in Echtzeit aus dem aktuellen `.book`-Archiv mit deinem persönlichen Wasserzeichen erzeugt.",
+        "shop_order_meta": "Bestellung: {order_id} | Käufer: {buyer} | Datum: {date}",
+        "shop_generating_pdf": "Personalisiertes Wasserzeichen-PDF wird erstellt...",
+        "shop_download_failed": "Download fehlgeschlagen: {error}",
+        # Customer Auth (de)
+        "auth_sign_in": "Anmelden",
+        "auth_register": "Registrieren",
+        "auth_sign_out": "Abmelden",
+        "auth_password": "Passwort",
+        "auth_dialog_title": "Kundenkonto",
+        "auth_login_required": "Bitte melde dich an oder registriere dich, um zu kaufen und dein Bücherregal zu öffnen.",
+        "auth_welcome": "Willkommen, {name}!",
     },
     "ru": {
         "new_book": "Новая книга",
@@ -253,6 +323,42 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "bind_del_member": "Исключить",
         "bind_new_peer": "Новый узел",
         "bind_del_peer": "Удалить узел",
+        # BookShop Web App (ru)
+        "shop_title": "Книжный магазин",
+        "shop_subtitle": "Прямые продажи — цифровые и печатные издания",
+        "shop_tab_catalog": "Каталог",
+        "shop_tab_library": "Моя книжная полка",
+        "shop_customer_email": "Email покупателя",
+        "shop_customer_name": "Имя покупателя",
+        "shop_select_lang": "Язык издания",
+        "shop_buy_now": "Купить издание",
+        "shop_open_library": "Открыть на книжной полке",
+        "shop_empty_catalog": "В каталоге пока нет доступных изданий `.book`.",
+        "shop_empty_library": "Для этого Email пока нет купленных книг.",
+        "shop_download_pdf": "Скачать PDF с водяным знаком",
+        "shop_order_recorded": "Заказ оформлен: '{title}' ({lang}).",
+        "shop_pdf_ready": "PDF с водяным знаком готов: {name}",
+        # Extra BookShop keys (ru)
+        "shop_header": "Книжный магазин и библиотека Book-Flow",
+        "shop_load_account": "Загрузить аккаунт",
+        "shop_active_account": "Активный аккаунт: {email}",
+        "shop_available_editions": "Доступные издания",
+        "shop_by_author": "Автор: {author}",
+        "shop_bought_notify": "Куплено: {title} ({order_id})",
+        "shop_library_heading": "Ваши купленные книги",
+        "shop_library_sub": "Каждая загрузка создаётся в реальном времени из актуального архива `.book` с вашим персональным водяным знаком.",
+        "shop_order_meta": "Заказ: {order_id} | Покупатель: {buyer} | Дата: {date}",
+        "shop_generating_pdf": "Создание персонализированного PDF с водяным знаком...",
+        "shop_download_failed": "Ошибка загрузки: {error}",
+        # Customer Auth (ru)
+        "auth_sign_in": "Войти",
+        "auth_register": "Регистрация",
+        "auth_sign_out": "Выйти",
+        "auth_password": "Пароль",
+        "auth_dialog_title": "Аккаунт покупателя",
+        "auth_login_required": "Войдите или зарегистрируйтесь, чтобы оформить покупку и открыть книжную полку.",
+        "auth_welcome": "Добро пожаловать, {name}!",
+
     },
 
 }
@@ -271,8 +377,10 @@ def get_ui_lang() -> str:
     return _CURRENT_LANG
 
 
-def t(key: str, **kwargs: object) -> str:
-    """Returns the localized UI string (defaults to English, falls back to key)."""
-    table = TRANSLATIONS.get(_CURRENT_LANG, TRANSLATIONS["en"])
+def t(key: str, *, lang: str | None = None, **kwargs: object) -> str:
+    """Returns the localized UI string (uses explicit `lang` if given, otherwise global default)."""
+    active = (lang or _CURRENT_LANG).lower()
+    table = TRANSLATIONS.get(active, TRANSLATIONS["en"])
     text = table.get(key) or TRANSLATIONS["en"].get(key) or key
     return text.format(**kwargs) if kwargs else text
+

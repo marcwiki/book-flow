@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
+import hmac
+import secrets
 from pathlib import Path
 import sqlite3
 import uuid
@@ -49,8 +51,8 @@ class LibraryPurchase:
 
 @dataclass
 class ShopState:
-    customer_email: str = "leser@beispiel.ch"
-    customer_name: str = "Max Muster"
+    customer_email: str = ""
+    customer_name: str = ""
     catalog: list[BookCatalogItem] = field(default_factory=list)
     library: list[LibraryPurchase] = field(default_factory=list)
     status_message: str = "Willkommen im Book-Flow Shop"
@@ -71,6 +73,17 @@ def init_shop_schema(db_path: Path) -> None:
                 fmt TEXT NOT NULL DEFAULT 'pdf',
                 purchased_at TEXT NOT NULL
             );
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS customers (
+                email TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
+                salt TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
             """
         )
         conn.execute(
@@ -107,6 +120,57 @@ class ShopSession:
         init_shop_schema(self.shop_db_path)
 
         self.state = ShopState()
+
+    @staticmethod
+    def _hash_password(password: str, salt: str) -> str:
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), 120_000)
+        return dk.hex()
+
+    def register_customer(self, *, email: str, name: str, password: str) -> ShopState:
+        clean_email = email.strip().lower()
+        clean_name = name.strip() or clean_email.split("@")[0]
+        if not clean_email or "@" not in clean_email:
+            raise ValueError("Please enter a valid email address.")
+        if len(password) < 6:
+            raise ValueError("Password must be at least 6 characters.")
+
+        salt = secrets.token_hex(16)
+        pw_hash = self._hash_password(password, salt)
+        now = datetime.now(timezone.utc).isoformat()
+
+        with sqlite_transaction(self.shop_db_path) as conn:
+            existing = conn.execute(
+                "SELECT email FROM customers WHERE email = ?", (clean_email,)
+            ).fetchone()
+            if existing:
+                raise ValueError("An account with this email already exists. Please sign in.")
+            conn.execute(
+                "INSERT INTO customers (email, name, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?)",
+                (clean_email, clean_name, pw_hash, salt, now),
+            )
+
+        return self.set_customer(clean_email, clean_name)
+
+    def authenticate_customer(self, *, email: str, password: str) -> ShopState:
+        clean_email = email.strip().lower()
+        with sqlite_connection(self.shop_db_path) as conn:
+            row = conn.execute(
+                "SELECT email, name, password_hash, salt FROM customers WHERE email = ?",
+                (clean_email,),
+            ).fetchone()
+        if not row:
+            raise ValueError("Invalid email or password.")
+        expected = self._hash_password(password, str(row["salt"]))
+        if not hmac.compare_digest(expected, str(row["password_hash"])):
+            raise ValueError("Invalid email or password.")
+
+        return self.set_customer(str(row["email"]), str(row["name"]))
+
+    def logout_customer(self) -> ShopState:
+        self.state.customer_email = ""
+        self.state.customer_name = ""
+        self.state.library = []
+        return self.state
 
     def set_customer(self, email: str, name: str = "") -> ShopState:
         clean_email = email.strip().lower()
