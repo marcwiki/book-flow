@@ -55,12 +55,12 @@ class GovernanceSession:
         self.attach_saved_peers(auto_register=online)
         self.refresh()
         self.state.status_message = (
-            f"Governance '{self.book.book_id}' ({len(self.state.members)} Mitglieder, {len(self.state.peers)} Peers)"
+            f"Governance '{self.book.book_id}' ({len(self.state.members)} Members, {len(self.state.peers)} Peers)"
         )
         return self.state
 
     def attach_saved_peers(self, *, auto_register: bool = False) -> None:
-        """Verbindet alle in `manifest.json['subscribers']` gespeicherten Peers mit Endpoint."""
+        """Connects all peers stored in `manifest.json['subscribers']` to the endpoint."""
         for sub in self.book.manifest.get("subscribers", []):
             sub_id = sub.get("subscriber_id", "")
             endpoint = sub.get("endpoint", "").strip()
@@ -94,8 +94,8 @@ class GovernanceSession:
         ]
         self.state.invited_by = str(self.book.manifest.get("invited_by", "")).strip()
 
-        # First-Run-Check: Wenn diese Kopie per Einladung kam (`invited_by`), aber der
-        # Einladende noch keinen Sync-Endpoint besitzt, muss der Empfänger ihn konfigurieren.
+        # First-Run Check: If this copy was received via invitation (`invited_by`), but the
+        # the invitee does not yet have a sync endpoint, the recipient must configure one.
         if self.state.invited_by:
             inviter_peer = next(
                 (p for p in self.state.peers if p.subscriber_id == self.state.invited_by),
@@ -120,9 +120,9 @@ class GovernanceSession:
         sync_immediately: bool = True,
     ) -> GovernanceState:
         """
-        Schliesst den First-Run-Wizard beim Empfänger ab:
-        - Hinterlegt den Sync-Endpoint (Ordnerpfad oder HTTP-URL) des Einladenden.
-        - Verbindet den Peer, registriert den Empfänger dort als Subscriber und zieht sofort Deltas.
+        Completes the First-Run Wizard on the recipient's side:
+        - Stores the inviter's sync endpoint (folder path or HTTP URL).
+        - Connects to the peer, registers the recipient there as a subscriber, and immediately fetches deltas.
         """
         inviter_id = self.state.invited_by
         if not inviter_id:
@@ -166,13 +166,13 @@ class GovernanceSession:
             can_delegate: bool = False,
             auto_commit: bool = True,
     ) -> GovernanceState:
-        """Fügt ein Teammitglied hinzu oder aktualisiert dessen Rollen & Sprachrechte."""
+        """Add a team member or update their roles and language permissions."""
         clean_actor = actor_id.strip()
         if not clean_actor:
-            raise ValueError("Actor-ID darf nicht leer sein.")
+            raise ValueError("The Actor ID cannot be empty.")
         clean_roles = [r.strip() for r in roles if r.strip() in VALID_ROLES]
         if not clean_roles:
-            raise ValueError(f"Mindestens eine gültige Rolle erforderlich: {VALID_ROLES}")
+            raise ValueError(f"At least one valid role is required: {VALID_ROLES}")
         clean_langs = [l.strip() for l in allowed_langs if l.strip()] or ["*"]
 
         member = TeamMember(
@@ -190,29 +190,29 @@ class GovernanceSession:
             if m.actor_id == clean_actor:
                 self.state.selected_index = idx
                 break
-        self.state.status_message = f"Rollen gespeichert für '{clean_actor}'"
+        self.state.status_message = f"Roles saved for '{clean_actor}'"
         return self.state
 
     def remove_member(self, target_actor_id: str, *, auto_commit: bool = True) -> GovernanceState:
-        """Entfernt ein Mitglied aus `governance/team.json` (schützt letzten Originator)."""
+        """Removes a member from `governance/team.json` (protects the last originator)."""
         if not self.state.can_manage_team:
             raise PermissionError(
-                f"Actor '{self.book.actor_id}' darf Team-Berechtigungen nicht ändern."
+                f"Actor '{self.book.actor_id}' cannot change team permissions."
             )
         current = self.book.get_team_members()
         remaining = [m for m in current if m.actor_id != target_actor_id]
         if not any("originator" in m.roles for m in remaining):
-            raise ValueError("Der letzte 'originator' kann nicht entfernt werden.")
+            raise ValueError("The last 'originator' cannot be removed.")
 
         payload = json.dumps({"members": [asdict(m) for m in remaining]}, indent=2)
         self.book.write_text("governance/team.json", payload)
         if auto_commit:
             self.book.commit(f"Remove member {target_actor_id}")
         self.refresh()
-        self.state.status_message = f"Mitglied entfernt: '{target_actor_id}'"
+        self.state.status_message = f"Member Removed: '{target_actor_id}'"
         return self.state
 
-    # --- Symmetrische `.book`-Peers (Outbox-Empfänger + Upstream-Delta-Quelle in einem) ---
+    # --- Symmetric `.book` peers (outbox recipient and upstream delta source in one) ---
     def upsert_peer(
             self,
             peer_node_id: str,
@@ -221,17 +221,16 @@ class GovernanceSession:
             auto_register: bool = True,
     ) -> GovernanceState:
         """
-        Registriert eine andere `.book`-Kopie als symmetrischen Peer:
-        1. Bekommt bei jedem Commit eine eigene Outbox-Spur (`outbox/<peer_node_id>/`).
-        2. Wenn `endpoint` (Ordnerpfad oder HTTP-URL) gesetzt ist, werden beim Sync auch
-           Deltas von diesem Peer abgeholt und wir registrieren uns dort als Subscriber.
+        If you register a different `.book` copy as a symmetric peer:
+        1. You get your own outbox track (`outbox/<peer_node_id>/`) with every commit.
+        2. If `endpoint` (folder path or HTTP URL) is set, the sync will also retrieve deltas from that peer, and we will register ourselves there as a subscriber.
         """
         clean_id = peer_node_id.strip()
         clean_ep = endpoint.strip()
         if not clean_id:
-            raise ValueError("Peer Node-ID darf nicht leer sein.")
+            raise ValueError("The peer node ID cannot be empty.")
         if clean_id == self.book.node_id:
-            raise ValueError("Der eigene Knoten kann nicht als Peer hinzugefügt werden.")
+            raise ValueError("You cannot add your own node as a peer.")
 
         now = datetime.now(timezone.utc).isoformat()
         subs: list[dict] = self.book.manifest.setdefault("subscribers", [])
@@ -258,7 +257,7 @@ class GovernanceSession:
             self.book.attach_peer(self.book.book_id, transport, auto_register=auto_register)
 
         self.refresh()
-        self.state.status_message = f"Peer '{clean_id}' gespeichert."
+        self.state.status_message = f"Peer '{clean_id}' saved."
         return self.state
 
     def remove_peer(self, peer_node_id: str) -> GovernanceState:
@@ -269,7 +268,7 @@ class GovernanceSession:
         self.book.manifest["subscribers"] = subs
         self.book._persist_workspace_to_book_zip(datetime.now(timezone.utc).isoformat())
         self.refresh()
-        self.state.status_message = f"Peer '{peer_node_id}' entfernt."
+        self.state.status_message = f"Peer '{peer_node_id}' removed."
         return self.state
 
     def commit_and_sync(self, message: str = "Update governance permissions") -> GovernanceState:
@@ -277,7 +276,7 @@ class GovernanceSession:
         applied = self.book.sync_now()
         self.refresh()
         self.state.status_message = (
-            f"Committed ({'enqueued' if delta else 'keine Änderungen'}), "
+            f"Committed ({'enqueued' if delta else 'No changes'}), "
             f"synced {len(applied)} Delta(s)."
         )
         return self.state
@@ -294,18 +293,18 @@ class GovernanceSession:
         export_dir: Path | None = None,
     ) -> Path:
         """
-        1:1 Einladungs- & Delegations-Workflow:
-        1. Trägt das neue Mitglied in `governance/team.json` ein.
-        2. Registriert dessen 1:1-Queue (`actor_id` == `node_id`) in `manifest.json['subscribers']`.
-        3. Exportiert eine versandfertige `<book_id>_for_<recipient>.book`-Kopie für den E-Mail-Versand,
-           in der der Einladende bereits als symmetrischer Sync-Partner eingetragen ist.
+        1:1 Invitation & Delegation Workflow:
+        1. Adds the new member to `governance/team.json`.
+        2. Register their 1:1 queue (`actor_id` == `node_id`) in `manifest.json['subscribers']`.
+        3. Export a ready-to-send copy of `<book_id>_for_<recipient>.book` for email delivery,
+           in which the inviter is already listed as a symmetric sync partner.
         """
         clean_actor = actor_id.strip()
         if not clean_actor:
             raise ValueError("Invitee email / actor_id must not be empty.")
         clean_langs = [l.strip() for l in allowed_langs if l.strip()] or ["*"]
 
-        # Delegations-Check: Originator darf alles; Delegierte nur ihre erlaubten Sprachen
+        # Delegation Check: The originator can do anything; delegates may only use their authorized languages
         inviter = next(
             (m for m in self.book.get_team_members() if m.actor_id == self.book.actor_id),
             None,
@@ -333,11 +332,11 @@ class GovernanceSession:
             can_delegate=can_delegate,
             auto_commit=False,
         )
-        # 2. 1:1-Outbox-Queue für den Eingeladenen anlegen
+        # 2. Create a 1:1 outbox queue for the invitee
         self.upsert_peer(peer_node_id=clean_actor, endpoint="", auto_register=False)
         self.book.commit(f"Invite {clean_actor} ({', '.join(roles)})")
 
-        # 3. Versandfertige `.book`-Kopie für den Empfänger bauen
+        # 3. Build a `.book` copy ready for shipment for the recipient
         target_folder = export_dir or (self.book.book_path.parent / "invites")
         target_folder.mkdir(parents=True, exist_ok=True)
         safe_recipient = clean_actor.replace("@", "_at_").replace(".", "_")
@@ -355,7 +354,7 @@ class GovernanceSession:
                     shutil.rmtree(q_dir)
                 q_dir.mkdir(parents=True, exist_ok=True)
 
-            # Manifest für den Empfänger vorkonfigurieren (1:1 Identity + Einladender als Peer)
+            # Preconfigure the manifest for the recipient (1:1 Identity + Inviter as Peer)
             manifest_file = stage / "manifest.json"
             manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
             manifest["node_id"] = clean_actor

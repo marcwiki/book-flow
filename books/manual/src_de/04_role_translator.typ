@@ -16,20 +16,22 @@ In Book-Flow wird kein Satz zweimal übersetzt. Jedes Buch – und über die gem
   Da jedes Segment über seinen eigenen Textinhalt identifiziert wird, bleiben alle bisherigen Übersetzungen erhalten, selbst wenn der Autor vorne neue Absätze einfügt oder Kapitel umstellt.
 ]
 
-== Zwei Wege zu übersetzen: Browser-CAT oder XLIFF 1.2
+== Startklar in Sekunden: Einladung & First-Run-Assistent
 
-Book-Flow zwingt Übersetzern kein einzelnes Werkzeug auf, sondern bietet zwei gleichwertige Arbeitsweisen:
+Wenn dich ein Urheber oder Verleger zur Übersetzung einlädt, erhältst du per E-Mail eine persönliche `.book`-Kopie, die bereits auf deinen Namen, deine E-Mail-Adresse und deine Zielsprache zugeschnitten ist:
 
-1. *Integriertes CAT-Studio im Browser:*
-   Du arbeitest direkt in der Book-Flow-Applikation. Links steht der Originalsatz, rechts dein Eingabefeld, darunter die Fuzzy-Treffer aus dem Translation Memory. Mit `Ctrl+Enter` bestätigst du ein Segment und springst sofort zum nächsten unübersetzten Satz; mit `Alt+1` bis `Alt+5` übernimmst du einen TM-Vorschlag per Tastendruck.
+1. *Öffnen:* Starte `bookflow-book gui mein_buch_fuer_uebersetzer.book` (oder `bookflow-book translator ...`).
+2. *Einmalige Sync-Einrichtung:* Beim allerersten Öffnen fragt ein kurzer Assistent nach dem gemeinsamen Sync-Ordner oder der Server-Adresse der einladenden Person. Danach ist deine Kopie dauerhaft verbunden.
+3. *Satz für Satz übersetzen:* Im Reiter *Translator Studio (CAT)* wählst du das Kapitel, übersetzt Segment für Segment mit Unterstützung durch dein lokales Translation Memory (`Ctrl+S` zum Speichern) und sendest deine fertige Arbeit per *Commit & Sync* zurück.
+
+== Zwei Wege zu übersetzen: Integriertes CAT-Studio oder externes XLIFF-Tool
+
+Book-Flow zwingt Übersetzern kein einzelnes Werkzeug auf, sondern unterstützt zwei gleichwertige Arbeitsweisen:
+
+1. *Integriertes CAT-Studio (GUI & Terminal):*
+   Du arbeitest direkt in Book-Flow. Oben steht der Originalsatz, darunter dein Eingabefeld und die prozentualen Fuzzy-Treffer aus dem Translation Memory zur Übernahme per Klick. Jede Speicherung aktualisiert sofort die eingebettete zweisprachige XLIFF-Datei (`i18n/target_<sprache>/`) in deiner `.book`-Kopie.
 2. *Externes CAT-Werkzeug (z. B. OmegaT) über XLIFF 1.2:*
-   Für grosse Buchprojekte mit tausenden Segmenten exportiert Book-Flow standardisierte `.xlf`-Dateien (`bookflow-xlate extract`). Du übersetzt in deiner gewohnten Desktop-Umgebung und spielst die fertigen Dateien per `bookflow-xlate import` nahtlos in das gemeinsame Serien-Gedächtnis zurück.
-
-// Screenshot-Platzhalter: CAT-Editor im Browser mit Fuzzy-Matches und Fortschrittsbalken
-#figure(
-  image("/images/translator_cat_studio.png", width: 95%),
-  caption: [Das integrierte Übersetzungs-Studio: Quellsatz, Zieltext, Fortschrittsanzeige und prozentuale Fuzzy-Treffer aus dem Serien-TM.],
-)
+   Da Book-Flow intern direkt standardisierte `.xlf`-Dateien im `.book`-Archiv führt, kannst du diese bei grossen Projekten auch in deinem gewohnten CAT-Programm bearbeiten und anschliessend per *Commit & Sync* zurückspielen.
 
 == Die Perspektive des Lektors (Prüfen & Freigeben)
 

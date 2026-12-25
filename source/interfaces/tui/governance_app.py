@@ -8,10 +8,11 @@ from textual.containers import Horizontal, Vertical
 from textual.widgets import Checkbox, DataTable, Footer, Header, Input, Label, Static
 
 from source.services.governance_session import GovernanceSession
+from source.interfaces.ui_i18n import t
 
 
 class BookFlowGovernanceTuiApp(App[None]):
-    """TUI zur Verwaltung von Rollen, Sprachrechten und symmetrischen `.book`-Peers."""
+    """TUI for managing roles, language permissions, and symmetric `.book` peers."""
 
     CSS = """
     Screen { layout: vertical; }
@@ -28,16 +29,16 @@ class BookFlowGovernanceTuiApp(App[None]):
     """
 
     BINDINGS = [
-        Binding("ctrl+s", "save_member", "Mitglied speichern", priority=True),
-        Binding("ctrl+p", "save_peer", "Peer speichern", priority=True),
-        Binding("escape", "focus_tables", "Tabellen", priority=True),
-        Binding("ctrl+q", "quit", "Beenden", priority=True),
-        Binding("n", "new_member", "Neues Mitglied"),
-        Binding("e", "edit_selected", "Bearbeiten"),
-        Binding("d", "delete_selected", "Mitglied entf."),
-        Binding("p", "new_peer", "Neuer Peer"),
-        Binding("x", "delete_peer", "Peer entf."),
-        Binding("y", "sync_book", "Commit & Sync"),
+        Binding("ctrl+s", "save_member", t("bind_save_member"), priority=True),
+        Binding("ctrl+p", "save_peer", t("bind_save_peer"), priority=True),
+        Binding("escape", "focus_tables", t("bind_tables"), priority=True),
+        Binding("ctrl+q", "quit", t("bind_quit"), priority=True),
+        Binding("n", "new_member", t("bind_new_member")),
+        Binding("e", "edit_selected", t("bind_edit")),
+        Binding("d", "delete_selected", t("bind_del_member")),
+        Binding("p", "new_peer", t("bind_new_peer")),
+        Binding("x", "delete_peer", t("bind_del_peer")),
+        Binding("y", "sync_book", t("commit_sync")),
     ]
 
     def __init__(self, session: GovernanceSession) -> None:
@@ -48,46 +49,45 @@ class BookFlowGovernanceTuiApp(App[None]):
         yield Header(show_clock=True)
         with Horizontal(id="main"):
             with Vertical(id="left"):
-                yield Label("Team-Mitglieder & Berechtigungen", id="team-header")
+                yield Label(t("team_permissions"), id="team-header")
                 yield DataTable(id="members-table", cursor_type="row")
-                yield Label("Verbundene `.book`-Peers (Outbox & Upstream)", id="peers-header")
+                yield Label(t("connected_peers"), id="peers-header")
                 yield DataTable(id="peers-table", cursor_type="row")
             with Vertical(id="right"):
-                yield Label("Mitglied bearbeiten / hinzufügen (Ctrl+S)", classes="section-title")
-                yield Input(placeholder="Actor-ID (z. B. anna@verlag.ch)", id="inp-actor")
-                yield Input(placeholder="Anzeigename (z. B. Anna)", id="inp-name")
-                yield Input(
-                    placeholder="Rollen: author,translator,editor,publisher",
-                    id="inp-roles",
-                )
-                yield Input(placeholder="Sprachen (z. B. de,en oder *)", id="inp-langs")
-                yield Checkbox("Darf Rechte delegieren (can_delegate)", id="chk-delegate")
+                yield Label(t("tui_edit_member"), classes="section-title")
+                yield Input(placeholder=t("tui_actor_ph"), id="inp-actor")
+                yield Input(placeholder=t("tui_name_ph"), id="inp-name")
+                yield Input(placeholder=t("tui_roles_ph"), id="inp-roles")
+                yield Input(placeholder=t("tui_langs_ph"), id="inp-langs")
+                yield Checkbox(t("can_delegate"), id="chk-delegate")
 
-                yield Label("Symmetrischen `.book`-Peer verbinden (Ctrl+P)", classes="peer-title")
-                yield Input(placeholder="Peer Node-ID (z. B. node_uebersetzer)", id="inp-peer-id")
-                yield Input(
-                    placeholder=r"Endpoint (Ordnerpfad oder http://...)",
-                    id="inp-peer-endpoint",
-                )
+                yield Label(t("tui_connect_peer"), classes="peer-title")
+                yield Input(placeholder=t("tui_peer_id_ph"), id="inp-peer-id")
+                yield Input(placeholder=t("tui_endpoint_ph"), id="inp-peer-endpoint")
         yield Static("Ready", id="status-bar", markup=False)
         yield Footer()
 
+
     def on_mount(self) -> None:
         m_table = self.query_one("#members-table", DataTable)
-        m_table.add_columns("Actor-ID", "Name", "Rollen", "Sprachen", "Deleg.")
+        m_table.add_columns(
+            t("col_actor_id"),
+            t("col_name"),
+            t("roles"),
+            t("col_languages"),
+            t("col_delegate"),
+        )
 
         p_table = self.query_one("#peers-table", DataTable)
-        p_table.add_columns("Peer Node-ID", "Endpoint (Ordner / HTTP-URL)")
+        p_table.add_columns(t("peer_node_id"), t("endpoint_label"))
 
         self.session.open_book(online=True)
         if self.session.state.needs_sync_setup:
             inviter = self.session.state.invited_by
             self.query_one("#inp-peer-id", Input).value = inviter
             ep_input = self.query_one("#inp-peer-endpoint", Input)
-            ep_input.placeholder = f"Enter sync path/URL for {inviter} & press Ctrl+P"
-            self.session.state.status_message = (
-                f"FIRST-RUN: Enter sync endpoint for '{inviter}' and press Ctrl+P!"
-            )
+            ep_input.placeholder = t("tui_first_run_ph", inviter=inviter)
+            self.session.state.status_message = t("tui_first_run_msg", inviter=inviter)
             self._refresh_status()
             ep_input.focus()
         self._refresh_all()
@@ -95,16 +95,16 @@ class BookFlowGovernanceTuiApp(App[None]):
 
     def _refresh_all(self) -> None:
         st = self.session.state
-        perm = "Schreibrecht" if st.can_manage_team else "Nur Lesen"
+        perm = t("perm_write") if st.can_manage_team else t("perm_read_only")
         self.title = f"Book-Flow Governance — {st.book_id} [{perm}]"
         self.query_one("#team-header", Label).update(
-            f"Team ({len(st.members)}) | Aktiver Knoten: {st.node_id}"
+            t("tui_team_header", count=len(st.members), node=st.node_id)
         )
         self.query_one("#peers-header", Label).update(
-            f"Symmetrische `.book`-Peers ({len(st.peers)})"
+            t("tui_peers_header", count=len(st.peers))
         )
 
-        # 1. Mitglieder-Tabelle
+        # 1. Members table
         m_table = self.query_one("#members-table", DataTable)
         m_table.clear()
         for idx, m in enumerate(st.members):
@@ -113,19 +113,19 @@ class BookFlowGovernanceTuiApp(App[None]):
                 m.display_name,
                 ", ".join(m.roles),
                 ", ".join(m.allowed_langs),
-                "Ja" if m.can_delegate else "Nein",
+                t("yes") if m.can_delegate else t("no"),
                 key=str(idx),
             )
         if st.members:
             m_table.move_cursor(row=st.selected_index)
 
-        # 2. Peers-Tabelle
+        # 2. Peers table
         p_table = self.query_one("#peers-table", DataTable)
         p_table.clear()
         for peer in st.peers:
             p_table.add_row(
                 peer.subscriber_id,
-                peer.endpoint or "(nur lokale Outbox-Spur)",
+                peer.endpoint or t("local_outbox_only"),
                 key=peer.subscriber_id,
             )
 

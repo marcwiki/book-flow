@@ -57,7 +57,7 @@ def _resolve_db_path(base_dir: Path, project_cfg: dict) -> Path:
     """Resolves the shared workspace SQLite TM database (or a book-specific override)."""
     if project_cfg.get("tm_db"):
         return (base_dir / project_cfg["tm_db"]).resolve()
-    # Standard: <workspace_root>/data/bookflow.db (gemeinsames TM für alle Bücher)
+    # Default: <workspace_root>/data/bookflow.db (shared TM for all books)
     return (base_dir.parent.parent / "data" / "bookflow.db").resolve()
 
 
@@ -98,7 +98,7 @@ def run_pipeline(
 
     init_tm_schema(db_path)
 
-    # Modus 'migrate': Übernimmt bestehende .properties einmalig ins SQLite-TM
+    # "migrate" mode: Imports existing .properties files into SQLite-TM once
     if mode == "migrate":
         i18n_root = (base_dir / proj.get("i18n_source_dir", "i18n/source")).resolve().parent
         target_dirs = {
@@ -122,7 +122,7 @@ def run_pipeline(
 
     parsed_files = parse_folder(src_dir)
 
-    # 1. Quell-Segmente pro Datei extrahieren & mit SQLite synchronisieren
+    # 1. Extract source segments per file & synchronize them with SQLite
     file_segments: dict[str, list[tuple[str, str]]] = {}
     for filename, blocks in parsed_files.items():
         stem = Path(filename).stem
@@ -131,7 +131,7 @@ def run_pipeline(
         if mode in ("extract", "all"):
             sync_book_segments(db_path, book_id, stem, source_lang, segs)
 
-    # 2. Optionaler XLIFF-Export für OmegaT (solange kein Web-Studio genutzt wird)
+    # 2. Optional XLIFF export for OmegaT (as long as Web Studio is not being used)
     if mode in ("extract", "all"):
         total_exported = 0
         for target in config.get("targets", []):
@@ -178,7 +178,7 @@ def run_pipeline(
         t_dir = (base_dir / t_dir_rel).resolve() if t_dir_rel else None
         outputs = target.get("outputs", {})
 
-        # Vor dem Build: Falls übersetzte XLIFF-Dateien aus OmegaT vorliegen, automatisch ins TM importieren
+        # Before the build: If translated XLIFF files from OmegaT are available, automatically import them into the TM
         if t_dir and t_lang != source_lang:
             for stem in file_segments:
                 for candidate in (
@@ -198,14 +198,14 @@ def run_pipeline(
                 return {}
 
             blocks = parsed_files.get(f"{stem}.typ", [])
-            # 1. Primär: Aus SQLite-TM laden & Satz-Segmente wieder zu Blöcken zusammensetzen
+            # 1. Primary: Load from SQLite-TM & reassemble record segments into blocks
             raw_db_trans = load_target_translations_from_db(
                 db_path, book_id, stem, source_lang, lang
             )
             if raw_db_trans:
                 return resolve_block_translations(blocks, raw_db_trans, rules or None)
 
-            # 2. Fallback: Bestehende .properties-Dateien (falls Migration noch nicht lief)
+            # 2. Fallback: Existing .properties files (if migration hasn't run yet)
             return load_legacy_properties(legacy_dir, stem, lang) if legacy_dir else {}
 
         target_meta = _resolve_target_meta(main_blocks, get_trans("main"))

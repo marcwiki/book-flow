@@ -71,7 +71,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Neue Studio-, Auth- und Bücherregal-APIs registrieren
+# Register Studio, Auth, and Bookshelf APIs
 app.include_router(peer_routes.router)
 
 app.add_middleware(
@@ -125,7 +125,7 @@ async def handle_shop_order(
     order = payload.to_domain()
     job_id = service.enqueue_digital(queue, order)
 
-    # Kauf zusätzlich direkt in der NiceGUI Kundenbibliothek freischalten (falls .book vorhanden)
+    # Also unlock the purchase directly in the NiceGUI customer library (if a .book file is available)
     try:
         shop.set_customer(email=order.customer_email, name=order.customer_name)
         shop.record_purchase(
@@ -168,7 +168,7 @@ async def handle_stripe_webhook(
 
     job_id = service.enqueue_fulfillment(queue, order)
 
-    # Gekaufte Positionen zusätzlich in der NiceGUI Kundenbibliothek freischalten
+    # Unlock purchased items in the NiceGUI customer library as well
     shop.set_customer(email=order.customer_email, name=order.customer_name)
     for idx, item in enumerate(order.items):
         item_order_id = order.order_id if len(order.items) == 1 else f"{order.order_id}-{idx + 1}"
@@ -179,7 +179,7 @@ async def handle_stripe_webhook(
                 order_id=item_order_id,
             )
         except FileNotFoundError:
-            # Falls das Buch nur über den klassischen Katalog und nicht als .book vorliegt
+            # If the book is available only through the traditional catalog and not as a .book file
             pass
 
     return {
@@ -216,7 +216,7 @@ async def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
-# NiceGUI BookShop & Kundenbibliothek direkt auf FastAPI mounten (außerhalb von pytest-Läufen)
+# Mount iceGUI BookShop & Customer Library directly on FastAPI (outside of pytest runs)
 if "PYTEST_CURRENT_TEST" not in os.environ:
     _cfg = get_settings()
     mount_shop_on_fastapi(

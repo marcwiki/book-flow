@@ -19,9 +19,9 @@ def migrate_properties_book(
     rules: list[SegmentationRule] | None = None,
 ) -> dict[str, int]:
     """
-    Migriert bestehende Quell- und Ziel-.properties-Dateien in das SQLite-TM.
-    Wenn Quelltext und Zieltext exakt gleich viele Sätze ergeben, wird satzweise
-    gesplittet (bessere TM-Treffer); sonst bleibt der Block als Ganzes erhalten.
+    Migrates existing source and target .properties files to SQLite TM.
+    If the source text and target text contain exactly the same number of sentences, the text is split sentence by sentence
+    (for better TM matches); otherwise, the block is retained in its entirety.
     """
     init_tm_schema(db_path)
     source_dir = i18n_dir / "source"
@@ -36,7 +36,7 @@ def migrate_properties_book(
 
             stats["files"] += 1
 
-            # Zielsprachen für dieses Kapitel laden
+            # Load target languages for this chapter
             target_maps: dict[str, dict[str, str]] = {}
             for lang, t_dir in target_dirs.items():
                 matches = sorted(t_dir.glob(f"{stem}_{lang}*.properties"))
@@ -46,7 +46,7 @@ def migrate_properties_book(
             for key, src_text in src_map.items():
                 src_sents = segment_text(src_text, rules) if rules else [" ".join(src_text.split())]
 
-                # 1. Quell-Segmente für das Buch registrieren
+                # 1. Register source segments for the book
                 for idx, s_sent in enumerate(src_sents):
                     seg_key = key if len(src_sents) == 1 else f"{key}:{idx}"
                     conn.execute(
@@ -60,7 +60,7 @@ def migrate_properties_book(
                     )
                     stats["book_segments"] += 1
 
-                # 2. Übersetzungen ins globale TM & Buch-Übersetzungen übernehmen
+                # 2. Provide translations for global TM and book translations
                 for lang, t_map in target_maps.items():
                     tgt_text = t_map.get(key)
                     if not tgt_text:
@@ -69,7 +69,7 @@ def migrate_properties_book(
                     tgt_sents = segment_text(tgt_text, rules) if rules else [" ".join(tgt_text.split())]
 
                     if len(src_sents) == len(tgt_sents):
-                        # 1:1 Satz-Alignment gelungen -> maximale TM-Qualität
+                        # 1:1 sentence alignment achieved -> maximum TM quality
                         for idx, (s_sent, t_sent) in enumerate(zip(src_sents, tgt_sents)):
                             seg_key = key if len(src_sents) == 1 else f"{key}:{idx}"
                             upsert_tm_entry(conn, source_lang, lang, s_sent, t_sent, origin="migrated_properties")
@@ -83,8 +83,8 @@ def migrate_properties_book(
                             )
                             stats["tm_pairs"] += 1
                     else:
-                        # Unterschiedliche Satzanzahl (z. B. 1 langer Satz -> 2 englische Sätze):
-                        # Als gesamter Absatz erhalten, damit nichts verloren geht
+                        # Different number of sentences (e.g., 1 long sentence -> 2 English sentences):
+                        # Received as a single shipment so that nothing gets lost
                         upsert_tm_entry(conn, source_lang, lang, src_text, tgt_text, origin="migrated_properties")
                         conn.execute(
                             """

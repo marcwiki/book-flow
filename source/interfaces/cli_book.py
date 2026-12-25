@@ -214,16 +214,21 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "new":
         import re
 
-        slug = re.sub(r"[^a-z0-9]+", "_", args.title.lower()).strip("_") or "neues_buch"
+        slug = re.sub(r"[^a-z0-9]+", "_", args.title.lower()).strip("_") or "new_book"
         out_path = Path(args.out).resolve() if args.out else (Path.cwd() / "out" / f"{slug}.book").resolve()
-        created = BookContainer.create_new_book(
-            args.title,
-            out_path=out_path,
-            originator_name=args.author,
-            originator_email=args.email,
-            source_lang=args.lang,
-            series_id=args.series,
-        )
+        try:
+            created = BookContainer.create_new_book(
+                args.title,
+                out_path=out_path,
+                originator_name=args.author,
+                originator_email=args.email,
+                source_lang=args.lang,
+                series_id=args.series,
+            )
+        except ValueError as exc:
+            print(f"[ERROR] {exc}", file=sys.stderr)
+            return 1
+
         print(f"[NEW] Created '{args.title}' -> {created}")
         print(f"      Originator: {args.author} <{args.email}> [originator, author, publisher] ({args.lang})")
         return 0

@@ -104,8 +104,8 @@ class BookContainer:
         typst_lib_dir: Path | None = None,
     ) -> Path:
         """
-        Gründet ein brandneues, sofort kompilierbares `.book`-Archiv aus einem Titel
-        und den Angaben des Originators (1:1-Kopplung von `actor_id` und `node_id`).
+        Creates a brand-new, immediately compilable `.book` archive from a title
+        and the originator's information (a 1:1 mapping between `actor_id` and `node_id`).
         """
         clean_title = title.strip()
         if not clean_title:

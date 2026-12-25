@@ -20,7 +20,7 @@ class AuthorState:
     lang: str
     files: list[AuthorFileItem] = field(default_factory=list)
     images: list[str] = field(default_factory=list)
-    active_file: str = ""       # Hält jetzt den `rel_path` (z. B. "typst/lib/theme.typ")
+    active_file: str = ""       # contains the `rel_path` (e.g., "typst/lib/theme.typ")
     active_category: str = "chapter"
     editor_text: str = ""
     outline: list[str] = field(default_factory=list)
@@ -32,8 +32,8 @@ class AuthorState:
 
 @dataclass(frozen=True)
 class AuthorFileItem:
-    rel_path: str      # z. B. "typst/src_de/01_first_page.typ", "typst/lib/theme.typ", "typst/lib/epub.css"
-    display_name: str  # z. B. "01_first_page.typ" oder "lib/theme.typ"
+    rel_path: str      # e.g., "typst/src_de/01_first_page.typ", "typst/lib/theme.typ", "typst/lib/epub.css"
+    display_name: str  # e.g., "01_first_page.typ" or "lib/theme.typ"
     category: str      # "chapter" | "lib" | "css"
 
 class AuthorSession:
@@ -112,7 +112,7 @@ class AuthorSession:
     def _refresh_tree(self) -> None:
         items: list[AuthorFileItem] = []
 
-        # 1. Manuskript-Kapitel (`typst/src_<lang>/*.typ`)
+        # 1. Manuscript chapters (`typst/src_<lang>/*.typ`)
         src_dir = self.book.workspace_dir / self._src_rel_dir
         if src_dir.is_dir():
             all_typ = sorted(p.name for p in src_dir.glob("*.typ"))
@@ -126,7 +126,7 @@ class AuthorSession:
                     )
                 )
 
-        # 2. Typst-Layout-Bibliothek (`typst/lib/*.typ`)
+        # 2. Typst Layout Library (`typst/lib/*.typ`)
         lib_dir = self.book.workspace_dir / "typst" / "lib"
         if lib_dir.is_dir():
             for p in sorted(lib_dir.glob("*.typ")):
@@ -190,7 +190,7 @@ class AuthorSession:
         content = full_path.read_text(encoding="utf-8")
         self.state.editor_text = content
         self._lint_and_extract_outline(content, rel_path, category)
-        self.state.status_message = f"Geöffnet: {rel_path}"
+        self.state.status_message = f"Open: {rel_path}"
         return self.state
 
     def _lint_and_extract_outline(self, content: str, filename: str, category: str) -> bool:
@@ -200,7 +200,7 @@ class AuthorSession:
             return True
 
         if category == "lib":
-            # In `typst/lib/*.typ` sind `#for`/`#let`/`#show` für Layout-Makros erlaubt -> nur Syntaxfehler prüfen
+            # In `typst/lib/*.typ`, `#for`/`#let`/`#show` are allowed for layout macros -> check only for syntax errors
             from source.core.parser import _PARSER, _find_error_node
             src_bytes = content.encode("utf-8")
             tree = _PARSER.parse(src_bytes)
@@ -213,7 +213,7 @@ class AuthorSession:
             self.state.outline = ["(Typst Layout / Theme Library)"]
             return True
 
-        # Kapitel (`chapter`): voller Book-Flow Subset-Linter + Gliederung
+        # Chapter: Full Book-Flow Subset Linter + Table of Contents
         try:
             blocks = parse_document(content, filename=filename)
         except TypstSubsetError as exc:
@@ -240,10 +240,10 @@ class AuthorSession:
         self._sync_workspace_flags()
 
         if not is_valid:
-            self.state.status_message = f"Gespeichert {rel_path} MIT LINT-WARNUNG"
+            self.state.status_message = f"SAVED {rel_path} WITH LINT-WARNING"
             return self.state
 
-        self.state.status_message = f"Gespeichert: {rel_path}"
+        self.state.status_message = f"Saved: {rel_path}"
         if auto_preview:
             self.build_and_preview_pdf()
         return self.state
@@ -253,12 +253,12 @@ class AuthorSession:
         filename: str,
         *,
         category: str = "chapter",
-        initial_heading: str = "Neues Kapitel",
+        initial_heading: str = "New Chapter",
     ) -> AuthorState:
-        """Erstellt ein neues Kapitel (`chapter`), eine Lib-Datei (`lib`) oder ein Stylesheet (`css`)."""
+        """Creates a new chapter (`chapter`), layout library module (`lib`), or stylesheet (`css`)."""
         clean = filename.strip()
         if not clean:
-            raise ValueError("Dateiname darf nicht leer sein.")
+            raise ValueError("File name must not be empty.")
 
         if category == "css":
             if not clean.endswith(".css"):
@@ -269,7 +269,7 @@ class AuthorSession:
             if not clean.endswith(".typ"):
                 clean += ".typ"
             rel_path = f"typst/lib/{clean}"
-            template = f"// {clean} — Book-Flow Typst Layout-Modul\n"
+            template = f"// {clean} — Book-Flow Typst Layout Module\n"
         else:
             if not clean.endswith(".typ"):
                 clean += ".typ"
@@ -278,15 +278,14 @@ class AuthorSession:
             template = f"= {initial_heading} <sec_{slug}>\n\n"
 
         if (self.book.workspace_dir / rel_path).exists():
-            raise FileExistsError(f"Datei existiert bereits: {rel_path}")
+            raise FileExistsError(f"File already exists: {rel_path}")
 
         self.book.write_text(rel_path, template)
         self._refresh_tree()
         self._sync_workspace_flags()
         self.select_file(rel_path)
-        self.state.status_message = f"Neu erstellt: {rel_path}"
+        self.state.status_message = f"Created: {rel_path}"
         return self.state
-
 
     def next_file(self) -> AuthorState:
         if not self.state.files:

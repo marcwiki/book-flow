@@ -386,7 +386,7 @@ def parse_folder(folder: Path) -> dict[str, list[Block]]:
     return parsed_files
 
 
-# --- Rekursive Extraktion verschachtelter Blöcke & Fussnoten (`#footnote[...]`, `#box[...]`) ---
+# --- Recursive Extraction of Nested Blocks & Footnotes (`#footnote[...]`, `#box[...]`) ---
 
 def _extract_nested_inline_calls(text: str) -> list[tuple[int, int, str, str]]:
     """
@@ -434,8 +434,8 @@ def extract_translatable_segments(
     rules: list[SegmentationRule] | None = None,
 ) -> list[tuple[str, str]]:
     """
-    Extrahiert alle übersetzbaren Satz-Segmente `(segment_key, source_text)` inklusive
-    verschachtelter Inline-Calls (z. B. `#footnote[...]`) in Dokumentreihenfolge.
+    Extracts all translatable sentence segments `(segment_key, source_text)`, including
+    nested inline calls (e.g., `#footnote[...]`) in document order.
     """
     effective_rules = rules if rules is not None else DEFAULT_SEGMENTATION_RULES
     segments: list[tuple[str, str]] = []
@@ -444,8 +444,8 @@ def extract_translatable_segments(
         stripped_raw = raw_text.strip()
         nested = _extract_nested_inline_calls(stripped_raw)
 
-        # Wenn der gesamte Block aus einem einzigen #macro[...] besteht (z. B. #meta-teaser[...]),
-        # direkt den Inhalt unter `base_key` extrahieren (kein `#meta-teaser[{0}]`-Wrapper!)
+        # If the entire block consists of a single #macro[...] (e.g., #meta-teaser[...]),
+        # extract the content directly under `base_key` (no `#meta-teaser[{0}]` wrapper!)
         if len(nested) == 1 and nested[0][0] == 0 and nested[0][1] == len(stripped_raw):
             _emit_recursive(base_key, nested[0][3].strip())
             return
@@ -487,8 +487,8 @@ def resolve_block_translations(
     rules: list[SegmentationRule] | None = None,
 ) -> dict[str, str]:
     """
-    Setzt satzweise und verschachtelt übersetzte Segmente wieder zu vollständigen
-    Typst-Blöcken zusammen, damit alle Builder (PDF, EPUB, HTML, Obsidian) direkt laufen.
+    Recombines sentence-by-sentence and nested translated segments into complete
+    text blocks so that all builders (PDF, EPUB, HTML, Obsidian) run directly.
     """
     effective_rules = rules if rules is not None else DEFAULT_SEGMENTATION_RULES
     merged: dict[str, str] = dict(db_translations)

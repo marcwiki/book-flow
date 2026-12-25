@@ -38,12 +38,12 @@ def build_studio_ui(
     # --- Modal 1: Create New Book ---
     with ui.dialog() as new_book_dialog, ui.card().classes("w-96 p-4 gap-3"):
         ui.label(t("create_book_title")).classes("font-bold text-base")
-        nb_title = ui.input(t("book_title"), placeholder="z. B. Alpen-Handbuch").classes("w-full")
+        nb_title = ui.input(t("book_title"), placeholder=t("book_title_ph")).classes("w-full")
         nb_author = ui.input(t("your_name"), value="Marc").classes("w-full")
         nb_email = ui.input(t("your_email"), value=author_session.book.actor_id).classes("w-full")
         nb_lang = ui.select(
-            options={"de": "Deutsch (de)", "en": "English (en)", "fr": "Français (fr)", "it": "Italiano (it)"},
-            value="de",
+            options={"en": "English (en)", "de": "Deutsch (de)", "ru": "Русский (ru)"},
+            value="en",
             label=t("source_lang"),
         ).classes("w-full")
 
@@ -101,10 +101,11 @@ def build_studio_ui(
                 ui.navigate.to("/")
 
             ui.select(
-                options={"en": "EN", "de": "DE"},
+                options={"en": "EN", "de": "DE", "ru": "RU"},
                 value=get_ui_lang(),
                 on_change=lambda e: _switch_ui_lang(str(e.value)),
             ).props("dense dark outlined").classes("w-20 text-xs")
+
 
         with ui.row().classes("items-center gap-2"):
             status_badge = ui.label(author_session.state.status_message).classes("text-xs text-slate-300 mr-2")

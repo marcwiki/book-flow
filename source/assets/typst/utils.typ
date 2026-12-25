@@ -1,6 +1,6 @@
 #import "constants.typ": font-cursive
 /// Recursively converts Typst content into a string.
-/// - sep: Trennzeichen für Zeilen- und Absatzumbrüche (Standard: "\n").
+/// - sep: Delimiter for line breaks and paragraph breaks (Standard: "\n").
 #let to-string(c, sep: "\n") = {
   if c == none {
     ""
@@ -30,24 +30,24 @@
 /// Highlight the first letter of a word as a calligraphic initial.
 /// Uses Unicode clusters to ensure that Cyrillic characters
 /// are also separated correctly.
-#let initial(wort) = {
-  let wort-str = to-string(wort)
-  let buchstaben = wort-str.clusters()
+#let initial(word) = {
+  let word-str = to-string(word)
+  let letters = word-str.clusters()
 
-  if buchstaben.len() > 0 {
-    let erster = buchstaben.at(0)
-    let rest = buchstaben.slice(1).join("")
+  if letters.len() > 0 {
+    let first = letters.at(0)
+    let rest = letters.slice(1).join("")
 
     text(
       font: font-cursive,
       size: 1.4em,
       baseline: -0.03em,
-      erster,
+      first,
     )
     h(-0.3mm)
     rest
   } else {
-    wort
+    word
   }
 }
 

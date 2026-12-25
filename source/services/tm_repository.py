@@ -26,7 +26,7 @@ def _utc_now() -> str:
 
 
 def init_tm_schema(db_path: Path) -> None:
-    """Initialisiert das TM- und Buchsegment-Schema inklusive FTS5-Index."""
+    """Initializes the TM and book segment schema, including the FTS5 index."""
     statements = [
         """
         CREATE TABLE IF NOT EXISTS tm_entries (
@@ -105,7 +105,7 @@ def upsert_tm_entry(
     target_text: str,
     origin: str = "human",
 ) -> None:
-    """Speichert oder aktualisiert einen Eintrag im globalen Translation Memory."""
+    """Saves or updates an entry in the global translation memory."""
     src = " ".join(source_text.split())
     tgt = target_text.strip()
     if not src or not tgt:
@@ -132,8 +132,8 @@ def sync_book_segments(
     segments: list[tuple[str, str]],  # Liste aus (segment_key, source_text)
 ) -> None:
     """
-    Synchronisiert extrahierte Typst-Segmente atomar in SQLite.
-    Kein Positions-Update nötig: Neue Sätze werden eingefügt, gelöschte bereinigt.
+    Synchronizes extracted Typst segments atomically in SQLite.
+    No position update required: New records are inserted, and deleted records are cleaned up.
     """
     now = _utc_now()
     active_keys = [key for key, _ in segments]
@@ -190,8 +190,8 @@ def load_target_translations_from_db(
     target_lang: str,
 ) -> dict[str, str]:
     """
-    Drop-in-Ersatz für `load_target_translations` aus `i18n_props.py`.
-    Priorität: 1. Buch-spezifische Übersetzung -> 2. Exakter 100%-Match aus globalem TM.
+    Drop-in replacement for `load_target_translations` from `i18n_props.py`.
+    Priority: 1. Book-specific translation -> 2. Exact 100% match from the global TM.
     """
     with sqlite_connection(db_path) as conn:
         rows = conn.execute(
@@ -230,9 +230,9 @@ def find_fuzzy_matches(
     limit: int = 5,
 ) -> list[TmMatch]:
     """
-    Sucht unscharfe Übereinstimmungen (Fuzzy Matches) im globalen TM.
-    Nutzt FTS5 zur schnellen Vorfilterung (mit Fallback auf alle Sprachpaar-Einträge)
-    und bewertet Kandidaten längensensitiv mit `fuzz.token_sort_ratio`.
+    Searches for fuzzy matches in the global TM.
+    Uses FTS5 for fast pre-filtering (with a fallback to all language pair entries)
+    and ranks candidates based on length using `fuzz.token_sort_ratio`.
     """
     normalized_query = " ".join(query_text.split())
     if not normalized_query:
@@ -247,7 +247,7 @@ def find_fuzzy_matches(
     with sqlite_connection(db_path) as conn:
         rows: list[sqlite3.Row] = []
 
-        # 1. Schnelle FTS5-Vorfilterung über OR-verknüpfte Suchbegriffe
+        # 1. Fast FTS5 pre-filtering using OR-linked search terms
         if tokens:
             fts_query = " OR ".join(f'"{t.replace(chr(34), "")}"' for t in tokens[:8])
             try:
@@ -266,7 +266,7 @@ def find_fuzzy_matches(
             except sqlite3.OperationalError:
                 rows = []
 
-        # 2. Fallback: falls FTS5 keine Treffer liefert (z. B. nur kurze Wörter < 3 Zeichen)
+        # 2. Fallback: if FTS5 returns no results (e.g., only short words with fewer than 3 characters)
         if not rows:
             rows = conn.execute(
                 """
@@ -305,10 +305,10 @@ def export_chapter_to_xliff(
     file_stem: str,
     source_lang: str,
     target_lang: str,
-    ordered_segments: list[tuple[str, str]],  # Direkt aus extract_translatable_segments()
+    ordered_segments: list[tuple[str, str]],  # Directly from `extract_translatable_segments()`
     out_xliff_path: Path,
 ) -> int:
-    """Exportiert alle Segmente eines Kapitels in Dokumentreihenfolge als XLIFF 1.2."""
+    """Exports all segments of a chapter in document order as XLIFF 1.2."""
     existing = load_target_translations_from_db(db_path, book_id, file_stem, source_lang, target_lang)
 
     units: list[XliffUnit] = []
@@ -341,7 +341,7 @@ def import_xliff_to_db(
     target_lang: str,
     xliff_path: Path,
 ) -> int:
-    """Importiert eine in OmegaT übersetzte XLIFF-Datei zurück in das SQLite-TM."""
+    """Imports an XLIFF file translated in OmegaT back into SQLite-TM."""
     units = read_xliff_file(xliff_path)
     imported = 0
 
@@ -351,7 +351,7 @@ def import_xliff_to_db(
             if not unit.target_text:
                 continue
 
-            # 1. Immer ins globale TM übernehmen
+            # 1. Always transfer to the global TM
             upsert_tm_entry(
                 conn,
                 source_lang=source_lang,
@@ -361,7 +361,7 @@ def import_xliff_to_db(
                 origin="omegat_xliff",
             )
 
-            # 2. Nur in book_translations verknüpfen, wenn segment_key in book_segments existiert
+            # 2. Only create a link in `book_translations` if `segment_key` exists in `book_segments`
             exists = conn.execute(
                 """
                 SELECT 1 FROM book_segments

@@ -22,7 +22,7 @@ class SegmentationRule:
 
 
 def _find_protected_spans(text: str) -> list[tuple[int, int]]:
-    """Findet Bereiche (`...` und $...$), in denen niemals segmentiert werden darf."""
+    """Finds areas (`...` and $...$) where segmentation must never occur."""
     spans: list[tuple[int, int]] = []
     for pattern in (r"`[^`]+`", r"\$[^$]+\$"):
         for match in re.finditer(pattern, text):
@@ -32,7 +32,7 @@ def _find_protected_spans(text: str) -> list[tuple[int, int]]:
 
 def segment_text(text: str, rules: list[SegmentationRule]) -> list[str]:
     """
-    Zerlegt einen Absatz nach OmegaT-Logik (First-Match-Wins auf Break/Exception-Regeln).
+    Parse a paragraph according to OmegaT's logic (first-match-wins with break/exception rules).
     """
     cleaned = " ".join(text.split())
     if not cleaned:
@@ -45,7 +45,7 @@ def segment_text(text: str, rules: list[SegmentationRule]) -> list[str]:
     for ws_match in re.finditer(r"\s+", cleaned):
         pos = ws_match.start()
 
-        # Niemals innerhalb von Inline-Code oder Formeln trennen
+        # Never separate within inline code or formulas
         if any(start < pos < end for start, end in protected):
             continue
 
@@ -59,7 +59,7 @@ def segment_text(text: str, rules: list[SegmentationRule]) -> list[str]:
                     if seg:
                         segments.append(seg)
                     last_cut = ws_match.end()
-                # Erste passende Regel gewinnt (egal ob break=True oder break=False)
+                # The first matching rule wins (regardless of whether break=True or break=False)
                 break
 
     tail = cleaned[last_cut:].strip()

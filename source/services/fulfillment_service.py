@@ -20,6 +20,7 @@ from source.interfaces.pod_ports import sign_pod_file_url
 from source.interfaces.pod_router import HybridPrintRouter, OrderLedger
 from source.interfaces.printers.gelato_provider import GelatoPrintProvider
 from source.interfaces.printers.lulu_provider import LuluPrintProvider
+from source.services.shop_session import ShopSession
 
 
 def _grant_shop_library_access(
@@ -130,8 +131,6 @@ class FulfillmentService:
             max_attempts=max_attempts,
         )
 
-
-    # Helper-Methode in FulfillmentService ergänzen:
     def _book_lock_path(self, book_id: str) -> Path:
         return self.settings.workspace_root / "workspace" / "locks" / f"{book_id}.lock"
 
@@ -262,7 +261,7 @@ class FulfillmentService:
             if not cfg.is_file():
                 raise FileNotFoundError(f"Book configuration not found: {cfg}")
 
-            # --- PHASE 1: Im Lock (nur Dateien bauen & kopieren) ---
+            # --- PHASE 1: In Lock (build and copy files only) ---
             with interprocess_lock(self._book_lock_path(spec.book_id)):
                 run_pipeline(cfg, mode="build", watermark=watermark)
 
@@ -289,7 +288,7 @@ class FulfillmentService:
                         order.order_id, spec, artifacts_dir
                     )
 
-            # --- PHASE 2: Ohne Lock (Netzwerk-Calls & Datenbank) ---
+            # --- PHASE 2: Without Lock (Network Calls & Database) ---
             if bundle_path and digital_order:
                 send_bundle_email(digital_order, bundle_path, settings=self.settings)
                 item_order_id = (

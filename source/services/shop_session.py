@@ -57,7 +57,7 @@ class ShopState:
 
 
 def init_shop_schema(db_path: Path) -> None:
-    """Initialisiert die Tabelle für gekaufte Bücher (Kundenbibliothek)."""
+    """Initializes the table for purchased books (customer library)."""
     with sqlite_transaction(db_path) as conn:
         conn.execute(
             """
@@ -83,10 +83,10 @@ def init_shop_schema(db_path: Path) -> None:
 
 class ShopSession:
     """
-    Souveräner BookShop-Presenter:
-    - Liest Katalog direkt aus `.book`-ZIP-Archiven.
-    - Verwaltet Kundenkäufe in SQLite.
-    - Rendert personalisierte Wasserzeichen-PDFs über `LivingBook.produce_deliverable()`.
+    Powerful BookShop Presenter:
+    - Reads catalogs directly from `.book` ZIP archives.
+    - Manages customer purchases in SQLite.
+    - Renders personalized watermarked PDFs using `LivingBook.produce_deliverable()`.
     """
 
     def __init__(
@@ -157,7 +157,7 @@ class ShopSession:
                 title = str(cfg.get("title") or manifest.get("title") or book_id.replace("_", " ").title())
                 subtitle = str(cfg.get("subtitle", ""))
                 author = str(cfg.get("author", "Book-Flow Autor"))
-                description = str(cfg.get("description", "Souveräne Edition im `.book`-Format."))
+                description = str(cfg.get("description", "Premium Edition in `.book` format."))
                 price_cents = int(cfg.get("price_cents", 2900))
                 currency = str(cfg.get("currency", self.default_currency))
                 price_display = f"{currency} {price_cents / 100:.2f}"
@@ -212,13 +212,13 @@ class ShopSession:
         fmt: str = "pdf",
         order_id: str | None = None,
     ) -> LibraryPurchase:
-        """Verbucht einen Kauf (direkt oder aus Stripe-Webhook) in der Kundenbibliothek."""
+        """Records a purchase (either directly or via a Stripe webhook) in the customer library."""
         if not self.state.catalog:
             self.refresh_catalog()
 
         item = next((b for b in self.state.catalog if b.book_id == book_id), None)
         if item is None:
-            raise FileNotFoundError(f"Buch '{book_id}' nicht im Shop-Katalog gefunden.")
+            raise FileNotFoundError(f"Book '{book_id}' not found in the store catalog.")
 
         oid = order_id or f"ORD-{uuid.uuid4().hex[:8].upper()}"
         now = _utc_now()
@@ -242,12 +242,12 @@ class ShopSession:
             )
 
         self.refresh_library()
-        self.state.status_message = f"Kauf abgeschlossen: '{item.title}' ({lang.upper()}) – Bestellung {oid}"
+        self.state.status_message = f"Purchase Complete: '{item.title}' ({lang.upper()}) – Order {oid}"
         return self.state.library[0]
 
     def fulfill_download(self, order_id: str) -> Path:
         """
-        Erzeugt das personalisierte, wassergezeichnete Deliverable direkt aus dem `.book`-Archiv.
+        Generates the personalized, watermarked deliverable directly from the `.book` archive.
         """
         with sqlite_connection(self.shop_db_path) as conn:
             row = conn.execute(
@@ -256,12 +256,12 @@ class ShopSession:
             ).fetchone()
 
         if row is None:
-            raise KeyError(f"Bestellung '{order_id}' nicht gefunden.")
+            raise KeyError(f"Order '{order_id}' not found.")
 
         book_id = str(row["book_id"])
         book_path = self.books_dir / f"{book_id}.book"
         if not book_path.is_file():
-            raise FileNotFoundError(f"`.book`-Archiv nicht gefunden: {book_path}")
+            raise FileNotFoundError(f"`.book`-Archive not found: {book_path}")
 
         buyer_name = str(row["customer_name"] or row["customer_email"])
         fp = hashlib.sha256(f"{order_id}:{row['customer_email']}:{book_id}".encode("utf-8")).hexdigest()[:16]
@@ -281,7 +281,7 @@ class ShopSession:
                 watermark=wm,
             )
 
-        self.state.status_message = f"Wasserzeichen-PDF erstellt: {artifact.name}"
+        self.state.status_message = f"PDF with watermark created: {artifact.name}"
         return artifact
 
 

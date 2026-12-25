@@ -25,8 +25,8 @@ def write_xliff_file(
     original_filename: str,
 ) -> None:
     """
-    Schreibt eine OmegaT-kompatible XLIFF 1.2 Datei für ein Kapitel.
-    Bereits vorhandene Übersetzungen werden mit <target state="translated"> eingetragen.
+    Create an OmegaT-compatible XLIFF 1.2 file for a chapter.
+    Existing translations are entered using <target state="translated">.
     """
     xliff_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -71,8 +71,8 @@ def write_xliff_file(
 
 def read_xliff_file(xliff_path: Path) -> list[XliffUnit]:
     """
-    Liest eine übersetzte XLIFF 1.2 Datei (z. B. aus OmegaT target/) wieder ein.
-    Unterstützt sowohl Namespaced- als auch Non-Namespaced-XLIFF-Dateien.
+    Reads a translated XLIFF 1.2 file (e.g., from OmegaT's "target/" folder).
+    Supports both namespaced and non-namespaced XLIFF files.
     """
     if not xliff_path.exists():
         return []
@@ -81,7 +81,7 @@ def read_xliff_file(xliff_path: Path) -> list[XliffUnit]:
     root = tree.getroot()
 
     results: list[XliffUnit] = []
-    # Matcht <trans-unit> unabhängig vom XML-Namespace
+    # Matches <trans-unit> regardless of the XML namespace
     for tu_el in root.iter():
         if not tu_el.tag.endswith("trans-unit"):
             continue

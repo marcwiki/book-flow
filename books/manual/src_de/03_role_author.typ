@@ -4,15 +4,15 @@
 
 Als Autor möchtest du dich voll auf deinen Text, deine Argumente und deine Dramaturgie konzentrieren – nicht auf Seitenumbrüche, Formatvorlagen oder kryptische Auszeichnungscodes. Wenn du in der *Book-Flow-Applikation* ein Buch- oder Serien-Objekt öffnest und darin die Rolle **Autor** innehast, blendet die Oberfläche automatisch alle fremden Werkzeuge (wie Shop-Preise oder fremde Zielsprachen) aus und zeigt dir genau deinen Schreib-Arbeitsplatz.
 
-== Zwei Arbeitsplätze, ein identisches Buch-Objekt
+== Ein Studio für Desktop und Terminal
 
-Je nachdem, wo du gerade schreibst, arbeitest du an derselben Buchstruktur über zwei nahtlos verbundene Wege:
+Egal ob du am Schreibtisch oder unterwegs im Zug schreibst – du öffnest einfach deine `.book`-Datei mit *Book-Flow Studio* (`bookflow-book gui mein_buch.book`) oder direkt im Terminal (`bookflow-book author mein_buch.book`):
 
-- *Web-Studio im Browser:* Ideal am Schreibtisch oder bei der Zusammenarbeit im Team. Du meldest dich am Book-Flow-Server an, öffnest dein Buch-Objekt und jede Speicherung (`Ctrl+S`) synchronisiert deinen Text automatisch mit dem gemeinsamen Translation Memory.
-- *Tauri Desktop-App (Offline-Modus):* Ideal für unterwegs im Zug, im Flugzeug oder im Schreib-Retreat ohne Internetverbindung. Du öffnest deine lokale Buch-Kopie direkt auf dem Computer, schreibst und kompilierst das PDF in Sekundenbruchteilen lokal – und synchronisierst deine Änderungen später per Klick (`↑ Push`) zurück mit dem Server.
+- *Grafisches Studio (Desktop & Browser):* Bietet dir einen übersichtlichen Split-Screen mit Dateibaum (`+ Neu` für neue Kapitel oder eigene Stylesheets), Typst-Editor mit Syntax-Hervorhebung und sofortiger PDF-Vorschau (`Preview PDF`). Über den Sprachumschalter (`EN | DE`) wechselst du die Oberfläche jederzeit in deine bevorzugte Sprache.
+- *Terminal-Cockpit (TUI):* Für konzentriertes, blitzschnelles Schreiben ohne Maus – komplett offline, mit denselben Tastenkürzeln (`Ctrl+S` zum Speichern, `Ctrl+P` für die PDF-Vorschau).
 
 #summary-box(title: "Ein Erlebnis ohne Medienbruch", _type: "info")[
-  Beide Arbeitsplätze nutzen exakt dieselbe Oberfläche, dieselben Tastenkürzel und dieselbe Typst-Satzmaschine. Du musst dich nicht umgewöhnen, wenn du zwischen Büro-Rechner und Laptop wechselst.
+  Beide Oberflächen greifen auf exakt dieselbe `.book`-Datei und dieselbe Typst-Satzmaschine zu. Jede Vorschau, die du als Autor erzeugst, trägt automatisch ein dezentes internes Wasserzeichen mit deiner Kennung (`actor_id`), damit Entwürfe jederzeit eindeutig zuordenbar bleiben.
 ]
 
 == Der Split-Screen-Arbeitsplatz im Alltag
@@ -60,9 +60,9 @@ Damit dein Buch später problemlos übersetzt und in EPUB, HTML oder Obsidian um
 
 Beim Speichern (`Ctrl+S`) prüft der eingebaute *Tree-sitter-Linter* dein Manuskript auf Syntaxfehler (etwa vergessene Klammern) und vergibt im Hintergrund unsichtbare, inhaltsbasierte Kennungen für die Übersetzung. So bleibt dein Quelltext sauber und lesbar wie ein Notizbuch#footnote[Falls du doch einmal einen festen Anker für Querverweise innerhalb des Buches benötigst, kannst du jederzeit ein eigenes Label wie `<kapitel:einfuehrung>` an eine Überschrift anfügen.].
 
-== Offline schreiben und Kopien synchronisieren (Desktop-App)
+== Offline schreiben und Kopien synchronisieren
 
-Wenn du in der *Book-Flow Desktop-App* arbeitest, stehen dir zusätzlich zu `Speichern (Ctrl+S)` zwei Synchronisations-Werkzeuge zur Verfügung, um deine lokale Buch-Kopie mit dem Server abzugleichen:
+Da deine `.book`-Datei alle Kapitel, Bilder und Layout-Vorlagen in sich trägt, arbeitest du im Flugzeug oder im Schreib-Retreat völlig unabhängig vom Internet:
 
-- *↓ Pull (Vom Server aktualisieren):* Lädt vor einer Reise die neuesten Kapitelstände und eventuelle Lektorats-Korrekturen in deinen lokalen Buchordner.
-- *↑ Push (Auf Server hochladen):* Überträgt nach der Offline-Phase alle geänderten Kapitel gesammelt auf den Server, prüft sie mit dem Linter und aktualisiert das gemeinsame Translation Memory für dein Übersetzer-Team.
+- *Speichern (`Ctrl+S`):* Prüft dein Kapitel mit dem eingebauten *Tree-sitter-Linter* auf Syntaxfehler und sichert deinen Stand in der `.book`-Datei.
+- *Commit & Sync:* Sobald du wieder verbunden bist, fasst ein Klick auf *Commit & Sync* alle deine Änderungen als kompaktes Delta-Paket zusammen, legt es in die Ausgangswarteschlange (`Outbox`) für deine verbundenen Team-Kopien und holt gleichzeitig neue Übersetzungen oder Lektorats-Änderungen ab.

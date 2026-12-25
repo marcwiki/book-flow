@@ -4,21 +4,22 @@
 
 Während Autoren, Übersetzer und Lektoren am Inhalt und an den Sprachfassungen arbeiten, steuern **Urheber** und **Verleger** die Rechte am Werk, die Drucklegung und den Vertrieb. Genau hier greift die strikte Trennung zwischen dem **Buch-Objekt** und dem **Buchshop-Objekt**.
 
-== Der Urheber: Souveränität über das Werk
+== Der Urheber: Souveränität, 1:1-Einladung & Kündigung
 
-Der **Urheber (Originator)** ist die oberste Instanz jedes Buch- und Serien-Objekts. In seiner Perspektive der Applikation erscheint zusätzlich die **Team- und Rechteverwaltung**:
+Der **Urheber (Originator)** ist die oberste Instanz jedes Buch-Objekts. Im Reiter *Governance & Sync* (bzw. *Berechtigungen*) steuert er den gesamten Lebenszyklus der Zusammenarbeit:
 
-- *Rollen berufen:* Der Urheber legt fest, welche Personen als Autor, Übersetzer (inklusive erlaubter Zielsprachen), Lektor oder Verleger am Buch mitwirken dürfen.
-- *Delegation steuern:* Er entscheidet, ob ein Co-Autor selbstständig weitere Übersetzer oder einen Verleger einladen darf oder ob jede Rollenvergabe beim Urheber bleibt.
-- *Urheberschaft sichern:* Alle Manuskripte und Übersetzungsdaten verbleiben unter der Kontrolle des Werk-Bündels – nichts wird ohne Freigabe veröffentlicht.
+- *Einladen & `.book` exportieren:* Mit wenigen Klicks vergibt der Urheber Rollen (`author`, `publisher`, `translator`, `editor`) sowie erlaubte Sprachen und exportiert eine persönliche `.book`-Kopie zum Versand per E-Mail.
+- *Delegation steuern:* Er entscheidet, ob ein Verleger selbstständig weitere Übersetzer für seine Sprachen einladen darf (`can_delegate`). Fremde Sprachen oder die Rolle des Urhebers bleiben dabei strikt geschützt.
+- *Zugang entziehen (Offboarding / Revocation):* Endet eine Zusammenarbeit oder wird ein Auftrag gekündigt, entzieht der Urheber (oder ein berechtigter Verleger für seine Sprache) der betreffenden Person mit einem Klick auf *Revoke / Offboard* (`bookflow-book revoke`) die Rechte. Book-Flow protokolliert den Vorgang revisionssicher in `governance/revoked.json`, kappt sofort die ausgehende Sync-Warteschlange und weist künftige Änderungen dieser Kopie automatisch ab.
 
 == Der Verleger: Marktreife, Print-on-Demand & Shop-Anbindung
 
 Sobald ein Buch inhaltlich und sprachlich freigegeben ist, übernimmt der **Verleger (Publisher)** die Produktion und Verknüpfung mit dem Vertrieb:
 
-1. *Selbst-Darstellung auslösen:* Das Buch-Objekt erzeugt aus derselben Quelle alle Ausgaben – Lese-PDF, EPUB 3, HTML-Webseite, Obsidian-Vault sowie das druckfertige *Print-on-Demand-Innenleben* inklusive dynamisch berechnetem Buchrücken und Umschlag.
-2. *Buchshop-Objekt anbinden:* Der Verleger trägt das Buch mit Preis und Währung (z. B. CHF oder EUR) in den Katalog eines **Buchshop-Objekts** ein.
-3. *Aufträge überwachen:* Im Verleger-Cockpit (`/admin`) behält er alle digitalen Auslieferungen und Druckaufträge im Blick und kann fehlgeschlagene Aufträge mit einem Klick erneut anstossen.
+1. *Geschützte Druckproduktion (Print-on-Demand):* Ausschliesslich *Urheber* und *Verleger* besitzen die Berechtigung, druckfertige *Print-on-Demand*-Ausgaben (`--format pod`) inklusive dynamisch berechnetem Buchrücken zu erzeugen. Übersetzer oder Lektoren können zwar jederzeit Lese-PDFs zur Prüfung erstellen, jedoch keine offenen Druckvorlagen ausleiten.
+2. *Buchshop-Objekt anbinden (`bookflow-shop`):* Der Verleger legt die fertigen `.book`-Archive in das Verzeichnis des eigenständigen **Buchshops**. Preise und Währungen (z. B. CHF oder EUR) liest der Shop direkt aus der Buchkonfiguration.
+3. *Aufträge überwachen (`bookflow-queue`):* Im Server-Betrieb behält der Verleger alle digitalen Auslieferungen und Druckaufträge (Gelato für die Schweiz, Lulu weltweit) im Blick und kann fehlgeschlagene Aufträge jederzeit neu anstossen.
+
 
 // Verleger-Cockpit mit Team-Berechtigungen
 #figure(
@@ -34,10 +35,10 @@ Sobald ein Buch inhaltlich und sprachlich freigegeben ist, übernimmt der **Verl
 
 == Der Buchshop & das persönliche Kunden-Bücherregal
 
-Das **Buchshop-Objekt** (`/shop`) ist bewusst schlank gehalten: Es kennt keine Typst-Makros, keine XLIFF-Segmente und keine Satzregeln. Es präsentiert lediglich die zum Verkauf freigegebenen Buch- und Serien-Editionen, wickelt die Bezahlung über *Stripe* (z. B. Kreditkarte oder TWINT) ab und legt erworbene Titel im persönlichen **Kunden-Bücherregal** (`/library`) ab.
+Der **Buchshop** (`bookflow-shop`) läuft als eigenständige, schlanke Web-Anwendung ohne jeglichen Typst-Ballast. Er präsentiert die freigegebenen Buch- und Serien-Editionen, wickelt Käufe über *Stripe* (z. B. Kreditkarte oder TWINT) ab und stellt Käufern ihr persönliches **Kunden-Bücherregal** bereit.
 
 #summary-box(title: "Personalisierte Auslieferung ohne DRM-Gängelung", _type: "info")[
-  Klickt ein Leser in seinem Bücherregal auf *PDF*, *EPUB* oder *Komplettpaket*, ruft der Shop das Buch-Objekt auf. Dieses erzeugt innerhalb einer Sekunde eine frische Ausgabe mit einem dezenten, persönlichen Wasserzeichen (Name und Bestellnummer des Käufers) – ganz ohne lästige Kopierschutz-Software.
+  Klickt ein Leser in seinem Bücherregal auf *Download PDF*, ruft der Shop das `.book`-Objekt auf. Dieses erzeugt innerhalb einer Sekunde eine frische Ausgabe mit einem dezenten, persönlichen Exlibris-Wasserzeichen (Name und Bestellnummer des Käufers) – ganz ohne lästige Kopierschutz-Software.
 ]
 
 // Screenshot-Platzhalter: Öffentlicher Buchladen und persönliches Kunden-Bücherregal
