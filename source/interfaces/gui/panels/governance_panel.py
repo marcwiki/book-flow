@@ -97,7 +97,7 @@ def build_governance_panel(
                 ).classes("w-full")
                 p_endpoint = ui.input(
                     t("endpoint_label"),
-                    placeholder=t("sync_enpoint_ph"),
+                    placeholder=t("sync_endpoint_ph"),
                 ).classes("w-full")
 
                 def _save_peer() -> None:
@@ -128,8 +128,8 @@ def build_governance_panel(
                         ui.label(f"{m.display_name} <{m.actor_id}>").classes("font-semibold text-sm")
                         ui.label(
                             t("roles_summary",
-                            roles={', '.join(m.roles)},
-                            langs={', '.join(m.allowed_langs)},
+                            roles=", ".join(m.roles),
+                            langs=", ".join(m.allowed_langs),
                             delegate={t("yes") if m.can_delegate else t("no")})
                         ).classes("text-xs text-slate-600")
                     with ui.row().classes("gap-1"):
@@ -142,7 +142,11 @@ def build_governance_panel(
 
                         def _del(aid=m.actor_id) -> None:
                             try:
-                                governance_session.remove_member(aid)
+                                governance_session.revoke_member(
+                                    aid,
+                                    reason="Offboarded via Studio",
+                                    commit_and_sync=True,
+                                )
                                 refresh()
                                 on_status(governance_session.state.status_message)
                                 ui.notify(governance_session.state.status_message, type="info")
@@ -150,7 +154,10 @@ def build_governance_panel(
                                 ui.notify(str(exc), type="negative")
 
                         ui.button(icon="edit", on_click=_fill).props("flat dense")
-                        ui.button(icon="delete", on_click=_del).props("flat dense color=negative")
+                        ui.button(icon="person_remove", on_click=_del).props("flat dense color=negative").tooltip(
+                            t("revoke_member")
+                        )
+
 
         peer_list_col.clear()
         with peer_list_col:

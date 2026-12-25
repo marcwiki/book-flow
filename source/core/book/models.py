@@ -84,6 +84,53 @@ class DeltaManifest:
     base_hashes: dict[str, str]
     changes: list[DeltaChange]
 
+@dataclass
+class RevocationRecord:
+    actor_id: str
+    revoked_at: str
+    revoked_by: str
+    previous_roles: list[str] = field(default_factory=list)
+    reason: str = ""
+
+def can_actor_revoke(members: list[TeamMember], revoker_id: str, target_id: str) -> None:
+    """
+    Validates whether `revoker_id` is authorized to offboard `target_id`.
+    Raises `PermissionError` or `ValueError` if disallowed:
+    - An `originator` cannot be revoked (root owner protection).
+    - An `originator` can revoke any other team member (`author`, `publisher`, `translator`, `editor`, `reviewer`).
+    - A delegating `publisher` (`can_delegate=True`) can only revoke non-root contributors
+      (`translator`, `editor`, `reviewer`) within their own `allowed_langs`.
+    """
+    by_id = {m.actor_id: m for m in members}
+    revoker = by_id.get(revoker_id)
+    if not revoker:
+        raise PermissionError(f"Actor '{revoker_id}' is not a team member.")
+
+    target = by_id.get(target_id)
+    if not target:
+        raise ValueError(f"Member '{target_id}' is not in the team.")
+
+    if "originator" in target.roles:
+        raise PermissionError("An 'originator' cannot be revoked from their own book.")
+
+    if "originator" in revoker.roles:
+        return
+
+    if not revoker.can_delegate:
+        raise PermissionError(f"Actor '{revoker_id}' lacks delegation/revocation rights (`can_delegate`).")
+
+    protected_roles = {"originator", "author", "publisher"}
+    if any(r in protected_roles for r in target.roles):
+        raise PermissionError(
+            f"Only an 'originator' can revoke members with roles {sorted(protected_roles)}."
+        )
+
+    if "*" not in revoker.allowed_langs:
+        forbidden = [lang for lang in target.allowed_langs if lang not in revoker.allowed_langs]
+        if forbidden:
+            raise PermissionError(
+                f"You can only revoke contributors within your allowed languages {revoker.allowed_langs}."
+            )
 
 def check_actor_permission(members: list[TeamMember], actor_id: str, rel_path: str) -> bool:
     """Evaluates whether `actor_id` has governance rights to modify `rel_path`."""

@@ -71,6 +71,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "roles_summary": "Roles: {roles} | Languages: {langs} | Delegate: {delegate}",
         "yes": "Yes",
         "no": "No",
+        "revoke_member": "Revoke / Offboard",
         # First-Run Dialog
         "first_run_title": "Welcome! Configure Sync Connection",
         "first_run_desc": "You are opening this `.book` copy as {actor}. Invited by: {inviter}.",
@@ -143,6 +144,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "roles_summary": "Rollen: {roles} | Sprachen: {langs} | Delegieren: {delegate}",
         "yes": "Ja",
         "no": "Nein",
+        "revoke_member": "Entfernen / Sperren",
         # First-Run Dialog
         "first_run_title": "Willkommen! Sync-Verbindung einrichten",
         "first_run_desc": "Du öffnest diese `.book`-Kopie als {actor}. Eingeladen von: {inviter}.",

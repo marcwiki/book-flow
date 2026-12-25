@@ -124,3 +124,64 @@ def test_full_creation_invitation_delegation_and_sync_lifecycle(tmp_path: Path) 
         assert len(applied) >= 1
         assert "Alpine Guide" in pub_lb.read_text("i18n/target_en/01_chapter_en.xlf")
 
+def test_offboarding_revokes_permissions_cuts_outbox_and_blocks_future_deltas(tmp_path: Path) -> None:
+    book_path = tmp_path / "contract_book.book"
+    BookContainer.create_new_book(
+        "Contract Book",
+        out_path=book_path,
+        originator_name="Marc",
+        originator_email="marc@verlag.ch",
+        source_lang="de",
+    )
+
+    with LivingBook(book_path, node_id="marc@verlag.ch", actor_id="marc@verlag.ch") as marc_lb:
+        gov = GovernanceSession(marc_lb)
+        gov.open_book(online=False)
+
+        # Invite Publisher X (can_delegate=True for 'en') and Translator Y ('en')
+        gov.invite_member_and_export(
+            actor_id="publisherx@uk.co",
+            display_name="Publisher X",
+            roles=["publisher"],
+            allowed_langs=["en"],
+            can_delegate=True,
+            export_dir=tmp_path / "invites",
+        )
+        exported_trans = gov.invite_member_and_export(
+            actor_id="translator@uk.co",
+            display_name="Translator Y",
+            roles=["translator"],
+            allowed_langs=["en"],
+            can_delegate=False,
+            export_dir=tmp_path / "invites",
+        )
+
+    # Fired translator prepares a malicious/late delta on their local copy
+    fired_book_path = tmp_path / "fired_translator.book"
+    fired_book_path.write_bytes(exported_trans.read_bytes())
+    with LivingBook(fired_book_path, node_id="translator@uk.co", actor_id="translator@uk.co") as fired_lb:
+        fired_lb.startup(online=False)
+        fired_lb.write_text("i18n/target_en/01_chapter_en.xlf", "unauthorized late edit")
+        late_delta = fired_lb.commit("Late unauthorized commit")
+        assert late_delta is not None
+        late_delta_copy = tmp_path / late_delta.name
+        late_delta_copy.write_bytes(late_delta.read_bytes())
+
+    # Publisher X attempts to fire the Originator -> blocked!
+    with LivingBook(book_path, node_id="publisherx@uk.co", actor_id="publisherx@uk.co") as pub_lb:
+        pub_gov = GovernanceSession(pub_lb)
+        pub_gov.open_book(online=False)
+        with pytest.raises(PermissionError):
+            pub_gov.revoke_member("marc@verlag.ch", commit_and_sync=False)
+
+        # Publisher X fires Translator Y -> succeeds, cuts outbox lane, logs audit trail
+        pub_gov.revoke_member("translator@uk.co", reason="Contract ended", commit_and_sync=True)
+        assert all(m.actor_id != "translator@uk.co" for m in pub_lb.get_team_members())
+        assert all(s.get("subscriber_id") != "translator@uk.co" for s in pub_lb.manifest.get("subscribers", []))
+        assert not (pub_lb.outbox_dir / "translator@uk.co").exists()
+        assert any(r.actor_id == "translator@uk.co" and r.reason == "Contract ended" for r in pub_lb.get_revoked_records())
+
+        # Any delta arriving from the fired translator is now rejected with PermissionError
+        (pub_lb.inbox_dir / late_delta_copy.name).write_bytes(late_delta_copy.read_bytes())
+        with pytest.raises(PermissionError):
+            pub_lb.consume_inbox()

@@ -18,6 +18,8 @@ from source.core.living_book import (
     TeamMember,
 )
 
+from source.core.book.models import RevocationRecord
+
 VALID_ROLES = ("originator", "author", "translator", "editor", "publisher")
 
 @dataclass
@@ -28,6 +30,7 @@ class GovernanceState:
     can_manage_team: bool = False
     members: list[TeamMember] = field(default_factory=list)
     peers: list[PeerSubscription] = field(default_factory=list)
+    revoked: list[RevocationRecord] = field(default_factory=list)
     invited_by: str = ""
     needs_sync_setup: bool = False
     selected_index: int = 0
@@ -79,6 +82,7 @@ class GovernanceSession:
         self.state.can_manage_team = self.book.can_actor_modify(
             self.book.actor_id, "governance/team.json"
         )
+        self.state.revoked = self.book.get_revoked_records()
         self.state.peers = [
             PeerSubscription(
                 subscriber_id=s.get("subscriber_id", ""),
@@ -374,3 +378,26 @@ class GovernanceSession:
         self.refresh()
         self.state.status_message = f"Invitation created: {invite_book_path.name}"
         return invite_book_path
+
+    def revoke_member(
+        self,
+        actor_id: str,
+        *,
+        reason: str = "",
+        commit_and_sync: bool = True,
+    ) -> GovernanceState:
+        """
+        Offboards `actor_id` from the book, cuts off their outgoing delta queue,
+        and optionally commits & syncs the revocation to all remaining team peers.
+        """
+        rec = self.book.revoke_actor(
+            actor_id,
+            by_actor_id=self.book.actor_id,
+            reason=reason,
+        )
+        if commit_and_sync:
+            self.book.commit(f"Revoke access for {rec.actor_id}")
+            self.book.sync_now()
+        self.refresh()
+        self.state.status_message = f"Revoked access for '{rec.actor_id}'."
+        return self.state

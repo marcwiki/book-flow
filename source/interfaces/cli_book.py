@@ -200,6 +200,12 @@ def main(argv: list[str] | None = None) -> int:
     inv_p.add_argument("--my-endpoint", default="", help="Your sync folder path or HTTP URL for automatic delta sync")
     inv_p.add_argument("--actor", default=None, help="Your own actor_id (auto-detected if omitted)")
 
+    # --- 11. revoke ---
+    rev_p = sub.add_parser("revoke", help="Revoke/offboard a team member and cut off their sync queue")
+    rev_p.add_argument("book_file", help="Path to your `.book` archive")
+    rev_p.add_argument("--email", required=True, help="Email / actor_id of the member to revoke")
+    rev_p.add_argument("--reason", default="", help="Optional audit reason for revocation")
+    rev_p.add_argument("--actor", default=None, help="Your own actor_id (auto-detected if omitted)")
 
     args = parser.parse_args(argv)
     settings = get_settings()
@@ -441,6 +447,22 @@ def main(argv: list[str] | None = None) -> int:
             )
             print(f"[INVITE] Added {args.name} <{args.email}> [{args.roles}] (langs={args.langs}, delegate={args.delegate})")
             print(f"[EXPORT] Ready to email -> {exported}")
+        return 0
+
+    if args.command == "revoke":
+        book_path = Path(args.book_file).resolve()
+        if not book_path.is_file():
+            print(f"[ERROR] .book file not found: '{args.book_file}'", file=sys.stderr)
+            return 1
+
+        from source.services.governance_session import GovernanceSession
+
+        actor_id = _resolve_actor_id(book_path, getattr(args, "actor", None))
+        with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:
+            gov = GovernanceSession(lb)
+            gov.open_book(online=True)
+            gov.revoke_member(args.email, reason=args.reason, commit_and_sync=True)
+            print(f"[REVOKE] Offboarded '{args.email}' (queue cut off, team updated).")
         return 0
 
     return 1

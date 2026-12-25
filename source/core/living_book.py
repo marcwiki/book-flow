@@ -27,6 +27,7 @@ import uuid
 import zipfile
 
 from source.core.fulfillment import WatermarkInfo
+from source.core.book.models import RevocationRecord, can_actor_revoke
 
 from source.core.builders.typst_builder import (
     BuildJob,
@@ -322,10 +323,20 @@ class LivingBook:
                 shutil.copy2(self.workspace_dir / rec.path, dst)
 
             if self.book_path.is_file():
+                revoked_ids = {r.actor_id for r in self.get_revoked_records()}
+                merged_subs = {
+                    s["subscriber_id"]: s
+                    for s in self.manifest.get("subscribers", [])
+                    if s.get("subscriber_id") and s["subscriber_id"] not in revoked_ids
+                }
                 with zipfile.ZipFile(self.book_path, "r") as zf:
                     if "manifest.json" in zf.namelist():
                         disk_manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
-                        self.manifest["subscribers"] = disk_manifest.get("subscribers", [])
+                        for s in disk_manifest.get("subscribers", []):
+                            sub_id = s.get("subscriber_id")
+                            if sub_id and sub_id not in revoked_ids and sub_id not in merged_subs:
+                                merged_subs[sub_id] = s
+                self.manifest["subscribers"] = list(merged_subs.values())
 
                 subscribers = [
                     s["subscriber_id"]
@@ -513,3 +524,67 @@ class LivingBook:
             return typst_out
         raise ValueError(f"Unsupported deliverable format: {fmt}")
 
+    def get_revoked_records(self) -> list[RevocationRecord]:
+        rev_file = self.workspace_dir / "governance" / "revoked.json"
+        if not rev_file.is_file():
+            return []
+        raw = json.loads(rev_file.read_text(encoding="utf-8"))
+        return [RevocationRecord(**r) for r in raw.get("revoked", [])]
+
+    def revoke_actor(
+        self,
+        target_actor_id: str,
+        *,
+        by_actor_id: str | None = None,
+        reason: str = "",
+    ) -> RevocationRecord:
+        """
+        Complete 1:1 offboarding of `target_actor_id`:
+        1. Enforces revocation authority (`can_actor_revoke`).
+        2. Removes the member from `governance/team.json` (blocking all future incoming deltas).
+        3. Appends an audit entry to `governance/revoked.json`.
+        4. Removes their 1:1 subscription from `manifest.json['subscribers']` and wipes
+           their pending `outbox/<target_actor_id>/` lane so no further updates are sent.
+        """
+        who = by_actor_id or self.actor_id
+        clean_target = target_actor_id.strip()
+        members = self.get_team_members()
+        can_actor_revoke(members, who, clean_target)
+
+        target_member = next(m for m in members if m.actor_id == clean_target)
+        remaining = [m for m in members if m.actor_id != clean_target]
+
+        # 1. Update team.json (marked `updated` so remaining peers sync the revocation)
+        self.write_text(
+            "governance/team.json",
+            json.dumps({"members": [asdict(m) for m in remaining]}, indent=2),
+            actor_id=who,
+        )
+
+        # 2. Record audit trail in governance/revoked.json
+        revoked_list = [r for r in self.get_revoked_records() if r.actor_id != clean_target]
+        record = RevocationRecord(
+            actor_id=clean_target,
+            revoked_at=_utc_now(),
+            revoked_by=who,
+            previous_roles=list(target_member.roles),
+            reason=reason.strip(),
+        )
+        revoked_list.append(record)
+        self.write_text(
+            "governance/revoked.json",
+            json.dumps({"revoked": [asdict(r) for r in revoked_list]}, indent=2),
+            actor_id=who,
+        )
+
+        # 3. Cut off outgoing sync lane (`subscribers` + `outbox/<target_actor_id>/`)
+        self.manifest["subscribers"] = [
+            s
+            for s in self.manifest.get("subscribers", [])
+            if s.get("subscriber_id") != clean_target
+        ]
+        lane = self.outbox_dir / clean_target
+        if lane.is_dir():
+            shutil.rmtree(lane, ignore_errors=True)
+
+        return record
