@@ -74,10 +74,11 @@ def test_source_and_translation_lectors_comment_approve_and_resolve(tmp_path: Pa
         with pytest.raises(PermissionError):
             src_lb.write_text("typst/src_de/01_chapter.typ", "Unauthorized rewrite")
 
-        rev.set_scope("translation", target_lang="en")
         with pytest.raises(PermissionError):
-            rev.add_comment("Not allowed on translation")
+            rev.set_scope("translation", target_lang="en")
+
         src_lb.commit("Source lector comment")
+
 
     # 3. translation_editor can comment on 'en' translation and mark segment approved, blocked on 'ru'
     with LivingBook(book_path, node_id="trans_lector@uk.co", actor_id="trans_lector@uk.co") as en_lb:
@@ -91,9 +92,9 @@ def test_source_and_translation_lectors_comment_approve_and_resolve(tmp_path: Pa
         rev_en.set_segment_approval(seg_anchor, approved=True)
         assert rev_en.state.items[0].segment_status == "approved"
 
-        rev_en.set_scope("translation", target_lang="ru")
         with pytest.raises(PermissionError):
-            rev_en.add_comment("Blocked language")
+            rev_en.set_scope("translation", target_lang="ru")
+
         en_lb.commit("EN lector review & approval")
 
     # 4. Author/Originator sees resolved display name and marks the source comment resolved

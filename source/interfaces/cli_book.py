@@ -73,15 +73,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    # --- 0. new ---
-    new_p = sub.add_parser("new", help="Create a brand-new `.book` archive from title and originator details")
-    new_p.add_argument("title", help='Book title (e.g. "asdf")')
-    new_p.add_argument("--author", required=True, help='Originator display name (e.g. "Marc")')
-    new_p.add_argument("--email", required=True, help='Originator email / actor_id (e.g. "marc@verlag.ch")')
-    new_p.add_argument("--lang", default="de", help="Primary manuscript language (default: de)")
-    new_p.add_argument("--out", default=None, help="Output `.book` path (default: out/<slug>.book)")
-    new_p.add_argument("--series", default="", help="Optional series_id")
-
     # --- 1. pack ---
     pack_p = sub.add_parser("pack", help="Pack a book directory into a portable `.book` archive")
     pack_p.add_argument("book_dir", help="Path to the source book directory (e.g. books/manual)")
@@ -173,7 +164,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     author_p.add_argument("--offline", action="store_true", help="Do not poll peers on startup")
 
-    # --- 7. gui ---
+    # --- 7. reviewer ---
+    rev_p = sub.add_parser("review", help="Open the Textual Lector & Review TUI on a `.book` file")
+    rev_p.add_argument("book_file", help="Path to the `.book` file")
+    rev_p.add_argument("--actor", default=None, help="Actor ID (auto-detected if omitted)")
+    rev_p.add_argument("--target-lang", default="en", help="Target language for translation review (default: en)")
+
+    # --- 8. gui ---
     gui_p = sub.add_parser("gui", help="Launch NiceGUI visual Studio (Author + Translator)")
     gui_p.add_argument("book_file", help="Path to the local `.book` file")
     gui_p.add_argument("--tm-db", default=None, help="Path to SQLite TM DB")
@@ -183,14 +180,23 @@ def main(argv: list[str] | None = None) -> int:
     gui_p.add_argument("--target-lang", default=None)
     gui_p.add_argument("--browser", action="store_true", help="Open in browser instead of native window")
 
-    # --- 8. governance ---
+    # --- 9. governance ---
     gov_p = sub.add_parser("governance", help="Manage team roles & permissions on a `.book` archive")
     gov_p.add_argument("book_file", help="Path to the local `.book` file")
     gov_p.add_argument("--node-id", default=_default_node_id())
     gov_p.add_argument("--actor", default=None)
     gov_p.add_argument("--offline", action="store_true")
 
-    # --- 10. invite ---
+    # --- 10. new ---
+    new_p = sub.add_parser("new", help="Create a brand-new `.book` archive from title and originator details")
+    new_p.add_argument("title", help='Book title (e.g. "asdf")')
+    new_p.add_argument("--author", required=True, help='Originator display name (e.g. "Marc")')
+    new_p.add_argument("--email", required=True, help='Originator email / actor_id (e.g. "marc@verlag.ch")')
+    new_p.add_argument("--lang", default="de", help="Primary manuscript language (default: de)")
+    new_p.add_argument("--out", default=None, help="Output `.book` path (default: out/<slug>.book)")
+    new_p.add_argument("--series", default="", help="Optional series_id")
+
+    # --- 11. invite ---
     inv_p = sub.add_parser("invite", help="Invite a team member and export a ready-to-send `.book` copy")
     inv_p.add_argument("book_file", help="Path to your `.book` archive")
     inv_p.add_argument("--name", required=True, help='Invitee display name (e.g. "Publisher X")')
@@ -201,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     inv_p.add_argument("--my-endpoint", default="", help="Your sync folder path or HTTP URL for automatic delta sync")
     inv_p.add_argument("--actor", default=None, help="Your own actor_id (auto-detected if omitted)")
 
-    # --- 11. revoke ---
+    # --- 12. revoke ---
     rev_p = sub.add_parser("revoke", help="Revoke/offboard a team member and cut off their sync queue")
     rev_p.add_argument("book_file", help="Path to your `.book` archive")
     rev_p.add_argument("--email", required=True, help="Email / actor_id of the member to revoke")
@@ -210,28 +216,6 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     settings = get_settings()
-
-    if args.command == "new":
-        import re
-
-        slug = re.sub(r"[^a-z0-9]+", "_", args.title.lower()).strip("_") or "new_book"
-        out_path = Path(args.out).resolve() if args.out else (Path.cwd() / "out" / f"{slug}.book").resolve()
-        try:
-            created = BookContainer.create_new_book(
-                args.title,
-                out_path=out_path,
-                originator_name=args.author,
-                originator_email=args.email,
-                source_lang=args.lang,
-                series_id=args.series,
-            )
-        except ValueError as exc:
-            print(f"[ERROR] {exc}", file=sys.stderr)
-            return 1
-
-        print(f"[NEW] Created '{args.title}' -> {created}")
-        print(f"      Originator: {args.author} <{args.email}> [originator, author, publisher] ({args.lang})")
-        return 0
 
     if args.command == "pack":
         book_dir = Path(args.book_dir).resolve()
@@ -395,6 +379,21 @@ def main(argv: list[str] | None = None) -> int:
             BookFlowAuthorTuiApp(session).run()
         return 0
 
+    if args.command == "review":
+        from source.interfaces.tui.review_app import BookFlowReviewTuiApp
+        from source.services.review_session import ReviewSession
+
+        book_path = Path(args.book_file).resolve()
+        if not book_path.is_file():
+            print(f"[ERROR] .book file not found: '{args.book_file}'", file=sys.stderr)
+            return 1
+
+        actor_id = _resolve_actor_id(book_path, args.actor)
+        with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:
+            session = ReviewSession(lb, target_lang=args.target_lang)
+            BookFlowReviewTuiApp(session).run()
+        return 0
+
     if args.command == "gui":
         book_path = Path(args.book_file).resolve()
         if not book_path.is_file():
@@ -433,6 +432,28 @@ def main(argv: list[str] | None = None) -> int:
         with LivingBook(book_path, node_id=args.node_id, actor_id=args.actor) as lb:
             session = GovernanceSession(lb)
             BookFlowGovernanceTuiApp(session).run()
+        return 0
+
+    if args.command == "new":
+        import re
+
+        slug = re.sub(r"[^a-z0-9]+", "_", args.title.lower()).strip("_") or "new_book"
+        out_path = Path(args.out).resolve() if args.out else (Path.cwd() / "out" / f"{slug}.book").resolve()
+        try:
+            created = BookContainer.create_new_book(
+                args.title,
+                out_path=out_path,
+                originator_name=args.author,
+                originator_email=args.email,
+                source_lang=args.lang,
+                series_id=args.series,
+            )
+        except ValueError as exc:
+            print(f"[ERROR] {exc}", file=sys.stderr)
+            return 1
+
+        print(f"[NEW] Created '{args.title}' -> {created}")
+        print(f"      Originator: {args.author} <{args.email}> [originator, author, publisher] ({args.lang})")
         return 0
 
     if args.command == "invite":

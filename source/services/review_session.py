@@ -51,6 +51,7 @@ class ReviewState:
     scope: str = "source"          # "source" | "translation"
     source_lang: str = "de"
     target_lang: str = "en"
+    permitted_scopes: list[str] = field(default_factory=lambda: ["source", "translation"])
     chapters: list[str] = field(default_factory=list)
     active_stem: str = ""
     items: list[ReviewAnchorItem] = field(default_factory=list)
@@ -118,6 +119,42 @@ class ReviewSession:
                 self.state.target_lang = me.allowed_langs[0]
         return self.refresh()
 
+    def _detect_source_lang(self) -> str:
+        cfg_path = self.book.workspace_dir / "config.yaml"
+        if cfg_path.is_file():
+            cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+            if cfg.get("source_lang"):
+                return str(cfg["source_lang"])
+            src_dir_cfg = str((cfg.get("project") or {}).get("source_dir", ""))
+            if src_dir_cfg.startswith("src_"):
+                return src_dir_cfg.removeprefix("src_")
+        src_dirs = sorted((self.book.workspace_dir / "typst").glob("src_*"))
+        if src_dirs:
+            return src_dirs[0].name.removeprefix("src_")
+        return self.state.source_lang
+
+    def _apply_role_constraints(self, roles: set[str], allowed_langs: list[str]) -> list[str]:
+        can_src = bool({"originator", "author", "source_editor"} & roles)
+        can_tgt = bool({"originator", "translator", "translation_editor"} & roles)
+
+        permitted: list[str] = []
+        if can_src:
+            permitted.append("source")
+        if can_tgt:
+            permitted.append("translation")
+        if not permitted:
+            permitted = ["source"]
+
+        if self.state.scope not in permitted:
+            self.state.scope = permitted[0]
+
+        if self.state.scope == "translation" and allowed_langs and "*" not in allowed_langs:
+            if self.state.target_lang not in allowed_langs:
+                self.state.target_lang = allowed_langs[0]
+
+        return permitted
+
+
     def _load_comments(self) -> list[ReviewComment]:
         path = self.book.workspace_dir / self.COMMENTS_REL_PATH
         if not path.is_file():
@@ -146,10 +183,28 @@ class ReviewSession:
     def set_scope(self, scope: str, *, target_lang: str | None = None) -> ReviewState:
         if scope not in ("source", "translation"):
             raise ValueError(f"Unsupported review scope: {scope}")
+        members = self.book.get_team_members()
+        me = next((m for m in members if m.actor_id == self.book.actor_id), None)
+        roles = set(me.roles) if me else set()
+        allowed_langs = list(me.allowed_langs) if me else []
+        permitted = self._apply_role_constraints(roles, allowed_langs)
+        if scope not in permitted:
+            raise PermissionError(f"Actor '{self.book.actor_id}' is not permitted for scope '{scope}'.")
+        if (
+            scope == "translation"
+            and target_lang
+            and "originator" not in roles
+            and "*" not in allowed_langs
+            and target_lang not in allowed_langs
+        ):
+            raise PermissionError(
+                f"Actor '{self.book.actor_id}' is not permitted for target language '{target_lang}'."
+            )
         self.state.scope = scope
         if target_lang:
             self.state.target_lang = target_lang
         return self.refresh()
+
 
     def select_chapter(self, file_stem: str) -> ReviewState:
         self.state.active_stem = file_stem
@@ -162,8 +217,15 @@ class ReviewSession:
         return self.state
 
     def refresh(self) -> ReviewState:
+        self.state.actor_id = self.book.actor_id
+        self.state.source_lang = self._detect_source_lang()
         self._raw_comments = self._load_comments()
         members = self.book.get_team_members()
+        me = next((m for m in members if m.actor_id == self.book.actor_id), None)
+        roles = set(me.roles) if me else set()
+        allowed_langs = list(me.allowed_langs) if me else []
+
+        self.state.permitted_scopes = self._apply_role_constraints(roles, allowed_langs)
         active_lang = self.state.source_lang if self.state.scope == "source" else self.state.target_lang
 
         try:
