@@ -8,6 +8,7 @@ import json
 import shutil
 import tempfile
 import zipfile
+import yaml
 from pathlib import Path
 
 from source.core.living_book import (
@@ -407,3 +408,24 @@ class GovernanceSession:
         self.refresh()
         self.state.status_message = f"Revoked access for '{rec.actor_id}'."
         return self.state
+
+    def can_edit_config(self) -> bool:
+        return self.book.can_actor_modify(self.book.actor_id, "config.yaml")
+
+    def load_config_yaml(self) -> str:
+        cfg_path = self.book.workspace_dir / "config.yaml"
+        if not cfg_path.is_file():
+            return ""
+        return self.book.read_text("config.yaml")
+
+    def save_config_yaml(self, content: str) -> GovernanceState:
+        if not self.can_edit_config():
+            raise PermissionError(
+                f"Actor '{self.book.actor_id}' is not permitted to modify 'config.yaml'."
+            )
+        parsed = yaml.safe_load(content)
+        if parsed is not None and not isinstance(parsed, dict):
+            raise ValueError("config.yaml must be a YAML mapping (key: value).")
+        self.book.write_text("config.yaml", content, actor_id=self.book.actor_id)
+        self.state.status_message = "Saved config.yaml"
+        return self.refresh()

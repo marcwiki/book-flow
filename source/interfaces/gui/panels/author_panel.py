@@ -7,6 +7,7 @@ from nicegui import ui
 
 from source.interfaces.gui.panels import StudioPanelHandle
 from source.services.author_session import AuthorSession
+from source.interfaces.gui.typst_highlight import register_typst_highlighter
 from source.interfaces.ui_i18n import t
 
 
@@ -17,6 +18,9 @@ def build_author_panel(
     on_status: Callable[[str], None],
 ) -> StudioPanelHandle:
     """Builds Panel 1 (Author Studio) and returns its refresh/save handle."""
+
+    register_typst_highlighter()
+
     # Dialog on page root so Quasar renders it cleanly outside tab panels
     with ui.dialog() as new_file_dialog, ui.card().classes("w-96 p-4 gap-3"):
         ui.label(t("new_file_title")).classes("font-bold text-base")
@@ -91,6 +95,7 @@ def build_author_panel(
                         value=author_session.state.editor_text,
                         language=None,
                         theme="githubLight",
+                        line_wrapping=True,
                     ).classes("w-full flex-grow border rounded font-mono text-sm")
 
                     ui.timer(
@@ -115,6 +120,10 @@ def build_author_panel(
 
     def refresh() -> None:
         st = author_session.state
+
+        active = st.active_file or ""
+        author_editor.language = "css" if active.endswith(".css") else None
+
         author_file_label.set_text(st.active_file or "")
         if author_editor.value != st.editor_text:
             author_editor.set_value(st.editor_text)

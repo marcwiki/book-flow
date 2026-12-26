@@ -89,6 +89,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "yes": "Yes",
         "no": "No",
         "revoke_member": "Revoke / Offboard",
+        "gov_config_header": "Book Configuration (config.yaml)",
+        "gov_save_config": "Save config.yaml",
         # First-Run Dialog
         "first_run_title": "Welcome! Configure Sync Connection",
         "first_run_desc": "You are opening this `.book` copy as {actor}. Invited by: {inviter}.",
@@ -224,6 +226,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "yes": "Ja",
         "no": "Nein",
         "revoke_member": "Entfernen / Sperren",
+        "gov_config_header": "Buch-Konfiguration (config.yaml)",
+        "gov_save_config": "config.yaml speichern",
         # First-Run Dialog
         "first_run_title": "Willkommen! Sync-Verbindung einrichten",
         "first_run_desc": "Du öffnest diese `.book`-Kopie als {actor}. Eingeladen von: {inviter}.",
@@ -359,6 +363,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "yes": "Да",
         "no": "Нет",
         "revoke_member": "Отозвать доступ / Исключить",
+        "gov_config_header": "Конфигурация книги (config.yaml)",
+        "gov_save_config": "Сохранить config.yaml",
         # First-Run Dialog
         "first_run_title": "Добро пожаловать! Настройка синхронизации",
         "first_run_desc": "Вы открываете эту копию `.book` как {actor}. Пригласил: {inviter}.",

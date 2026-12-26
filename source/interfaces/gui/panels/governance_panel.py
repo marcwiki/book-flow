@@ -117,6 +117,33 @@ def build_governance_panel(
 
                 ui.button(t("save_peer"), icon="hub", on_click=_save_peer).props("color=primary")
 
+        ui.separator().classes("my-4")
+
+        with ui.expansion(t("gov_config_header"), icon="settings").classes(
+            "w-full border rounded bg-white"
+        ) as cfg_expansion:
+            cfg_editor = ui.codemirror(
+                value=governance_session.load_config_yaml(),
+                language="yaml",
+                theme="githubLight",
+                line_wrapping=True,
+            ).classes("w-full h-72 border rounded font-mono text-xs")
+
+            def _save_cfg() -> None:
+                try:
+                    governance_session.save_config_yaml(cfg_editor.value)
+                    on_status(governance_session.state.status_message)
+                    ui.notify(governance_session.state.status_message, type="positive")
+                except Exception as exc:
+                    ui.notify(f"YAML Error: {exc}", type="negative")
+
+            ui.button(
+                t("gov_save_config"),
+                icon="save",
+                on_click=_save_cfg,
+            ).props("unelevated color=primary size=sm").classes("mt-2")
+
+
     def refresh() -> None:
         governance_session.refresh()
 
@@ -130,7 +157,7 @@ def build_governance_panel(
                             t("roles_summary",
                             roles=", ".join(m.roles),
                             langs=", ".join(m.allowed_langs),
-                            delegate={t("yes") if m.can_delegate else t("no")})
+                            delegate=t("yes") if m.can_delegate else t("no"))
                         ).classes("text-xs text-slate-600")
                     with ui.row().classes("gap-1"):
                         def _fill(member=m) -> None:
@@ -158,7 +185,6 @@ def build_governance_panel(
                             t("revoke_member")
                         )
 
-
         peer_list_col.clear()
         with peer_list_col:
             if not governance_session.state.peers:
@@ -183,6 +209,13 @@ def build_governance_panel(
 
                         ui.button(icon="edit", on_click=_fill_peer).props("flat dense")
                         ui.button(icon="delete", on_click=_del_peer).props("flat dense color=negative")
+
+        can_cfg = governance_session.can_edit_config()
+        cfg_expansion.set_visibility(can_cfg)
+        if can_cfg:
+            latest_cfg = governance_session.load_config_yaml()
+            if cfg_editor.value != latest_cfg:
+                cfg_editor.set_value(latest_cfg)
 
     refresh()
     return StudioPanelHandle(refresh=refresh)

@@ -6,6 +6,7 @@ from nicegui import ui
 
 TYPST_HIGHLIGHT_HEAD_HTML = """
 <style>
+  .cm-editor .cm-content { white-space: pre-wrap !important; word-break: break-word; }
   .cm-typst-heading { color: #1d4ed8; font-weight: 700; }
   .cm-typst-label   { color: #059669; font-weight: 600; }
   .cm-typst-func    { color: #7c3aed; font-weight: 600; }
@@ -15,9 +16,8 @@ TYPST_HIGHLIGHT_HEAD_HTML = """
 <script>
 window.runTypstHighlight = function() {
   document.querySelectorAll('.cm-content .cm-line').forEach(line => {
-    if (line.dataset.typstStyled === line.textContent) return;
     const raw = line.textContent || '';
-    line.dataset.typstStyled = raw;
+    line.classList.remove('cm-typst-comment', 'cm-typst-heading');
     if (raw.trimStart().startsWith('//')) {
       line.classList.add('cm-typst-comment');
     } else if (/^=+\\s/.test(raw.trimStart())) {
@@ -27,7 +27,6 @@ window.runTypstHighlight = function() {
 };
 </script>
 """
-
 
 def register_typst_highlighter() -> None:
     """Injects lightweight Typst line styling into the current NiceGUI page."""

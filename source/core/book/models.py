@@ -159,7 +159,7 @@ def check_actor_permission(members: list[TeamMember], actor_id: str, rel_path: s
             return True
         return False
     if rel_path == "config.yaml":
-        return any(r in member.roles for r in ("publisher", "author"))
+        return any(r in member.roles for r in ("originator", "publisher"))
     return False
 
 

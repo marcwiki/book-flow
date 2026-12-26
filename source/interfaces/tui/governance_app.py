@@ -5,7 +5,7 @@ from __future__ import annotations
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Checkbox, DataTable, Footer, Header, Input, Label, Static
+from textual.widgets import Checkbox, DataTable, Footer, Header, Input, Label, Static, TextArea
 
 from source.services.governance_session import GovernanceSession
 from source.interfaces.ui_i18n import t
@@ -21,15 +21,18 @@ class BookFlowGovernanceTuiApp(App[None]):
     #members-table { height: 55%; }
     #peers-header { border-top: solid $accent; padding-top: 1; }
     #peers-table { height: 45%; }
+    #cfg-editor { height: 10; }
     #right { width: 44%; border: solid $accent; padding: 1; layout: vertical; overflow-y: auto; }
     Input { margin-bottom: 1; }
     .section-title { text-style: bold; margin-bottom: 1; }
+    .cfg-title { margin-top: 1; text-style: bold; }
     .peer-title { text-style: bold; margin-top: 1; margin-bottom: 1; border-top: solid $primary; padding-top: 1; }
     #status-bar { height: 1; background: $surface; color: $text-muted; padding: 0 1; }
     """
 
     BINDINGS = [
         Binding("ctrl+s", "save_member", t("bind_save_member"), priority=True),
+        Binding("ctrl+w", "save_config", t("gov_save_config"), priority=True),
         Binding("ctrl+p", "save_peer", t("bind_save_peer"), priority=True),
         Binding("escape", "focus_tables", t("bind_tables"), priority=True),
         Binding("ctrl+q", "quit", t("bind_quit"), priority=True),
@@ -64,6 +67,10 @@ class BookFlowGovernanceTuiApp(App[None]):
                 yield Label(t("tui_connect_peer"), classes="peer-title")
                 yield Input(placeholder=t("tui_peer_id_ph"), id="inp-peer-id")
                 yield Input(placeholder=t("tui_endpoint_ph"), id="inp-peer-endpoint")
+
+                yield Label(t("gov_config_header"), id="cfg-header", classes="cfg-title")
+                yield TextArea(id="cfg-editor", language=None)
+
         yield Static("Ready", id="status-bar", markup=False)
         yield Footer()
 
@@ -131,6 +138,24 @@ class BookFlowGovernanceTuiApp(App[None]):
 
         self._load_selected_member_into_form()
         self._refresh_status()
+
+        # 3. Config
+        can_cfg = self.session.can_edit_config()
+        self.query_one("#cfg-header", Label).display = can_cfg
+        cfg_area = self.query_one("#cfg-editor", TextArea)
+        cfg_area.display = can_cfg
+        if can_cfg:
+            latest_cfg = self.session.load_config_yaml()
+            if cfg_area.text != latest_cfg:
+                cfg_area.load_text(latest_cfg)
+
+    def action_save_config(self) -> None:
+        cfg_area = self.query_one("#cfg-editor", TextArea)
+        try:
+            self.session.save_config_yaml(cfg_area.text)
+            self._refresh_all()
+        except Exception as exc:
+            self.query_one("#status-bar", Static).update(f"YAML Error: {exc}")
 
     def _load_selected_member_into_form(self) -> None:
         m = self.session.selected_member

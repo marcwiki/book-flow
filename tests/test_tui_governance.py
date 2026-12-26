@@ -5,11 +5,14 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from textual.widgets import Checkbox, DataTable, Input
+from textual.widgets import Checkbox, DataTable, Input, Static, TextArea
 
-from source.core.living_book import BookContainer, LivingBook
+from source.core.living_book import LivingBook
 from source.interfaces.tui.governance_app import BookFlowGovernanceTuiApp
 from source.services.governance_session import GovernanceSession
+from source.core.book.container import BookContainer
+from source.core.book.models import TeamMember
+
 
 
 def _create_gov_book(tmp_path: Path) -> Path:
@@ -81,3 +84,59 @@ def test_governance_tui_manages_members_and_symmetric_peers(tmp_path: Path) -> N
                 assert m_table.row_count == 1
 
     asyncio.run(_run_pilot())
+
+def test_governance_tui_edits_and_validates_config_yaml_for_publisher_only(tmp_path: Path) -> None:
+    book_path = tmp_path / "gov_cfg.book"
+    BookContainer.create_new_book(
+        "Config TUI Book",
+        out_path=book_path,
+        originator_name="Marc",
+        originator_email="marc@verlag.ch",
+        source_lang="de",
+    )
+
+    with LivingBook(book_path, node_id="marc@verlag.ch", actor_id="marc@verlag.ch") as lb:
+        lb.startup(online=False)
+        lb.grant_role(
+            TeamMember(
+                actor_id="trans@uk.co",
+                display_name="Clara Translator",
+                roles=["translator"],
+                allowed_langs=["en"],
+            )
+        )
+        lb.commit("Add translator")
+
+    async def _run_pilots() -> None:
+        # 1. Translator cannot see or edit config.yaml
+        with LivingBook(book_path, node_id="trans@uk.co", actor_id="trans@uk.co") as t_lb:
+            t_sess = GovernanceSession(t_lb)
+            t_app = BookFlowGovernanceTuiApp(t_sess)
+            async with t_app.run_test() as pilot:
+                await pilot.pause()
+                assert t_sess.can_edit_config() is False
+                assert t_app.query_one("#cfg-editor", TextArea).display is False
+
+        # 2. Originator/Publisher edits config.yaml and saves via Ctrl+G
+        with LivingBook(book_path, node_id="marc@verlag.ch", actor_id="marc@verlag.ch") as m_lb:
+            m_sess = GovernanceSession(m_lb)
+            m_app = BookFlowGovernanceTuiApp(m_sess)
+            async with m_app.run_test() as pilot:
+                await pilot.pause()
+                assert m_sess.can_edit_config() is True
+                cfg_area = m_app.query_one("#cfg-editor", TextArea)
+                assert cfg_area.display is True
+
+                # Invalid YAML is rejected cleanly without overwriting
+                cfg_area.load_text(":::invalid_yaml: [")
+                await pilot.press("ctrl+w")
+                await pilot.pause()
+                assert "YAML Error:" in str(m_app.query_one("#status-bar", Static).render())
+
+                # Valid YAML updates config.yaml inside `.book`
+                cfg_area.load_text('title: "Config TUI Book"\nprice_cents: 4500\ncurrency: "CHF"\n')
+                await pilot.press("ctrl+w")
+                await pilot.pause()
+                assert "price_cents: 4500" in m_lb.read_text("config.yaml")
+
+    asyncio.run(_run_pilots())
