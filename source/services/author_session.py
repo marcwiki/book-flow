@@ -5,6 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 import yaml
+import json
+import re
+import subprocess
 
 from source.core.living_book import LivingBook
 from source.core.parser import parse_document
@@ -457,3 +460,76 @@ class AuthorSession:
 
         self.state.status_message = f"Deleted: {item.rel_path}"
         return self.state
+
+    def resolve_page_for_line(self, line_number: int) -> int | None:
+        """
+        Extracts clean prose from the line at (or nearest to) `line_number`
+        and searches the compiled preview PDF via `pypdf` for its 1-based page number.
+        """
+        from pypdf import PdfReader
+
+        pdf_path = self.preview_dir / f"{self.book.book_id}_{self.lang}.pdf"
+        if not pdf_path.is_file():
+            return None
+
+        lines = self.state.editor_text.splitlines()
+        if not lines:
+            return None
+
+        def _clean_typst_line(raw: str) -> str:
+            s = raw.strip()
+            if not s or s.startswith(("//", "#import", "#set", "#show", "#v(", "#pagebreak")):
+                return ""
+            # Strip trailing `<label>`
+            s = re.sub(r"\s*<[a-zA-Z0-9_.:-]+>\s*$", "", s)
+            # Strip leading heading `=` or list markers `-` / `+`
+            s = re.sub(r"^(?:=+|-|\+)\s+", "", s)
+            # Extract text inside `#macro(...)[Text]`
+            m = re.search(r"#[a-zA-Z0-9_-]+(?:\([^)]*\))?\[(.+?)\]", s)
+            if m:
+                s = m.group(1)
+            # Strip inline Typst formatting `*`, `_`, `` ` ``
+            s = re.sub(r"[*_`]", "", s)
+            # Normalize whitespace
+            return " ".join(s.split()).strip()
+
+        idx = max(0, min(line_number - 1, len(lines) - 1))
+        candidates: list[str] = []
+        # Search outward from cursor line (0, -1, +1, -2, +2, ...)
+        for offset in range(len(lines)):
+            for cand_idx in ([idx] if offset == 0 else [idx - offset, idx + offset]):
+                if 0 <= cand_idx < len(lines):
+                    cleaned = _clean_typst_line(lines[cand_idx])
+                    if len(cleaned) >= 12:
+                        candidates.append(cleaned)
+            if len(candidates) >= 3:
+                break
+
+        if not candidates:
+            return None
+
+        reader = PdfReader(str(pdf_path))
+        pages_text = [
+            " ".join((page.extract_text() or "").split())
+            for page in reader.pages
+        ]
+
+        # Skip TOC pages (first 3 pages) when matching body headings/text unless only found there
+        for snippet in candidates:
+            needle = snippet[:55]
+            body_hits = [
+                p_idx + 1
+                for p_idx, p_txt in enumerate(pages_text)
+                if p_idx >= 2 and needle in p_txt
+            ]
+            if body_hits:
+                return body_hits[0]
+            any_hits = [
+                p_idx + 1
+                for p_idx, p_txt in enumerate(pages_text)
+                if needle in p_txt
+            ]
+            if any_hits:
+                return any_hits[0]
+
+        return None

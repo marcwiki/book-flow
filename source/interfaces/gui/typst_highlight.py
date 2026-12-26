@@ -25,12 +25,49 @@ window.runTypstHighlight = function() {
     }
   });
 };
+
 document.addEventListener('keydown', function(e) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         e.stopPropagation();
         const btn = document.getElementById('btn-save-lint');
         if (btn) btn.click();
+    }
+}, true);
+
+window.getTypstCursorLine = function() {
+  const cm = document.querySelector('.cm-editor');
+  if (!cm) return 1;
+  const activeLine = cm.querySelector('.cm-activeLine');
+  if (!activeLine) return 1;
+  const activeTop = activeLine.getBoundingClientRect().top;
+  let bestLine = 1;
+  let bestDist = Infinity;
+  cm.querySelectorAll('.cm-lineNumbers .cm-gutterElement').forEach(el => {
+    const num = parseInt(el.textContent.trim(), 10);
+    if (!isNaN(num)) {
+      const dist = Math.abs(el.getBoundingClientRect().top - activeTop);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestLine = num;
+      }
+    }
+  });
+  return bestLine;
+};
+
+
+document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        e.stopPropagation();
+        const btn = document.getElementById('btn-save-lint');
+        if (btn) btn.click();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        e.stopPropagation();
+        const jumpBtn = document.getElementById('btn-jump-pdf');
+        if (jumpBtn) jumpBtn.click();
     }
 }, true);
 </script>

@@ -30,6 +30,23 @@ def build_author_panel(
 
     ui.keyboard(on_key=_handle_key, ignore=[])
 
+    async def jump_to_pdf_page() -> None:
+        try:
+            line_no = await ui.run_javascript("window.getTypstCursorLine ? window.getTypstCursorLine() : 1")
+            page = author_session.resolve_page_for_line(int(line_no or 1))
+            if page is None:
+                ui.notify("Kein Label oberhalb des Cursors gefunden (oder PDF noch nicht gebaut).", type="warning")
+                return
+            pdf_path = _last_pdf_path or (
+                    author_session.preview_dir / f"{author_session.book.book_id}_{author_session.lang}.pdf"
+            )
+            if not pdf_path.is_file():
+                pdf_path = author_session.build_and_preview_pdf(open_viewer=False)
+            _update_pdf_iframe(pdf_path, page=page)
+            on_status(f"PDF -> Seite {page} (Zeile {line_no})")
+        except Exception as exc:
+            ui.notify(str(exc), type="negative")
+
     # Dialog on page root so Quasar renders it cleanly outside tab panels
     with ui.dialog() as new_file_dialog, ui.card().classes("w-96 p-4 gap-3"):
         ui.label(t("new_file_title")).classes("font-bold text-base")
@@ -112,6 +129,11 @@ def build_author_panel(
                             with ui.row().classes("w-full items-center justify-between"):
                                 author_file_label = ui.label("").classes("font-mono font-semibold text-sm")
                                 ui.button(
+                                    "PDF-Seite (Ctrl+J)",
+                                    icon="my_location",
+                                    on_click=jump_to_pdf_page,
+                                ).props("id=btn-jump-pdf outline size=sm color=primary")
+                                ui.button(
                                     t("save_lint"),
                                     icon="save",
                                     on_click=lambda: save(True),
@@ -146,14 +168,17 @@ def build_author_panel(
         on_status(author_session.state.status_message)
 
     _mounted_preview_dir: str | None = None
+    _last_pdf_path: Path | None = None
 
-    def _update_pdf_iframe(pdf_path) -> None:
-        nonlocal _mounted_preview_dir
+    def _update_pdf_iframe(pdf_path: Path, *, page: int | None = None) -> None:
+        nonlocal _mounted_preview_dir, _last_pdf_path
+        _last_pdf_path = pdf_path
         parent_str = str(pdf_path.parent)
         if _mounted_preview_dir != parent_str:
             app.add_static_files("/preview_build", parent_str)
             _mounted_preview_dir = parent_str
-        pdf_frame.props(f'src="/preview_build/{pdf_path.name}?t={int(time.time() * 1000)}"')
+        frag = f"#page={page}" if page else ""
+        pdf_frame.props(f'src="/preview_build/{pdf_path.name}?t={int(time.time() * 1000)}{frag}"')
 
     def save(auto_preview: bool = True) -> None:
         try:
