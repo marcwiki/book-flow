@@ -368,6 +368,13 @@ class LivingBook:
             self._persist_workspace_to_book_zip(now)
             return enqueued_sample
 
+    def save_local(self) -> None:
+        """
+        Persists local workspace edits into the `.book` archive on disk WITHOUT
+        emitting peer deltas or advancing committed `manifest.json` file hashes.
+        """
+        self._persist_workspace_to_book_zip(_utc_now(), update_manifest_hashes=False)
+
     def consume_inbox(self) -> list[str]:
         """
         Dequeues and applies all `.zip` delta packets currently in `inbox/` in chronological order.
@@ -459,17 +466,29 @@ class LivingBook:
             transport.pull_and_dequeue(fellow_id, subscriber_id=self.node_id, dest_inbox_dir=self.inbox_dir)
         return self.consume_inbox()
 
-    def _persist_workspace_to_book_zip(self, timestamp: str) -> None:
-        files_meta: dict[str, dict[str, str]] = {}
-        for rel, rec in sorted(self.records.items()):
-            files_meta[rel] = {
-                "sha256": rec.sha256,
-                "updated_at": rec.updated_at,
-                "updated_by": rec.updated_by,
-            }
+    def save_local(self) -> None:
+        """
+        Persists local workspace edits into the `.book` archive on disk WITHOUT
+        emitting peer deltas or advancing committed `manifest.json` file hashes.
+        """
+        self._persist_workspace_to_book_zip(_utc_now(), update_manifest_hashes=False)
 
-        self.manifest["updated_at"] = timestamp
-        self.manifest["files"] = files_meta
+    def _persist_workspace_to_book_zip(
+        self,
+        timestamp: str,
+        *,
+        update_manifest_hashes: bool = True,
+    ) -> None:
+        if update_manifest_hashes:
+            files_meta: dict[str, dict[str, str]] = {}
+            for rel, rec in sorted(self.records.items()):
+                files_meta[rel] = {
+                    "sha256": rec.sha256,
+                    "updated_at": rec.updated_at,
+                    "updated_by": rec.updated_by,
+                }
+            self.manifest["updated_at"] = timestamp
+            self.manifest["files"] = files_meta
         (self.workspace_dir / "manifest.json").write_text(
             json.dumps(self.manifest, indent=2), encoding="utf-8"
         )

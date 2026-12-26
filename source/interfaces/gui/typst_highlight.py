@@ -25,6 +25,14 @@ window.runTypstHighlight = function() {
     }
   });
 };
+document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        e.stopPropagation();
+        const btn = document.getElementById('btn-save-lint');
+        if (btn) btn.click();
+    }
+}, true);
 </script>
 """
 

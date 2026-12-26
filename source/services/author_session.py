@@ -237,6 +237,7 @@ class AuthorSession:
         is_valid = self._lint_and_extract_outline(content, rel_path, self.state.active_category)
 
         self.book.write_text(rel_path, content)
+        self.book.save_local()
         self._sync_workspace_flags()
 
         if not is_valid:
@@ -353,3 +354,106 @@ class AuthorSession:
                 else f"PDF built at {pdf_path} (SumatraPDF not found)"
             )
         return pdf_path
+
+    def _update_main_typ_include(self, old_name: str, new_name: str | None) -> None:
+        """Updates or removes `#include "<old_name>"` inside `typst/src_<lang>/main.typ`."""
+        main_rel = f"{self._src_rel_dir}/main.typ"
+        main_path = self.book.workspace_dir / main_rel
+        if not main_path.is_file() or not self.book.can_actor_modify(self.book.actor_id, main_rel):
+            return
+        lines = main_path.read_text(encoding="utf-8").splitlines()
+        updated: list[str] = []
+        changed = False
+        for line in lines:
+            if f'"{old_name}"' in line and "#include" in line:
+                changed = True
+                if new_name is not None:
+                    updated.append(line.replace(f'"{old_name}"', f'"{new_name}"'))
+            else:
+                updated.append(line)
+        if changed:
+            self.book.write_text(main_rel, "\n".join(updated) + "\n")
+
+    def rename_file(self, old_rel_path: str, new_filename: str) -> AuthorState:
+        """Renames a chapter/lib/css file, updates `main.typ` includes and matching XLIFF filenames."""
+        item = self._resolve_file_item(old_rel_path)
+        if item is None:
+            raise FileNotFoundError(f"File not found: {old_rel_path}")
+        if item.display_name == "main.typ":
+            raise ValueError("Cannot rename 'main.typ'.")
+
+        clean = Path(new_filename.strip()).name
+        if not clean:
+            raise ValueError("New file name must not be empty.")
+        expected_ext = ".css" if item.category == "css" else ".typ"
+        if not clean.endswith(expected_ext):
+            clean += expected_ext
+
+        parent_rel = str(Path(item.rel_path).parent).replace("\\", "/")
+        new_rel_path = f"{parent_rel}/{clean}"
+        if new_rel_path == item.rel_path:
+            return self.state
+        if (self.book.workspace_dir / new_rel_path).exists():
+            raise FileExistsError(f"Target file already exists: {new_rel_path}")
+
+        content = self.book.read_text(item.rel_path)
+        self.book.write_text(new_rel_path, content)
+        self.book.delete_file(item.rel_path)
+
+        if item.category == "chapter":
+            old_name = Path(item.rel_path).name
+            self._update_main_typ_include(old_name, clean)
+            old_stem = Path(old_name).stem
+            new_stem = Path(clean).stem
+            i18n_dir = self.book.workspace_dir / "i18n"
+            if i18n_dir.is_dir():
+                for xlf in sorted(i18n_dir.glob(f"target_*/{old_stem}_*.xlf")):
+                    lang = xlf.parent.name.removeprefix("target_")
+                    old_xlf_rel = f"i18n/target_{lang}/{xlf.name}"
+                    new_xlf_rel = f"i18n/target_{lang}/{new_stem}_{lang}.xlf"
+                    if self.book.can_actor_modify(self.book.actor_id, old_xlf_rel):
+                        self.book.write_text(new_xlf_rel, xlf.read_text(encoding="utf-8"))
+                        self.book.delete_file(old_xlf_rel)
+
+        self.book.save_local()
+        self._refresh_tree()
+        self._sync_workspace_flags()
+        self.select_file(new_rel_path)
+        self.state.status_message = f"Renamed to: {new_rel_path}"
+        return self.state
+
+    def delete_file(self, rel_path: str) -> AuthorState:
+        """Deletes a chapter/lib/css file (except `main.typ`), cleans `main.typ` & XLIFFs, and saves."""
+        item = self._resolve_file_item(rel_path)
+        if item is None:
+            raise FileNotFoundError(f"File not found: {rel_path}")
+        if item.display_name == "main.typ":
+            raise ValueError("Cannot delete 'main.typ'.")
+
+        self.book.delete_file(item.rel_path)
+        if item.category == "chapter":
+            old_name = Path(item.rel_path).name
+            self._update_main_typ_include(old_name, None)
+            old_stem = Path(old_name).stem
+            i18n_dir = self.book.workspace_dir / "i18n"
+            if i18n_dir.is_dir():
+                for xlf in sorted(i18n_dir.glob(f"target_*/{old_stem}_*.xlf")):
+                    lang = xlf.parent.name.removeprefix("target_")
+                    old_xlf_rel = f"i18n/target_{lang}/{xlf.name}"
+                    if self.book.can_actor_modify(self.book.actor_id, old_xlf_rel):
+                        self.book.delete_file(old_xlf_rel)
+
+        self.book.save_local()
+        self._refresh_tree()
+        self._sync_workspace_flags()
+
+        if self.state.active_file == item.rel_path:
+            if self.state.files:
+                self.select_file(self.state.files[0].rel_path)
+            else:
+                self.state.active_file = ""
+                self.state.editor_text = ""
+                self.state.outline = []
+
+        self.state.status_message = f"Deleted: {item.rel_path}"
+        return self.state

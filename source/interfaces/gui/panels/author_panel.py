@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from nicegui import ui
+from pathlib import Path
 
+from collections.abc import Callable
+from nicegui import app, ui
+import time
 from source.interfaces.gui.panels import StudioPanelHandle
 from source.services.author_session import AuthorSession
 from source.interfaces.gui.typst_highlight import register_typst_highlighter
@@ -20,6 +22,13 @@ def build_author_panel(
     """Builds Panel 1 (Author Studio) and returns its refresh/save handle."""
 
     register_typst_highlighter()
+    author_editor: ui.codemirror | None = None
+
+    def _handle_key(e) -> None:
+        if e.action.keydown and e.key.lower() == "s" and e.modifiers.ctrl:
+            save(False)
+
+    ui.keyboard(on_key=_handle_key, ignore=[])
 
     # Dialog on page root so Quasar renders it cleanly outside tab panels
     with ui.dialog() as new_file_dialog, ui.card().classes("w-96 p-4 gap-3"):
@@ -55,6 +64,26 @@ def build_author_panel(
             ui.button(t("cancel"), on_click=new_file_dialog.close).props("flat")
             ui.button(t("create"), on_click=_create_new_file).props("color=primary")
 
+    _rename_target_rel: str = ""
+    with ui.dialog() as rename_dialog, ui.card().classes("w-96 p-4 gap-3"):
+        ui.label("Rename File").classes("font-bold text-base")
+        rn_name = ui.input("New file name").classes("w-full")
+
+        def _confirm_rename() -> None:
+            try:
+                author_session.rename_file(_rename_target_rel, rn_name.value)
+                rename_dialog.close()
+                refresh()
+                on_status(author_session.state.status_message)
+                ui.notify(author_session.state.status_message, type="positive")
+            except Exception as exc:
+                ui.notify(str(exc), type="negative")
+
+        with ui.row().classes("w-full justify-end gap-2"):
+            ui.button(t("cancel"), on_click=rename_dialog.close).props("flat")
+            ui.button("Rename", on_click=_confirm_rename).props("color=primary")
+
+
     with ui.tab_panel(author_tab).classes("p-0 h-full"):
         with ui.splitter(value=24).classes("w-full h-full border rounded") as author_split:
             with author_split.before:
@@ -77,56 +106,79 @@ def build_author_panel(
                     images_container = ui.column().classes("w-full gap-0.5 text-xs text-slate-500")
 
             with author_split.after:
-                with ui.column().classes("w-full h-full p-3 gap-2"):
-                    with ui.row().classes("w-full items-center justify-between"):
-                        author_file_label = ui.label("").classes("font-mono font-semibold text-sm")
-                        ui.button(
-                            t("save_lint"),
-                            icon="save",
-                            on_click=lambda: save(False),
-                        ).props("size=sm color=primary")
+                with ui.splitter(value=55).classes("w-full h-full") as editor_preview_split:
+                    with editor_preview_split.before:
+                        with ui.column().classes("w-full h-full p-3 gap-2"):
+                            with ui.row().classes("w-full items-center justify-between"):
+                                author_file_label = ui.label("").classes("font-mono font-semibold text-sm")
+                                ui.button(
+                                    t("save_lint"),
+                                    icon="save",
+                                    on_click=lambda: save(True),
+                                ).props("id=btn-save-lint size=sm color=primary")
 
-                    lint_banner = ui.label("").classes(
-                        "w-full bg-red-100 text-red-800 border border-red-300 rounded px-3 py-1.5 text-xs font-mono"
-                    )
-                    lint_banner.set_visibility(False)
+                            lint_banner = ui.label("").classes(
+                                "w-full bg-red-100 text-red-800 border border-red-300 rounded px-3 py-1.5 text-xs font-mono"
+                            )
+                            lint_banner.set_visibility(False)
 
-                    author_editor = ui.codemirror(
-                        value=author_session.state.editor_text,
-                        language=None,
-                        theme="githubLight",
-                        line_wrapping=True,
-                    ).classes("w-full flex-grow border rounded font-mono text-sm")
+                            author_editor = ui.codemirror(
+                                value=author_session.state.editor_text,
+                                language=None,
+                                theme="githubLight",
+                                line_wrapping=True,
+                            ).classes("w-full flex-grow border rounded font-mono text-sm")
 
-                    ui.timer(
-                        0.25,
-                        lambda: ui.run_javascript(
-                            "window.runTypstHighlight && window.runTypstHighlight()"
-                        ),
-                    )
+                            ui.timer(
+                                0.25,
+                                lambda: ui.run_javascript(
+                                    "window.runTypstHighlight && window.runTypstHighlight()"
+                                ),
+                            )
+                    with editor_preview_split.after:
+                        pdf_frame = ui.element("iframe").style(
+                            "width: 100%; height: 100%; min-height: 75vh; border: none;"
+                        )
 
     def _select_file(rel_path: str) -> None:
         author_session.select_file(rel_path)
         refresh()
         on_status(author_session.state.status_message)
 
-    def save(auto_preview: bool = False) -> None:
+    _mounted_preview_dir: str | None = None
+
+    def _update_pdf_iframe(pdf_path) -> None:
+        nonlocal _mounted_preview_dir
+        parent_str = str(pdf_path.parent)
+        if _mounted_preview_dir != parent_str:
+            app.add_static_files("/preview_build", parent_str)
+            _mounted_preview_dir = parent_str
+        pdf_frame.props(f'src="/preview_build/{pdf_path.name}?t={int(time.time() * 1000)}"')
+
+    def save(auto_preview: bool = True) -> None:
         try:
-            author_session.save_document(author_editor.value, auto_preview=auto_preview)
+            author_session.save_document(author_editor.value, auto_preview=False)
             refresh()
+            if author_session.state.lint_error:
+                on_status(author_session.state.status_message)
+                ui.notify(author_session.state.lint_error, type="negative")
+                return
+            if auto_preview:
+                pdf_path = author_session.build_and_preview_pdf(open_viewer=False)
+                _update_pdf_iframe(pdf_path)
             on_status(author_session.state.status_message)
-        except PermissionError as exc:
+            ui.notify(author_session.state.status_message, type="positive")
+        except Exception as exc:
             ui.notify(str(exc), type="negative")
 
     def refresh() -> None:
         st = author_session.state
 
-        active = st.active_file or ""
-        author_editor.language = "css" if active.endswith(".css") else None
-
-        author_file_label.set_text(st.active_file or "")
-        if author_editor.value != st.editor_text:
-            author_editor.set_value(st.editor_text)
+        if author_editor is not None:
+            active = st.active_file or ""
+            author_editor.language = "css" if active.endswith(".css") else None
+            if author_editor.value != st.editor_text:
+                author_editor.set_value(st.editor_text)
 
         if st.lint_error:
             lint_banner.set_text(f"AST LINT ERROR: {st.lint_error}")
@@ -138,12 +190,33 @@ def build_author_panel(
         with files_container:
             for item in st.files:
                 is_active = item.rel_path == st.active_file
-                ui.button(
-                    item.display_name,
-                    on_click=lambda rel=item.rel_path: _select_file(rel),
-                ).props(
-                    f"flat dense align=left {'color=primary' if is_active else 'color=dark'}"
-                ).classes("w-full text-xs font-mono")
+                with ui.row().classes("w-full items-center justify-between no-wrap gap-1"):
+                    ui.button(
+                        item.display_name,
+                        on_click=lambda rel=item.rel_path: _select_file(rel),
+                    ).props(
+                        f"flat dense align=left {'color=primary' if is_active else 'color=dark'}"
+                    ).classes("flex-1 text-xs font-mono truncate")
+
+                    if item.display_name != "main.typ":
+                        def _open_rename(it=item) -> None:
+                            nonlocal _rename_target_rel
+                            _rename_target_rel = it.rel_path
+                            rn_name.set_value(Path(it.rel_path).name)
+                            rename_dialog.open()
+
+                        def _delete_item(rel=item.rel_path) -> None:
+                            try:
+                                author_session.delete_file(rel)
+                                refresh()
+                                on_status(author_session.state.status_message)
+                                ui.notify(author_session.state.status_message, type="info")
+                            except Exception as exc:
+                                ui.notify(str(exc), type="negative")
+
+                        ui.button(icon="edit", on_click=_open_rename).props("flat dense size=xs")
+                        ui.button(icon="delete", on_click=_delete_item).props("flat dense size=xs color=negative")
+
 
         outline_container.clear()
         with outline_container:
@@ -154,6 +227,7 @@ def build_author_panel(
         with images_container:
             for img in st.images or ["(none)"]:
                 ui.label(img)
+
 
     refresh()
     return StudioPanelHandle(refresh=refresh, save=save)

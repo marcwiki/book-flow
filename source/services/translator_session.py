@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from source.core.publishing import TypstSubsetError
 
 from source.core.living_book import LivingBook, WorkspaceFileRecord
 from source.core.parser import extract_translatable_segments, parse_document, resolve_block_translations
@@ -158,15 +159,17 @@ class TranslatorSession:
         for stem in self.state.chapter_stems:
             typ_path = self.book.workspace_dir / "typst" / f"src_{self.source_lang}" / f"{stem}.typ"
             if typ_path.is_file():
-                blocks = parse_document(typ_path.read_text(encoding="utf-8"), filename=typ_path.name)
-                sync_book_segments(
-                    self.tm_db_path,
-                    book_id=self.book.book_id,
-                    file_stem=stem,
-                    source_lang=self.source_lang,
-                    segments=extract_translatable_segments(blocks),
-                )
-
+                try:
+                    blocks = parse_document(typ_path.read_text(encoding="utf-8"), filename=typ_path.name)
+                    sync_book_segments(
+                        self.tm_db_path,
+                        book_id=self.book.book_id,
+                        file_stem=stem,
+                        source_lang=self.source_lang,
+                        segments=extract_translatable_segments(blocks),
+                    )
+                except TypstSubsetError as exc:
+                    self.state.status_message = f"Syntax error in {typ_path.name}: {exc}"
         imported = self._seed_bundled_xliffs()
         if self.state.chapter_stems:
             self.select_chapter(self.state.chapter_stems[0])
@@ -221,11 +224,13 @@ class TranslatorSession:
             self.state.segments = []
             self.state.status_message = f"Chapter not found: {file_stem}.typ"
             return self.state
-
-        blocks = parse_document(
-            typ_path.read_text(encoding="utf-8"),
-            filename=typ_path.name,
-        )
+        try:
+            blocks = parse_document(
+                typ_path.read_text(encoding="utf-8"),
+                filename=typ_path.name,
+            )
+        except TypstSubsetError as exc:
+            self.state.status_message = f"Syntax error in {typ_path.name}: {exc}"
         extracted = extract_translatable_segments(blocks, rules=self._load_segmentation_rules())  # list[(segment_key, source_text)]
 
         sync_book_segments(
@@ -360,6 +365,7 @@ class TranslatorSession:
 
         # 2. Reconstruct target `.typ` in workspace if actor has write permissions on `typst/src_<lang>/`
         self._write_target_typst_to_workspace(seg.file_stem)
+        self.book.save_local()
         self._sync_workspace_flags()
 
         self.state.status_message = f"Saved [{seg.segment_key}]"

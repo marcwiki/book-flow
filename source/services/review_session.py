@@ -19,6 +19,7 @@ from source.core.parser import (
     extract_translatable_segments,
     parse_document,
 )
+from source.core.publishing import TypstSubsetError
 from source.core.segmentation import SegmentationRule
 
 XLIFF_NS = "urn:oasis:names:tc:xliff:document:1.2"
@@ -165,6 +166,7 @@ class ReviewSession:
     def _save_comments(self, comments: list[ReviewComment]) -> None:
         payload = json.dumps({"comments": [asdict(c) for c in comments]}, indent=2)
         self.book.write_text(self.COMMENTS_REL_PATH, payload, actor_id=self.book.actor_id)
+        self.book.save_local()
 
     def _load_seg_rules(self) -> list[SegmentationRule] | None:
         cfg_path = self.book.workspace_dir / "config.yaml"
@@ -259,7 +261,10 @@ class ReviewSession:
         if self.state.active_stem:
             typ_path = src_dir / f"{self.state.active_stem}.typ"
             if typ_path.is_file():
-                blocks = parse_document(typ_path.read_text(encoding="utf-8"), filename=typ_path.name)
+                try:
+                    blocks = parse_document(typ_path.read_text(encoding="utf-8"), filename=typ_path.name)
+                except TypstSubsetError as exc:
+                    self.state.status_message = f"Syntax error in {typ_path.name}: {exc}"
                 if self.state.scope == "source":
                     for b in blocks:
                         if not isinstance(b, LabeledBlock) or b.label.startswith("_"):
@@ -392,5 +397,7 @@ class ReviewSession:
         new_status = "approved" if approved else ("translated" if tgt_txt.strip() else "new")
         _set_xliff_unit_state(xlf_path, anchor, new_status)
         self.book.write_text(xlf_rel, xlf_path.read_text(encoding="utf-8"), actor_id=self.book.actor_id)
+        self.book.save_local()
         self.state.status_message = f"Segment {anchor} set to '{new_status}'."
         return self.refresh()
+

@@ -191,6 +191,7 @@ class GovernanceSession:
             can_delegate=can_delegate,
         )
         self.book.grant_role(member)
+        self.book.save_local()
         if auto_commit:
             self.book.commit(f"Update permissions for {clean_actor}")
         self.refresh()
@@ -263,6 +264,7 @@ class GovernanceSession:
                 else SharedFolderPeerTransport(Path(clean_ep).resolve())
             )
             self.book.attach_peer(self.book.book_id, transport, auto_register=auto_register)
+            self.book.save_local()
 
         self.refresh()
         self.state.status_message = f"Peer '{clean_id}' saved."
@@ -275,6 +277,7 @@ class GovernanceSession:
         ]
         self.book.manifest["subscribers"] = subs
         self.book._persist_workspace_to_book_zip(datetime.now(timezone.utc).isoformat())
+        self.book.save_local()
         self.refresh()
         self.state.status_message = f"Peer '{peer_node_id}' removed."
         return self.state
@@ -405,6 +408,8 @@ class GovernanceSession:
         if commit_and_sync:
             self.book.commit(f"Revoke access for {rec.actor_id}")
             self.book.sync_now()
+        else:
+            self.book.save_local()
         self.refresh()
         self.state.status_message = f"Revoked access for '{rec.actor_id}'."
         return self.state
@@ -427,5 +432,6 @@ class GovernanceSession:
         if parsed is not None and not isinstance(parsed, dict):
             raise ValueError("config.yaml must be a YAML mapping (key: value).")
         self.book.write_text("config.yaml", content, actor_id=self.book.actor_id)
+        self.book.save_local()
         self.state.status_message = "Saved config.yaml"
         return self.refresh()
