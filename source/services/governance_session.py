@@ -20,7 +20,14 @@ from source.core.living_book import (
 
 from source.core.book.models import RevocationRecord
 
-VALID_ROLES = ("originator", "author", "translator", "editor", "publisher")
+VALID_ROLES = (
+    "originator",
+    "author",
+    "source_editor",
+    "translator",
+    "translation_editor",
+    "publisher",
+)
 
 @dataclass
 class GovernanceState:

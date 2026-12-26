@@ -16,12 +16,15 @@ from source.interfaces.gui.typst_highlight import register_typst_highlighter
 from source.services.author_session import AuthorSession
 from source.services.governance_session import GovernanceSession
 from source.services.translator_session import TranslatorSession
+from source.interfaces.gui.panels.review_panel import build_review_panel
+from source.services.review_session import ReviewSession
 from source.interfaces.ui_i18n import get_ui_lang, set_ui_lang, t
 
 
 def build_studio_ui(
     author_session: AuthorSession,
     translator_session: TranslatorSession,
+    review_session: ReviewSession,
     governance_session: GovernanceSession,
     *,
     on_switch_book: Callable[[Path, str], None] | None = None,
@@ -31,6 +34,7 @@ def build_studio_ui(
 
     author_session.open_book(online=True)
     translator_session.open_book(online=True)
+    review_session.open_book(online=True)
     governance_session.open_book(online=True)
 
     active_mode = {"tab": "author"}
@@ -87,6 +91,7 @@ def build_studio_ui(
             def _switch_actor(new_actor: str) -> None:
                 author_session.book.actor_id = new_actor
                 governance_session.state.actor_id = new_actor
+                review_handle.refresh()
                 gov_handle.refresh()
                 ui.notify(f"Aktive Actor: {new_actor}", type="info")
 
@@ -129,6 +134,7 @@ def build_studio_ui(
                     status_badge.set_text(governance_session.state.status_message)
                 author_handle.refresh()
                 translator_handle.refresh()
+                review_handle.refresh()
                 gov_handle.refresh()
                 ui.notify(status_badge.text, type="info")
 
@@ -139,11 +145,13 @@ def build_studio_ui(
     with ui.tabs(value="author", on_change=lambda e: active_mode.update(tab=e.value)).classes("w-full bg-slate-100") as tabs:
         author_tab = ui.tab("author", label=t("tab_author"), icon="edit_note")
         translator_tab = ui.tab("translator", label=t("tab_translator"), icon="translate")
+        review_tab = ui.tab("lector", label=t("tab_lector"), icon="rate_review")
         gov_tab = ui.tab("governance", label=t("tab_governance"), icon="admin_panel_settings")
 
     with ui.tab_panels(tabs, value="author").classes("w-full h-[calc(100vh-115px)] p-2"):
         author_handle = build_author_panel(author_tab, author_session, on_status=status_badge.set_text)
         translator_handle = build_translator_panel(translator_tab, translator_session, on_status=status_badge.set_text)
+        review_handle = build_review_panel(review_tab, review_session, on_status=status_badge.set_text)
         gov_handle = build_governance_panel(gov_tab, governance_session, on_status=status_badge.set_text)
 
     # --- Modal 2: First-Run Sync Wizard for Invited Copies ---
@@ -166,6 +174,7 @@ def build_studio_ui(
                 first_run_dialog.close()
                 author_handle.refresh()
                 translator_handle.refresh()
+                review_handle.refresh()
                 gov_handle.refresh()
                 status_badge.set_text(governance_session.state.status_message)
                 ui.notify(governance_session.state.status_message, type="positive")
@@ -197,10 +206,11 @@ def launch_nicegui_studio(
         "lb": LivingBook(book_path, node_id=effective_node, actor_id=actor_id),
     }
 
-    def _build_sessions(lb: LivingBook) -> tuple[AuthorSession, TranslatorSession, GovernanceSession]:
+    def _build_sessions(lb: LivingBook) -> tuple[AuthorSession, TranslatorSession, ReviewSession, GovernanceSession]:
         return (
             AuthorSession(lb, lang=source_lang),
             TranslatorSession(lb, tm_db_path, source_lang=source_lang, target_lang=target_lang),
+            ReviewSession(lb, source_lang=source_lang, target_lang=target_lang),
             GovernanceSession(lb),
         )
 
@@ -216,8 +226,8 @@ def launch_nicegui_studio(
 
     @ui.page("/")
     def index_page() -> None:
-        a_sess, t_sess, g_sess = sessions["current"]
-        build_studio_ui(a_sess, t_sess, g_sess, on_switch_book=_switch_book)
+        a_sess, t_sess, r_sess, g_sess = sessions["current"]
+        build_studio_ui(a_sess, t_sess, r_sess, g_sess, on_switch_book=_switch_book)
 
     ui.run(
         title=f"Book-Flow Studio ({book_path.stem})",

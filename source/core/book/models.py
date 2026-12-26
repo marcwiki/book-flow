@@ -137,28 +137,31 @@ def check_actor_permission(members: list[TeamMember], actor_id: str, rel_path: s
     member = next((m for m in members if m.actor_id == actor_id), None)
     if not member:
         return False
+    if rel_path == "review/comments.json":
+        return True
     if "originator" in member.roles:
         return True
-    if "translator" in member.roles:
+    if any(r in member.roles for r in ("translator", "translation_editor")):
         for lang in member.allowed_langs:
             if lang == "*" or rel_path.startswith(f"i18n/target_{lang}/"):
                 return True
     if rel_path.startswith("governance/"):
         return member.can_delegate
     if rel_path.startswith("typst/"):
-        return any(r in member.roles for r in ("author", "editor"))
+        return "author" in member.roles
     if rel_path.startswith("i18n/"):
-        if not any(r in member.roles for r in ("translator", "editor")):
+        if not any(r in member.roles for r in ("translator", "translation_editor")):
             return False
         if "*" in member.allowed_langs:
             return True
         parts = rel_path.split("/")
-        if len(parts) >= 2 and parts[1] in member.allowed_langs:
+        if len(parts) >= 2 and parts[1].removeprefix("target_") in member.allowed_langs:
             return True
         return False
     if rel_path == "config.yaml":
         return any(r in member.roles for r in ("publisher", "author"))
     return False
+
 
 def can_actor_produce_pod(members: list[TeamMember], actor_id: str) -> bool:
     """Only `originator` or `publisher` roles may generate Print-on-Demand (`pod`) deliverables."""
@@ -174,3 +177,52 @@ def build_actor_watermark(members: list[TeamMember], actor_id: str, book_id: str
     wm = WatermarkInfo.from_raw(f"INTERNAL COPY — {label}|ACTOR-{book_id}-{actor_id}")
     assert wm is not None
     return wm
+
+@dataclass
+class ReviewComment:
+    id: str
+    scope: str          # "source" | "translation"
+    lang: str           # e.g. "de", "en", "ru"
+    anchor: str         # block label or segment_key (e.g. "blk_a6527392ff91")
+    actor_id: str       # foreign key into governance/team.json
+    body: str
+    status: str = "open"  # "open" | "resolved"
+    created_at: str = ""
+
+def can_actor_comment(
+    members: list[TeamMember],
+    actor_id: str,
+    *,
+    scope: str,
+    lang: str,
+) -> None:
+    """
+    Validates whether `actor_id` may post review comments for `scope` ('source' | 'translation')
+    and `lang`. Raises `PermissionError` if disallowed.
+    """
+    member = next((m for m in members if m.actor_id == actor_id), None)
+    if not member:
+        raise PermissionError(f"Actor '{actor_id}' is not a team member.")
+
+    if "originator" in member.roles:
+        return
+
+    if scope == "source":
+        if not ({"author", "source_editor"} & set(member.roles)):
+            raise PermissionError(
+                f"Actor '{actor_id}' needs 'source_editor' or 'author' role to comment on source text."
+            )
+        return
+
+    if scope == "translation":
+        if not ({"translator", "translation_editor"} & set(member.roles)):
+            raise PermissionError(
+                f"Actor '{actor_id}' needs 'translation_editor' or 'translator' role to comment on translations."
+            )
+        if "*" not in member.allowed_langs and lang not in member.allowed_langs:
+            raise PermissionError(
+                f"Actor '{actor_id}' is not permitted for language '{lang}' (allowed: {member.allowed_langs})."
+            )
+        return
+
+    raise ValueError(f"Unsupported review scope: {scope}")
