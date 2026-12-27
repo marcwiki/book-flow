@@ -1,0 +1,133 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="03_role_author.typ" source-language="de" target-language="ru" datatype="plaintext">
+    <body>
+      <trans-unit id="blk_34f72615438a">
+        <source xml:lang="de">Der Autor: Schreiben im Web-Studio &amp; Offline in der Desktop-App</source>
+      </trans-unit>
+      <trans-unit id="blk_f0a9afb38b24:0">
+        <source xml:lang="de">Als Autor möchtest du dich voll auf deinen Text, deine Argumente und deine Dramaturgie konzentrieren – nicht auf Seitenumbrüche, Formatvorlagen oder kryptische Auszeichnungscodes.</source>
+      </trans-unit>
+      <trans-unit id="blk_f0a9afb38b24:1">
+        <source xml:lang="de">Wenn du in der *Book-Flow-Applikation* ein Buch- oder Serien-Objekt öffnest und darin die Rolle **Autor** innehast, blendet die Oberfläche automatisch alle fremden Werkzeuge (wie Shop-Preise oder fremde Zielsprachen) aus und zeigt dir genau deinen Schreib-Arbeitsplatz.</source>
+      </trans-unit>
+      <trans-unit id="blk_8edb206bdecf">
+        <source xml:lang="de">Zwei Arbeitsplätze, ein identisches Buch-Objekt</source>
+      </trans-unit>
+      <trans-unit id="blk_9670ca7b38c2">
+        <source xml:lang="de">Je nachdem, wo du gerade schreibst, arbeitest du an derselben Buchstruktur über zwei nahtlos verbundene Wege:</source>
+      </trans-unit>
+      <trans-unit id="blk_52ef10e74370:0">
+        <source xml:lang="de">- *Web-Studio im Browser:* Ideal am Schreibtisch oder bei der Zusammenarbeit im Team.</source>
+      </trans-unit>
+      <trans-unit id="blk_52ef10e74370:1">
+        <source xml:lang="de">Du meldest dich am Book-Flow-Server an, öffnest dein Buch-Objekt und jede Speicherung (`Ctrl+S`) synchronisiert deinen Text automatisch mit dem gemeinsamen Translation Memory. - *Tauri Desktop-App (Offline-Modus):* Ideal für unterwegs im Zug, im Flugzeug oder im Schreib-Retreat ohne Internetverbindung.</source>
+      </trans-unit>
+      <trans-unit id="blk_52ef10e74370:2">
+        <source xml:lang="de">Du öffnest deine lokale Buch-Kopie direkt auf dem Computer, schreibst und kompilierst das PDF in Sekundenbruchteilen lokal – und synchronisierst deine Änderungen später per Klick (`↑ Push`) zurück mit dem Server.</source>
+      </trans-unit>
+      <trans-unit id="blk_01af20f789b8.title">
+        <source xml:lang="de">Ein Erlebnis ohne Medienbruch</source>
+      </trans-unit>
+      <trans-unit id="blk_01af20f789b8:0">
+        <source xml:lang="de">Beide Arbeitsplätze nutzen exakt dieselbe Oberfläche, dieselben Tastenkürzel und dieselbe Typst-Satzmaschine.</source>
+      </trans-unit>
+      <trans-unit id="blk_01af20f789b8:1">
+        <source xml:lang="de">Du musst dich nicht umgewöhnen, wenn du zwischen Büro-Rechner und Laptop wechselst.</source>
+      </trans-unit>
+      <trans-unit id="blk_ee15a2550bd4">
+        <source xml:lang="de">Der Split-Screen-Arbeitsplatz im Alltag</source>
+      </trans-unit>
+      <trans-unit id="blk_13c2a9c0c1ca">
+        <source xml:lang="de">Nach dem Öffnen eines Kapitels teilt sich dein Bildschirm in zwei synchronisierte Hälften:</source>
+      </trans-unit>
+      <trans-unit id="blk_5e104d3ef44f:0">
+        <source xml:lang="de">1. *Kapitel-Navigation (links):* Zeigt alle `.typ`-Dateien deines Buches (`main.typ`, Vorwort, Kapitel).</source>
+      </trans-unit>
+      <trans-unit id="blk_5e104d3ef44f:1">
+        <source xml:lang="de">Ein gelber Punkt markiert ungespeicherte Änderungen.</source>
+      </trans-unit>
+      <trans-unit id="blk_5e104d3ef44f:2">
+        <source xml:lang="de">2. *Typst-Quelltext-Editor (Mitte):* Hebt Überschriften, Auszeichnungen (`*fett*`, `_kursiv_`), Aufzählungen und Makros farblich hervor.</source>
+      </trans-unit>
+      <trans-unit id="blk_5e104d3ef44f:3">
+        <source xml:lang="de">3. *Live-PDF-Vorschau (rechts):* Sobald du kurz innehältst, kompiliert das Buch-Objekt im Hintergrund seine Vorschau und zeigt dir exakt die gesetzten Buchseiten.</source>
+      </trans-unit>
+      <trans-unit id="blk_19a08f99898c.caption">
+        <source xml:lang="de">Der Autoren-Arbeitsplatz: Links der strukturierte Typst-Quelltext, rechts die unmittelbar gesetzte Buchseite.</source>
+      </trans-unit>
+      <trans-unit id="blk_a2315a87fbfc">
+        <source xml:lang="de">Bidirektionale 1-Klick-Synchronisation</source>
+      </trans-unit>
+      <trans-unit id="blk_abbe65efaaf9:0">
+        <source xml:lang="de">Bei langen Kapiteln verliert man leicht die Orientierung zwischen Manuskript und fertigem Umbruch.</source>
+      </trans-unit>
+      <trans-unit id="blk_abbe65efaaf9:1">
+        <source xml:lang="de">Deshalb sind Editor und PDF-Vorschau in beide Richtungen miteinander verbunden:</source>
+      </trans-unit>
+      <trans-unit id="blk_09f3acfe0134:0">
+        <source xml:lang="de">- *Vom Text zur Seite:* Klicke in einen beliebigen Absatz deines Typst-Textes (oder drücke `Ctrl+J`).</source>
+      </trans-unit>
+      <trans-unit id="blk_09f3acfe0134:1">
+        <source xml:lang="de">Die PDF-Vorschau scrollt sofort exakt auf die entsprechende Seite und hebt sie kurz hervor. - *Von der Seite zum Text:* Klicke direkt auf einen Satz in der PDF-Vorschau.</source>
+      </trans-unit>
+      <trans-unit id="blk_09f3acfe0134:2">
+        <source xml:lang="de">Der Editor springt an genau diese Textstelle – und wechselt bei Bedarf sogar automatisch in das richtige Kapitel, falls du auf eine Seite aus einem anderen Abschnitt geklickt hast.</source>
+      </trans-unit>
+      <trans-unit id="blk_3aaaed6193fe">
+        <source xml:lang="de">Schreibkomfort: Farben und Schriften anpassen</source>
+      </trans-unit>
+      <trans-unit id="blk_305c17bc5fd1:0">
+        <source xml:lang="de">Jeder schreibt anders – und abends braucht das Auge andere Kontraste als am helllichten Tag.</source>
+      </trans-unit>
+      <trans-unit id="blk_305c17bc5fd1:1">
+        <source xml:lang="de">Über die Schaltfläche *Aa Darstellung* oben rechts passt du deinen Arbeitsplatz jederzeit live an:</source>
+      </trans-unit>
+      <trans-unit id="blk_1600ae27de36:0">
+        <source xml:lang="de">- *Farbschemata:* Wechsle mit einem Klick zwischen *Hell* (klares Papier), *Sepia* (warme, augenschonende Cremetöne für lange Schreibphasen) und *Dunkel* (kontrastreicher Dark Mode). - *Schriftarten &amp; Schriftgrössen:* Wähle deine bevorzugte Schreibschrift (z.</source>
+      </trans-unit>
+      <trans-unit id="blk_1600ae27de36:1">
+        <source xml:lang="de">B. *JetBrains Mono*, *Fira Code* oder System-Monospace) und stelle die Schriftgrösse stufenlos ein.</source>
+      </trans-unit>
+      <trans-unit id="blk_1600ae27de36:2">
+        <source xml:lang="de">Deine Einstellungen bleiben automatisch im Browser bzw. in der Desktop-App gespeichert.</source>
+      </trans-unit>
+      <trans-unit id="blk_9ab0afd3648d.caption">
+        <source xml:lang="de">Individuelle Anpassung von Farbschema (Hell, Sepia, Dunkel) und Schriftgrösse über das Darstellungs-Menü.</source>
+      </trans-unit>
+      <trans-unit id="blk_4012fc7d45f7">
+        <source xml:lang="de">Schreiben ohne technische IDs (Label-freies Typst)</source>
+      </trans-unit>
+      <trans-unit id="blk_bd0158de652e:0">
+        <source xml:lang="de">Damit dein Buch später problemlos übersetzt und in EPUB, HTML oder Obsidian umgewandelt werden kann, brauchst du keine technischen Kennungen einzutippen.</source>
+      </trans-unit>
+      <trans-unit id="blk_bd0158de652e:1">
+        <source xml:lang="de">Schreibe einfach natürlichen Text:</source>
+      </trans-unit>
+      <trans-unit id="blk_3c645bef0f12">
+        <source xml:lang="de">- Überschriften beginnen mit `=`, `==` oder `===`. - Absätze werden durch eine Leerzeile getrennt. - Fussnoten setzt du direkt an Ort und Stelle mit `#footnote[{0}]`. - Hervorgehobene Kästen (wie Tipps oder Zusammenfassungen) fügst du mit `#summary-box(title: "Titel")[Inhalt]` ein.</source>
+      </trans-unit>
+      <trans-unit id="blk_3c645bef0f12~footnote0">
+        <source xml:lang="de">Dein Fussnotentext</source>
+      </trans-unit>
+      <trans-unit id="blk_3aa1de2d3981:0">
+        <source xml:lang="de">Beim Speichern (`Ctrl+S`) prüft der eingebaute *Tree-sitter-Linter* dein Manuskript auf Syntaxfehler (etwa vergessene Klammern) und vergibt im Hintergrund unsichtbare, inhaltsbasierte Kennungen für die Übersetzung.</source>
+      </trans-unit>
+      <trans-unit id="blk_3aa1de2d3981:1">
+        <source xml:lang="de">So bleibt dein Quelltext sauber und lesbar wie ein Notizbuch#footnote[{0}].</source>
+      </trans-unit>
+      <trans-unit id="blk_3aa1de2d3981~footnote0">
+        <source xml:lang="de">Falls du doch einmal einen festen Anker für Querverweise innerhalb des Buches benötigst, kannst du jederzeit ein eigenes Label wie `&lt;kapitel:einfuehrung&gt;` an eine Überschrift anfügen.</source>
+      </trans-unit>
+      <trans-unit id="blk_d52fbb271d73">
+        <source xml:lang="de">Offline schreiben und Kopien synchronisieren (Desktop-App)</source>
+      </trans-unit>
+      <trans-unit id="blk_89d49e72d887">
+        <source xml:lang="de">Wenn du in der *Book-Flow Desktop-App* arbeitest, stehen dir zusätzlich zu `Speichern (Ctrl+S)` zwei Synchronisations-Werkzeuge zur Verfügung, um deine lokale Buch-Kopie mit dem Server abzugleichen:</source>
+      </trans-unit>
+      <trans-unit id="blk_cc58a2fbe171">
+        <source xml:lang="de">- *↓ Pull (Vom Server aktualisieren):* Lädt vor einer Reise die neuesten Kapitelstände und eventuelle Lektorats-Korrekturen in deinen lokalen Buchordner. - *↑ Push (Auf Server hochladen):* Überträgt nach der Offline-Phase alle geänderten Kapitel gesammelt auf den Server, prüft sie mit dem Linter und aktualisiert das gemeinsame Translation Memory für dein Übersetzer-Team.</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

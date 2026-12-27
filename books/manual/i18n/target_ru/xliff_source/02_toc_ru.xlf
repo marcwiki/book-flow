@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="02_toc.typ" source-language="de" target-language="ru" datatype="plaintext">
+    <body>
+      <trans-unit id="h1-outline-main" approved="yes">
+        <source xml:lang="de">Inhalt</source>
+        <target xml:lang="ru" state="translated">Содержание</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

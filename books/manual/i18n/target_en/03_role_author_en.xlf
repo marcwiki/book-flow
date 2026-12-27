@@ -1,0 +1,156 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="03_role_author.typ" source-language="de" target-language="en" datatype="plaintext">
+    <body>
+      <trans-unit id="blk_34f72615438a" approved="yes">
+        <source xml:lang="de">Der Autor: Schreiben im Web-Studio &amp; Offline in der Desktop-App</source>
+        <target xml:lang="en" state="translated">The Author: Writing in the Web Studio &amp; Offline in the Desktop App</target>
+      </trans-unit>
+      <trans-unit id="blk_91dd821091dc:0" approved="yes">
+        <source xml:lang="de">Als Autor möchtest du dich voll auf deinen Text, deine Argumente und deine Dramaturgie konzentrieren – nicht auf Seitenumbrüche, Formatvorlagen oder kryptische Auszeichnungscodes.</source>
+        <target xml:lang="en" state="translated">As an author, you want to focus entirely on your text, your arguments, and your narrative structure—not on page breaks, style sheets, or cryptic markup codes.</target>
+      </trans-unit>
+      <trans-unit id="blk_91dd821091dc:1" approved="yes">
+        <source xml:lang="de">Wenn du in der *Book-Flow-Applikation* ein Buch- oder Serien-Objekt öffnest und darin die Rolle *Autor* innehast, blendet die Oberfläche automatisch alle fremden Werkzeuge (wie Shop-Preise oder fremde Zielsprachen) aus und zeigt dir genau deinen Schreib-Arbeitsplatz.</source>
+        <target xml:lang="en" state="translated">When you open a book or series object in the *Book Flow app* and have the *Author* role for that object, the interface automatically hides all unrelated tools (such as store prices or other target languages) and shows you exactly your writing workspace.</target>
+      </trans-unit>
+      <trans-unit id="blk_ecbb0e6a23d0" approved="yes">
+        <source xml:lang="de">Ein Studio für Desktop und Terminal</source>
+        <target xml:lang="en" state="translated">A Studio for Desktop and Terminal</target>
+      </trans-unit>
+      <trans-unit id="blk_0ce649466537" approved="yes">
+        <source xml:lang="de">Egal ob du am Schreibtisch oder unterwegs im Zug schreibst – du öffnest einfach deine `.book`-Datei mit *Book-Flow Studio* (`bookflow-book gui mein_buch.book`) oder direkt im Terminal (`bookflow-book author mein_buch.book`):</source>
+        <target xml:lang="en" state="translated">Whether you're writing at your desk or on the train—simply open your `.book` file with *Book-Flow Studio* (`bookflow-book gui my_book.book`) or directly in the terminal (`bookflow-book author my_book.book`):</target>
+      </trans-unit>
+      <trans-unit id="blk_fd1d02b23e91:0" approved="yes">
+        <source xml:lang="de">- *Grafisches Studio (Desktop &amp; Browser):* Bietet dir einen übersichtlichen Split-Screen mit Dateibaum (`+ Neu` für neue Kapitel oder eigene Stylesheets), Typst-Editor mit Syntax-Hervorhebung und sofortiger PDF-Vorschau (`Preview PDF`).</source>
+        <target xml:lang="en" state="translated">- *Graphics Studio (Desktop &amp; Browser):* Provides a clear split-screen view with a file tree (`+ New` for new chapters or custom stylesheets), a Typst editor with syntax highlighting, and an instant PDF preview (`Preview PDF`).</target>
+      </trans-unit>
+      <trans-unit id="blk_fd1d02b23e91:1" approved="yes">
+        <source xml:lang="de">Über den Sprachumschalter (`EN | DE | RU`) wechselst du die Oberfläche jederzeit in deine bevorzugte Sprache.</source>
+        <target xml:lang="en" state="translated">You can use the language selector (`EN | DE | RU`) to switch the interface to your preferred language at any time.</target>
+      </trans-unit>
+      <trans-unit id="blk_fd1d02b23e91:2" approved="yes">
+        <source xml:lang="de">- *Terminal-Cockpit (TUI):* Für konzentriertes, blitzschnelles Schreiben ohne Maus – komplett offline, mit denselben Tastenkürzeln (`Ctrl+S` zum Speichern, `Ctrl+P` für die PDF-Vorschau).</source>
+        <target xml:lang="en" state="translated">- *Terminal-Cockpit (TUI):* For focused, lightning-fast typing without a mouse—completely offline, with the same keyboard shortcuts (`Ctrl+S` to save, `Ctrl+P` for a PDF preview).</target>
+      </trans-unit>
+      <trans-unit id="blk_544899f21f7d.title">
+        <source xml:lang="de">Ein Erlebnis ohne Medienbruch</source>
+      </trans-unit>
+      <trans-unit id="blk_544899f21f7d:0">
+        <source xml:lang="de">Beide Oberflächen greifen auf exakt dieselbe `.book`-Datei und dieselbe Typst-Satzmaschine zu.</source>
+      </trans-unit>
+      <trans-unit id="blk_544899f21f7d:1">
+        <source xml:lang="de">Jede Vorschau, die du als Autor erzeugst, trägt automatisch ein dezentes internes Wasserzeichen mit deiner Kennung (`actor_id`), damit Entwürfe jederzeit eindeutig zuordenbar bleiben.</source>
+      </trans-unit>
+      <trans-unit id="blk_ee15a2550bd4">
+        <source xml:lang="de">Der Split-Screen-Arbeitsplatz im Alltag</source>
+      </trans-unit>
+      <trans-unit id="blk_13c2a9c0c1ca">
+        <source xml:lang="de">Nach dem Öffnen eines Kapitels teilt sich dein Bildschirm in zwei synchronisierte Hälften:</source>
+      </trans-unit>
+      <trans-unit id="blk_5e104d3ef44f:0">
+        <source xml:lang="de">1. *Kapitel-Navigation (links):* Zeigt alle `.typ`-Dateien deines Buches (`main.typ`, Vorwort, Kapitel).</source>
+      </trans-unit>
+      <trans-unit id="blk_5e104d3ef44f:1">
+        <source xml:lang="de">Ein gelber Punkt markiert ungespeicherte Änderungen.</source>
+      </trans-unit>
+      <trans-unit id="blk_5e104d3ef44f:2">
+        <source xml:lang="de">2. *Typst-Quelltext-Editor (Mitte):* Hebt Überschriften, Auszeichnungen (`*fett*`, `_kursiv_`), Aufzählungen und Makros farblich hervor.</source>
+      </trans-unit>
+      <trans-unit id="blk_5e104d3ef44f:3">
+        <source xml:lang="de">3. *Live-PDF-Vorschau (rechts):* Sobald du kurz innehältst, kompiliert das Buch-Objekt im Hintergrund seine Vorschau und zeigt dir exakt die gesetzten Buchseiten.</source>
+      </trans-unit>
+      <trans-unit id="blk_767ec8f78095.caption">
+        <source xml:lang="de">Der Autoren-Arbeitsplatz: Links der strukturierte Typst-Quelltext, rechts die unmittelbar gesetzte Buchseite.</source>
+      </trans-unit>
+      <trans-unit id="blk_a2315a87fbfc">
+        <source xml:lang="de">Bidirektionale 1-Klick-Synchronisation</source>
+      </trans-unit>
+      <trans-unit id="blk_abbe65efaaf9:0">
+        <source xml:lang="de">Bei langen Kapiteln verliert man leicht die Orientierung zwischen Manuskript und fertigem Umbruch.</source>
+      </trans-unit>
+      <trans-unit id="blk_abbe65efaaf9:1">
+        <source xml:lang="de">Deshalb sind Editor und PDF-Vorschau in beide Richtungen miteinander verbunden:</source>
+      </trans-unit>
+      <trans-unit id="blk_09f3acfe0134:0">
+        <source xml:lang="de">- *Vom Text zur Seite:* Klicke in einen beliebigen Absatz deines Typst-Textes (oder drücke `Ctrl+J`).</source>
+      </trans-unit>
+      <trans-unit id="blk_09f3acfe0134:1">
+        <source xml:lang="de">Die PDF-Vorschau scrollt sofort exakt auf die entsprechende Seite und hebt sie kurz hervor.</source>
+      </trans-unit>
+      <trans-unit id="blk_09f3acfe0134:2">
+        <source xml:lang="de">- *Von der Seite zum Text:* Klicke direkt auf einen Satz in der PDF-Vorschau.</source>
+      </trans-unit>
+      <trans-unit id="blk_09f3acfe0134:3">
+        <source xml:lang="de">Der Editor springt an genau diese Textstelle – und wechselt bei Bedarf sogar automatisch in das richtige Kapitel, falls du auf eine Seite aus einem anderen Abschnitt geklickt hast.</source>
+      </trans-unit>
+      <trans-unit id="blk_3aaaed6193fe">
+        <source xml:lang="de">Schreibkomfort: Farben und Schriften anpassen</source>
+      </trans-unit>
+      <trans-unit id="blk_305c17bc5fd1:0">
+        <source xml:lang="de">Jeder schreibt anders – und abends braucht das Auge andere Kontraste als am helllichten Tag.</source>
+      </trans-unit>
+      <trans-unit id="blk_305c17bc5fd1:1">
+        <source xml:lang="de">Über die Schaltfläche *Aa Darstellung* oben rechts passt du deinen Arbeitsplatz jederzeit live an:</source>
+      </trans-unit>
+      <trans-unit id="blk_1600ae27de36:0">
+        <source xml:lang="de">- *Farbschemata:* Wechsle mit einem Klick zwischen *Hell* (klares Papier), *Sepia* (warme, augenschonende Cremetöne für lange Schreibphasen) und *Dunkel* (kontrastreicher Dark Mode).</source>
+      </trans-unit>
+      <trans-unit id="blk_1600ae27de36:1">
+        <source xml:lang="de">- *Schriftarten &amp; Schriftgrössen:* Wähle deine bevorzugte Schreibschrift (z. B. *JetBrains Mono*, *Fira Code* oder System-Monospace) und stelle die Schriftgrösse stufenlos ein.</source>
+      </trans-unit>
+      <trans-unit id="blk_1600ae27de36:2">
+        <source xml:lang="de">Deine Einstellungen bleiben automatisch im Browser bzw. in der Desktop-App gespeichert.</source>
+      </trans-unit>
+      <trans-unit id="blk_9d12d7b177ec.caption">
+        <source xml:lang="de">Individuelle Anpassung von Farbschema (Hell, Sepia, Dunkel) und Schriftgrösse über das Darstellungs-Menü.</source>
+      </trans-unit>
+      <trans-unit id="blk_4012fc7d45f7">
+        <source xml:lang="de">Schreiben ohne technische IDs (Label-freies Typst)</source>
+      </trans-unit>
+      <trans-unit id="blk_bd0158de652e:0">
+        <source xml:lang="de">Damit dein Buch später problemlos übersetzt und in EPUB, HTML oder Obsidian umgewandelt werden kann, brauchst du keine technischen Kennungen einzutippen.</source>
+      </trans-unit>
+      <trans-unit id="blk_bd0158de652e:1">
+        <source xml:lang="de">Schreibe einfach natürlichen Text:</source>
+      </trans-unit>
+      <trans-unit id="blk_3c645bef0f12:0">
+        <source xml:lang="de">- Überschriften beginnen mit `=`, `==` oder `===`.</source>
+      </trans-unit>
+      <trans-unit id="blk_3c645bef0f12:1">
+        <source xml:lang="de">- Absätze werden durch eine Leerzeile getrennt.</source>
+      </trans-unit>
+      <trans-unit id="blk_3c645bef0f12:2">
+        <source xml:lang="de">- Fussnoten setzt du direkt an Ort und Stelle mit `#footnote[{0}]`.</source>
+      </trans-unit>
+      <trans-unit id="blk_3c645bef0f12:3">
+        <source xml:lang="de">- Hervorgehobene Kästen (wie Tipps oder Zusammenfassungen) fügst du mit `#summary-box(title: "Titel")[Inhalt]` ein.</source>
+      </trans-unit>
+      <trans-unit id="blk_3c645bef0f12~footnote0">
+        <source xml:lang="de">Dein Fussnotentext</source>
+      </trans-unit>
+      <trans-unit id="blk_3aa1de2d3981:0">
+        <source xml:lang="de">Beim Speichern (`Ctrl+S`) prüft der eingebaute *Tree-sitter-Linter* dein Manuskript auf Syntaxfehler (etwa vergessene Klammern) und vergibt im Hintergrund unsichtbare, inhaltsbasierte Kennungen für die Übersetzung.</source>
+      </trans-unit>
+      <trans-unit id="blk_3aa1de2d3981:1">
+        <source xml:lang="de">So bleibt dein Quelltext sauber und lesbar wie ein Notizbuch#footnote[{0}].</source>
+      </trans-unit>
+      <trans-unit id="blk_3aa1de2d3981~footnote0">
+        <source xml:lang="de">Falls du doch einmal einen festen Anker für Querverweise innerhalb des Buches benötigst, kannst du jederzeit ein eigenes Label wie `&lt;kapitel:einfuehrung&gt;` an eine Überschrift anfügen.</source>
+      </trans-unit>
+      <trans-unit id="blk_882ce787d104">
+        <source xml:lang="de">Offline schreiben und Kopien synchronisieren</source>
+      </trans-unit>
+      <trans-unit id="blk_05e5ba5128a7">
+        <source xml:lang="de">Da deine `.book`-Datei alle Kapitel, Bilder und Layout-Vorlagen in sich trägt, arbeitest du im Flugzeug oder im Schreib-Retreat völlig unabhängig vom Internet:</source>
+      </trans-unit>
+      <trans-unit id="blk_b94f84f31133:0">
+        <source xml:lang="de">- *Speichern (`Ctrl+S`):* Prüft dein Kapitel mit dem eingebauten *Tree-sitter-Linter* auf Syntaxfehler und sichert deinen Stand in der `.book`-Datei.</source>
+      </trans-unit>
+      <trans-unit id="blk_b94f84f31133:1">
+        <source xml:lang="de">- *Commit &amp; Sync:* Sobald du wieder verbunden bist, fasst ein Klick auf *Commit &amp; Sync* alle deine Änderungen als kompaktes Delta-Paket zusammen, legt es in die Ausgangswarteschlange (`Outbox`) für deine verbundenen Team-Kopien und holt gleichzeitig neue Übersetzungen oder Lektorats-Änderungen ab.</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

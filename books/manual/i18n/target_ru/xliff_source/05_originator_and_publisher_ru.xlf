@@ -1,0 +1,85 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="05_originator_and_publisher.typ" source-language="de" target-language="ru" datatype="plaintext">
+    <body>
+      <trans-unit id="blk_8afc0c964d27">
+        <source xml:lang="de">Urheber, Verleger &amp; der entkoppelte Buchshop</source>
+      </trans-unit>
+      <trans-unit id="blk_81232a88283e:0">
+        <source xml:lang="de">Während Autoren, Übersetzer und Lektoren am Inhalt und an den Sprachfassungen arbeiten, steuern **Urheber** und **Verleger** die Rechte am Werk, die Drucklegung und den Vertrieb.</source>
+      </trans-unit>
+      <trans-unit id="blk_81232a88283e:1">
+        <source xml:lang="de">Genau hier greift die strikte Trennung zwischen dem **Buch-Objekt** und dem **Buchshop-Objekt**.</source>
+      </trans-unit>
+      <trans-unit id="blk_a3185ebe7371">
+        <source xml:lang="de">Der Urheber: Souveränität über das Werk</source>
+      </trans-unit>
+      <trans-unit id="blk_465783ab151e:0">
+        <source xml:lang="de">Der **Urheber (Originator)** ist die oberste Instanz jedes Buch- und Serien-Objekts.</source>
+      </trans-unit>
+      <trans-unit id="blk_465783ab151e:1">
+        <source xml:lang="de">In seiner Perspektive der Applikation erscheint zusätzlich die **Team- und Rechteverwaltung**:</source>
+      </trans-unit>
+      <trans-unit id="blk_d6cfbc14a147">
+        <source xml:lang="de">- *Rollen berufen:* Der Urheber legt fest, welche Personen als Autor, Übersetzer (inklusive erlaubter Zielsprachen), Lektor oder Verleger am Buch mitwirken dürfen. - *Delegation steuern:* Er entscheidet, ob ein Co-Autor selbstständig weitere Übersetzer oder einen Verleger einladen darf oder ob jede Rollenvergabe beim Urheber bleibt. - *Urheberschaft sichern:* Alle Manuskripte und Übersetzungsdaten verbleiben unter der Kontrolle des Werk-Bündels – nichts wird ohne Freigabe veröffentlicht.</source>
+      </trans-unit>
+      <trans-unit id="blk_309a241ba25f">
+        <source xml:lang="de">Der Verleger: Marktreife, Print-on-Demand &amp; Shop-Anbindung</source>
+      </trans-unit>
+      <trans-unit id="blk_4ed51f5bd382">
+        <source xml:lang="de">Sobald ein Buch inhaltlich und sprachlich freigegeben ist, übernimmt der **Verleger (Publisher)** die Produktion und Verknüpfung mit dem Vertrieb:</source>
+      </trans-unit>
+      <trans-unit id="blk_d1f30f0fae10:0">
+        <source xml:lang="de">1. *Selbst-Darstellung auslösen:* Das Buch-Objekt erzeugt aus derselben Quelle alle Ausgaben – Lese-PDF, EPUB 3, HTML-Webseite, Obsidian-Vault sowie das druckfertige *Print-on-Demand-Innenleben* inklusive dynamisch berechnetem Buchrücken und Umschlag.</source>
+      </trans-unit>
+      <trans-unit id="blk_d1f30f0fae10:1">
+        <source xml:lang="de">2. *Buchshop-Objekt anbinden:* Der Verleger trägt das Buch mit Preis und Währung (z.</source>
+      </trans-unit>
+      <trans-unit id="blk_d1f30f0fae10:2">
+        <source xml:lang="de">B.</source>
+      </trans-unit>
+      <trans-unit id="blk_d1f30f0fae10:3">
+        <source xml:lang="de">CHF oder EUR) in den Katalog eines **Buchshop-Objekts** ein.</source>
+      </trans-unit>
+      <trans-unit id="blk_d1f30f0fae10:4">
+        <source xml:lang="de">3. *Aufträge überwachen:* Im Verleger-Cockpit (`/admin`) behält er alle digitalen Auslieferungen und Druckaufträge im Blick und kann fehlgeschlagene Aufträge mit einem Klick erneut anstossen.</source>
+      </trans-unit>
+      <trans-unit id="blk_e95fe3003303">
+        <source xml:lang="de">Der Buchshop &amp; das persönliche Kunden-Bücherregal</source>
+      </trans-unit>
+      <trans-unit id="blk_69984ce68d59:0">
+        <source xml:lang="de">Das **Buchshop-Objekt** (`/shop`) ist bewusst schlank gehalten: Es kennt keine Typst-Makros, keine XLIFF-Segmente und keine Satzregeln.</source>
+      </trans-unit>
+      <trans-unit id="blk_69984ce68d59:1">
+        <source xml:lang="de">Es präsentiert lediglich die zum Verkauf freigegebenen Buch- und Serien-Editionen, wickelt die Bezahlung über *Stripe* (z.</source>
+      </trans-unit>
+      <trans-unit id="blk_69984ce68d59:2">
+        <source xml:lang="de">B.</source>
+      </trans-unit>
+      <trans-unit id="blk_69984ce68d59:3">
+        <source xml:lang="de">Kreditkarte oder TWINT) ab und legt erworbene Titel im persönlichen **Kunden-Bücherregal** (`/library`) ab.</source>
+      </trans-unit>
+      <trans-unit id="blk_92655ee82156.title">
+        <source xml:lang="de">Personalisierte Auslieferung ohne DRM-Gängelung</source>
+      </trans-unit>
+      <trans-unit id="blk_92655ee82156:0">
+        <source xml:lang="de">Klickt ein Leser in seinem Bücherregal auf *PDF*, *EPUB* oder *Komplettpaket*, ruft der Shop das Buch-Objekt auf.</source>
+      </trans-unit>
+      <trans-unit id="blk_92655ee82156:1">
+        <source xml:lang="de">Dieses erzeugt innerhalb einer Sekunde eine frische Ausgabe mit einem dezenten, persönlichen Wasserzeichen (Name und Bestellnummer des Käufers) – ganz ohne lästige Kopierschutz-Software.</source>
+      </trans-unit>
+      <trans-unit id="blk_54bb4958336f.caption">
+        <source xml:lang="de">Direktvertrieb ohne Zwischenhändler: Öffentlicher Buchladen (/shop) und persönliches Kunden-Bücherregal (/library) mit On-Demand-Wasserzeichen.</source>
+      </trans-unit>
+      <trans-unit id="blk_ce807b43346f">
+        <source xml:lang="de">Ausblick: Vom Handbuch zur nächsten Ausbaustufe</source>
+      </trans-unit>
+      <trans-unit id="blk_5bde9f0c2985:0">
+        <source xml:lang="de">Mit den Kapiteln 1 bis 5 ist das Gesamtbild von Book-Flow vollständig beschrieben: Zwei souveräne Objekte (*Buch* und *Buchshop*), eine einheitliche Applikation für alle Rollen und ein durchgängiger Fluss vom ersten Satz bis zum Leser.</source>
+      </trans-unit>
+      <trans-unit id="blk_5bde9f0c2985:1">
+        <source xml:lang="de">In den abschliessenden Referenzkapiteln folgen die technische Einrichtung (inklusive Self-Hosting auf Ubuntu mit Docker und Caddy) sowie die Übersicht aller Typst- und Kommandozeilen-Werkzeuge.</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

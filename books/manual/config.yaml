@@ -1,0 +1,71 @@
+project:
+  book_prefix: "man"
+  source_dir: "src_de"
+
+segmentation:
+  de:
+    # 1. Mehrteilige & gängige deutsche Abkürzungen (inkl. nach Klammer wie "(z. B.")
+    - before: '(?:^|\s|\()(?:z|d|u|o|v|s|e|i)\.'
+      after: '\s+[Bhaäoueg]\.'
+      break: false
+
+    - before: '\b(?:z\.\s*B|d\.\s*h|u\.\s*a|o\.\s*ä|v\.\s*a|s\.\s*o|s\.\s*u|vs|usw|bzw|vgl|ca|etc|evtl|ggf|inkl|exkl|resp|Nr|Abs|Art|Abb|Tab|Kap|Bd|Hrsg|Aufl|Jg|S|Prof|Dr|Dipl|Ing|Mag|St|Str|Tel|Mio|Mrd|CHF|EUR|USD)\.'
+      after: '\s+'
+      break: false
+
+    # 2. Initialen (z. B. "J. W. Goethe" oder "K. N. Arepjew")
+    - before: '(?:^|\s)[A-ZÄÖÜ]\.'
+      after: '\s+[A-ZÄÖÜ]'
+      break: false
+
+    # 3. Doppelte Initialen ohne Leerzeichen (z. B. "J.W. Goethe")
+    - before: '(?:^|\s)[A-ZÄÖÜ]\.[A-ZÄÖÜ]\.'
+      after: '\s+'
+      break: false
+
+    # 4. Reguläre Satzenden (break: true)
+    - before: '[.!?…]+["»”)]*'
+      after: '\s+(?=[A-ZÄÖÜ0-9«„“—–-])'
+      break: true
+
+pod:
+  trim_width_mm: 148.0
+  trim_height_mm: 210.0
+  bleed_mm: 3.0
+  paper_thickness_mm: 0.11   # z.B. 100g/m² Werkdruckpapier
+
+targets:
+  - lang: "de"
+    outputs:
+      pdf: "../../out/manual/manual_de.pdf"
+      epub: "../../out/manual/manual_de.epub"
+      html: "../../out/manual/manual_de_html"
+      obsidian: "../../out/manual/manual_de_obsidian"
+
+  - lang: "en"
+    i18n_target_dir: "i18n/target_en"
+    bilingual_breakpoint: 640
+    outputs:
+      typst: "../../out/manual/manual_en_typst"
+      pdf: "../../out/manual/manual_en.pdf"
+      pdf_bilingual: "../../out/manual/manual_de-en.pdf"
+      epub: "../../out/manual/manual_en.epub"
+      epub_bilingual: "../../out/manual/manual_de-en.epub"
+      html: "../../out/manual/manual_en_html"
+      html_bilingual: "../../out/manual/manual_de-en_html"
+      obsidian: "../../out/manual/manual_en_obsidian"
+      obsidian_bilingual: "../../out/manual/manual_de-en_obsidian"
+
+  - lang: "ru"
+    i18n_target_dir: "i18n/target_ru"
+    bilingual_breakpoint: 640
+    outputs:
+      typst: "../../out/manual/manual_ru_typst"
+      pdf: "../../out/manual/manual_ru.pdf"
+      pdf_bilingual: "../../out/manual/manual_de-ru.pdf"
+      epub: "../../out/manual/manual_ru.epub"
+      epub_bilingual: "../../out/manual/manual_de-ru.epub"
+      html: "../../out/manual/manual_ru_html"
+      html_bilingual: "../../out/manual/manual_de-ru_html"
+      obsidian: "../../out/manual/manual_ru_obsidian"
+      obsidian_bilingual: "../../out/manual/manual_de-ru_obsidian"
