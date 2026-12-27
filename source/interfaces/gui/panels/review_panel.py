@@ -17,9 +17,9 @@ def build_review_panel(
     on_status: Callable[[str], None],
 ) -> StudioPanelHandle:
     """Builds Panel 4 (Lector & Review Comments) and returns its refresh handle."""
-    with ui.tab_panel(review_tab).classes("p-4 h-full overflow-hidden flex flex-col gap-3"):
+    with ui.tab_panel(review_tab).classes("p-4 w-full flex flex-col gap-3"):
         # --- Top Control Bar: Scope, Target Language & Chapter ---
-        with ui.row().classes("w-full items-center gap-4 bg-slate-50 p-2.5 rounded border"):
+        with ui.row().classes("w-full h-[-72vh] gap-4 items-stretch no-wrap"):
             scope_sel = ui.select(
                 options={
                     "source": t("review_scope_source"),
@@ -56,12 +56,12 @@ def build_review_panel(
             ).props("dense outlined").classes("w-56")
 
         # --- Main Split: Paragraphs/Segments (Left) vs. Comment Thread (Right) ---
-        with ui.row().classes("w-full flex-1 gap-4 overflow-hidden items-stretch"):
-            with ui.card().classes("w-3/5 h-full p-3 flex flex-col overflow-hidden"):
+        with ui.row().classes("w-full gap-4 items-stretch no-wrap").style("height: 72vh;"):
+            with ui.card().classes("flex-1 h-full p-3 overflow-hidden").style("display: flex; flex-direction: column;"):
                 ui.label(t("review_blocks_header")).classes("font-bold text-xs uppercase text-slate-500 mb-2")
                 items_col = ui.column().classes("w-full flex-1 overflow-y-auto gap-2 pr-1")
 
-            with ui.card().classes("w-2/5 h-full p-3 flex flex-col overflow-hidden"):
+            with ui.card().classes("w-96 h-full p-3 overflow-hidden").style("display: flex; flex-direction: column;"):
                 thread_title = ui.label("").classes("font-bold text-xs uppercase text-slate-500 mb-2")
                 thread_col = ui.column().classes("w-full flex-1 overflow-y-auto gap-2 pr-1")
                 ui.separator().classes("my-2")
@@ -69,6 +69,7 @@ def build_review_panel(
                 comment_inp = ui.textarea(placeholder=t("review_comment_ph")).props(
                     "outlined rows=3"
                 ).classes("w-full text-sm")
+
 
                 def _post_comment() -> None:
                     try:
@@ -159,7 +160,7 @@ def build_review_panel(
                             refresh()
                             on_status(review_session.state.status_message)
 
-                        ui.button(btn_lbl, on_click=_toggle_cmt).props("flat dense size=xs color=primary")
+                        ui.button(btn_lbl, on_click=_toggle_cmt).props("outline size=sm color=primary")
 
                     ui.label(cmt.body).classes("text-sm text-slate-800 whitespace-pre-wrap mt-1")
 

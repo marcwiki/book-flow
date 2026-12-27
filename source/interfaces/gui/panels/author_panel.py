@@ -54,7 +54,6 @@ def build_author_panel(
             options={
                 "chapter": t("cat_chapter", lang=author_session.lang),
                 "lib": t("cat_lib"),
-                "css": t("cat_css"),
             },
             value="chapter",
             label=t("file_type"),
@@ -100,6 +99,24 @@ def build_author_panel(
             ui.button(t("cancel"), on_click=rename_dialog.close).props("flat")
             ui.button("Rename", on_click=_confirm_rename).props("color=primary")
 
+    _rename_img_ref: str = ""
+    with ui.dialog() as rename_img_dialog, ui.card().classes("w-96 p-4 gap-3"):
+        ui.label("Rename Image").classes("font-bold text-base")
+        rn_img_name = ui.input("New image file name").classes("w-full")
+
+        def _confirm_rename_img() -> None:
+            try:
+                author_session.rename_image(_rename_img_ref, rn_img_name.value)
+                rename_img_dialog.close()
+                refresh()
+                on_status(author_session.state.status_message)
+                ui.notify(author_session.state.status_message, type="positive")
+            except Exception as exc:
+                ui.notify(str(exc), type="negative")
+
+        with ui.row().classes("w-full justify-end gap-2"):
+            ui.button(t("cancel"), on_click=rename_img_dialog.close).props("flat")
+            ui.button("Rename", on_click=_confirm_rename_img).props("color=primary")
 
     with ui.tab_panel(author_tab).classes("p-0 h-full"):
         with ui.splitter(value=24).classes("w-full h-full border rounded") as author_split:
@@ -302,17 +319,36 @@ def build_author_panel(
         images_container.clear()
         with images_container:
             if not st.images:
-                ui.label("(none)")
+                ui.label("(none)").classes("text-xs text-slate-400")
             for img in st.images:
                 snippet = f'#image("/{img}", width: 85%)'
-                ui.button(
-                    img,
-                    icon="content_copy",
-                    on_click=lambda s=snippet: (
-                        ui.clipboard.write(s),
-                        ui.notify(f"Copied: {s}", type="info"),
-                    ),
-                ).props("flat dense size=xs align=left color=dark").classes("w-full font-mono truncate")
+                with ui.row().classes("w-full items-center justify-between no-wrap gap-1"):
+                    ui.button(
+                        Path(img).name,
+                        icon="image",
+                        on_click=lambda s=snippet: (
+                            ui.clipboard.write(s),
+                            ui.notify(f"Copied: {s}", type="info"),
+                        ),
+                    ).props("flat dense align=left color=dark").classes("flex-1 text-xs font-mono truncate")
+
+                    def _open_rename_img(im=img) -> None:
+                        nonlocal _rename_img_ref
+                        _rename_img_ref = im
+                        rn_img_name.set_value(Path(im).name)
+                        rename_img_dialog.open()
+
+                    def _delete_img(im=img) -> None:
+                        try:
+                            author_session.delete_image(im)
+                            refresh()
+                            on_status(author_session.state.status_message)
+                            ui.notify(author_session.state.status_message, type="info")
+                        except Exception as exc:
+                            ui.notify(str(exc), type="negative")
+
+                    ui.button(icon="edit", on_click=_open_rename_img).props("flat dense size=xs")
+                    ui.button(icon="delete", on_click=_delete_img).props("flat dense size=xs color=negative")
 
     refresh()
     return StudioPanelHandle(refresh=refresh, save=save)

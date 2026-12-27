@@ -37,7 +37,7 @@ class AuthorState:
 class AuthorFileItem:
     rel_path: str      # e.g., "typst/src_de/01_first_page.typ", "typst/lib/theme.typ", "typst/lib/epub.css"
     display_name: str  # e.g., "01_first_page.typ" or "lib/theme.typ"
-    category: str      # "chapter" | "lib" | "css"
+    category: str      # "chapter" | "lib"
 
 class AuthorSession:
     """
@@ -259,24 +259,20 @@ class AuthorSession:
         category: str = "chapter",
         initial_heading: str = "New Chapter",
     ) -> AuthorState:
-        """Creates a new chapter (`chapter`), layout library module (`lib`), or stylesheet (`css`)."""
+        """Creates a new chapter (`chapter`) or Typst layout library module (`lib`)."""
         clean = filename.strip()
         if not clean:
             raise ValueError("File name must not be empty.")
+        if category not in ("chapter", "lib"):
+            raise ValueError(f"Unsupported file category for Author Studio: '{category}'")
 
-        if category == "css":
-            if not clean.endswith(".css"):
-                clean += ".css"
-            rel_path = f"typst/lib/{clean}"
-            template = f"/* {clean} — Book-Flow HTML/EPUB Stylesheet */\nbody {{\n  line-height: 1.6;\n}}\n"
-        elif category == "lib":
-            if not clean.endswith(".typ"):
-                clean += ".typ"
+        if not clean.endswith(".typ"):
+            clean += ".typ"
+
+        if category == "lib":
             rel_path = f"typst/lib/{clean}"
             template = f"// {clean} — Book-Flow Typst Layout Module\n"
         else:
-            if not clean.endswith(".typ"):
-                clean += ".typ"
             rel_path = f"{self._src_rel_dir}/{clean}"
             slug = clean.removesuffix(".typ").replace("-", "_")
             template = f"= {initial_heading} <sec_{slug}>\n\n"
@@ -285,11 +281,13 @@ class AuthorSession:
             raise FileExistsError(f"File already exists: {rel_path}")
 
         self.book.write_text(rel_path, template)
+        self.book.save_local()
         self._refresh_tree()
         self._sync_workspace_flags()
         self.select_file(rel_path)
         self.state.status_message = f"Created: {rel_path}"
         return self.state
+
 
     def next_file(self) -> AuthorState:
         if not self.state.files:
@@ -550,3 +548,58 @@ class AuthorSession:
         self.state.status_message = f"Added image: /images/{clean}"
         return self.state
 
+    def rename_image(self, old_img_ref: str, new_filename: str) -> AuthorState:
+        """Renames an image under `typst/images/` and updates `/images/<old>` references in `.typ` files."""
+        old_name = Path(old_img_ref).name
+        clean = Path(new_filename.strip()).name
+        if not clean:
+            raise ValueError("New image filename must not be empty.")
+        if "." not in clean and "." in old_name:
+            clean += Path(old_name).suffix
+
+        old_rel = f"typst/images/{old_name}"
+        new_rel = f"typst/images/{clean}"
+        if old_rel == new_rel:
+            return self.state
+
+        src_file = self.book.workspace_dir / old_rel
+        if not src_file.is_file():
+            raise FileNotFoundError(f"Image not found: {old_rel}")
+        if (self.book.workspace_dir / new_rel).exists():
+            raise FileExistsError(f"Target image already exists: {new_rel}")
+
+        self.book.write_bytes(new_rel, src_file.read_bytes())
+        self.book.delete_file(old_rel)
+
+        # Update `/images/<old_name>` references in writable `.typ` files
+        typst_root = self.book.workspace_dir / "typst"
+        if typst_root.is_dir():
+            for typ_path in sorted(typst_root.rglob("*.typ")):
+                rel_typ = typ_path.relative_to(self.book.workspace_dir).as_posix()
+                if not self.book.can_actor_modify(self.book.actor_id, rel_typ):
+                    continue
+                txt = typ_path.read_text(encoding="utf-8")
+                if f"/images/{old_name}" in txt:
+                    self.book.write_text(rel_typ, txt.replace(f"/images/{old_name}", f"/images/{clean}"))
+
+        self.book.save_local()
+        self._refresh_tree()
+        if self.state.active_file:
+            self.select_file(self.state.active_file)
+        self._sync_workspace_flags()
+        self.state.status_message = f"Renamed image to: /images/{clean}"
+        return self.state
+
+    def delete_image(self, img_ref: str) -> AuthorState:
+        """Deletes an image under `typst/images/` and persists locally."""
+        old_name = Path(img_ref).name
+        rel_path = f"typst/images/{old_name}"
+        if not (self.book.workspace_dir / rel_path).is_file():
+            raise FileNotFoundError(f"Image not found: {rel_path}")
+
+        self.book.delete_file(rel_path)
+        self.book.save_local()
+        self._refresh_tree()
+        self._sync_workspace_flags()
+        self.state.status_message = f"Deleted image: /images/{old_name}"
+        return self.state

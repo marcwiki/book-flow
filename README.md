@@ -55,11 +55,11 @@ pip install -e ".[desktop,tui,server]".
 
 Create your first book or open the included sample manual (books/manual):
 ```bash
-# Pack the sample manual into a portable .book archive
-bookflow-book pack books/manual --out out/manual.book
+# Pack the sample manual_ into a portable .book archive
+bookflow-book pack books/manual_ --out out/manual_.book
 
 # Launch the graphical Book-Flow Studio (Author, Translator & Governance in one window)
-bookflow-book gui out/manual.book
+bookflow-book gui out/manual_.book
 ```
 
 ## Workflows by Role
@@ -154,10 +154,19 @@ bookflow-server
 ```
 ## Administrator & Developer Reference
 
+### Local Workspace Artifacts (`.queue` & Cross-Book `.tm.sqlite3`)
+
+Alongside a portable `.book` archive, Book-Flow maintains two lightweight local companion artifacts in the working directory:
+* **`<book>.queue/` (Decentralized Outbox Queue)**: When you run Commit & Sync, LivingBook packages only changed files into signed/hashed delta ZIPs (delta_<id>.zip) queued per subscribed peer node. Offline peers receive their queued deltas automatically on the next sync without data loss.
+* **`*.tm.sqlite3` (Cross-Book Translation Memory)**: Every translated segment is stored in a local SQLite database split into per-book segment states (book_translations) and a shared cross-book language-pair memory (tm_entries).
+  * **Series & Multi-Book Reuse**: Translating multiple volumes or manuals in the same workspace automatically surfaces 100% exact matches and fuzzy matches across all books.
+  * **Zero-Dependency Portability:** Whenever segments are saved in Translator Studio, Book-Flow also updates the bundled XLIFF 1.2 files (`i18n/target_<lang>/*.xlf`) inside the .book archive—so any collaborator can open the .book standalone without needing your local `.tm.sqlite3` file.
+
 ### CLI Commands
 
 * `bookflow-book new "<title>"` — Create a new `.book` archive with originator rights.
 * `bookflow-book pack <dir>` — Pack an existing book folder into a `.book` archive.
+* `bookflow-book unpack out/manual.book --out books/manual` — Unpack a `.book`-package into a directory (only `originator` & `publisher`)
 * `bookflow-book gui <file.book>` — Open the graphical Studio (Author, Translator, Governance).
 * `bookflow-book author <file.book>` — Open the terminal Author cockpit.
 * `bookflow-book translator <file.book>` — Open the terminal CAT Translator cockpit.
@@ -186,7 +195,7 @@ bookflow-server
 * `source/services/` — Framework-agnostic presenters (`AuthorSession`, `TranslatorSession`, `GovernanceSession`, `ShopSession`), SQLite TM, and fulfillment workers.
 * `source/interfaces/` — CLIs (`cli_book.py`, `cli_shop.py`), FastAPI server (`webhook_server.py`), NiceGUI (`gui/`), Textual (`tui/`), and Stripe/Gelato/Lulu adapters.
 * `source/assets/` — Embedded Typst templates and unified CSS stylesheet.
-* `books/manual/` & `tests/` — Sample book and automated pytest suite.
+* `books/manual_/` & `tests/` — Sample book and automated pytest suite.
 
 ---
 

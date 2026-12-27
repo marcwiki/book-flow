@@ -19,9 +19,14 @@ def build_translator_panel(
     with ui.tab_panel(translator_tab).classes("p-0 h-full"):
         with ui.splitter(value=52).classes("w-full h-full border rounded") as cat_split:
             with cat_split.before:
-                with ui.column().classes("w-full h-full p-3 gap-2 overflow-y-auto"):
+                with ui.column().classes("w-full h-full p-3 gap-2"):
                     with ui.row().classes("w-full items-center justify-between"):
-                        ui.label(t("segments_header", src=translator_session.source_lang, tgt=translator_session.target_lang)
+                        ui.label(
+                            t(
+                                "segments_header",
+                                src=translator_session.source_lang,
+                                tgt=translator_session.target_lang,
+                            )
                         ).classes("font-bold text-sm text-slate-700")
                         chapter_select = ui.select(
                             options=translator_session.state.chapter_stems or ["main"],
@@ -29,8 +34,8 @@ def build_translator_panel(
                             on_change=lambda e: _select_chapter(str(e.value)),
                         ).props("dense outlined").classes("w-48")
 
-
-                    segments_col = ui.column().classes("w-full gap-1.5")
+                    with ui.scroll_area().classes("w-full flex-1 pr-1") as seg_scroll:
+                        segments_col = ui.column().classes("w-full gap-1.5")
 
             with cat_split.after:
                 with ui.column().classes("w-full h-full p-3 gap-3"):
@@ -134,6 +139,18 @@ def build_translator_panel(
                             on_click=lambda txt=match.target_text: cat_editor.set_value(txt),
                         ).props("flat dense size=xs color=primary")
                     ui.label(match.target_text).classes("text-xs text-slate-800 mt-1")
+
+        if st.segments:
+            weights = [
+                1.0 + len(s.source_text) / 90.0 + (1.0 + len(s.target_text) / 90.0 if s.target_text else 0.0)
+                for s in st.segments
+            ]
+            total_w = sum(weights)
+            center_w = sum(weights[: st.selected_index]) + weights[st.selected_index] * 0.5
+            viewport_w = 7.0  # entspricht ca. 3–4 sichtbaren Karten im Fenster
+            scrollable_w = max(1.0, total_w - viewport_w)
+            ratio = max(0.0, min(1.0, (center_w - viewport_w * 0.5) / scrollable_w))
+            seg_scroll.scroll_to(percent=ratio)
 
     refresh()
     return StudioPanelHandle(refresh=refresh, save=save)
