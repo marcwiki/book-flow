@@ -1,7 +1,9 @@
 project:
   book_prefix: "man"
   source_dir: "src_de"
+  i18n_source_dir: "i18n/source"
 
+segmentation:
 segmentation:
   de:
     # 1. Mehrteilige & gängige deutsche Abkürzungen (inkl. nach Klammer wie "(z. B.")

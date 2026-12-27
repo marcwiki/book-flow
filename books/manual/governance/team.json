@@ -1,0 +1,19 @@
+{
+  "members": [
+    {
+      "actor_id": "originator@bookflow.local",
+      "display_name": "Originator",
+      "roles": [
+        "originator",
+        "author",
+        "translator",
+        "editor",
+        "publisher"
+      ],
+      "allowed_langs": [
+        "*"
+      ],
+      "can_delegate": true
+    }
+  ]
+}
