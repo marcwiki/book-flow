@@ -42,28 +42,37 @@ class BookContainer:
             for child in book_dir.iterdir():
                 if child.is_dir() and child.name.startswith("src_"):
                     shutil.copytree(child, stage / "typst" / child.name, dirs_exist_ok=True)
+                elif child.is_dir() and child.name == "lib":
+                    shutil.copytree(child, stage / "typst" / "lib", dirs_exist_ok=True)
                 elif child.is_dir() and child.name == "images":
                     shutil.copytree(child, stage / "typst" / "images", dirs_exist_ok=True)
                 elif child.is_dir() and child.name == "i18n":
                     shutil.copytree(child, stage / "i18n", dirs_exist_ok=True)
+                elif child.is_dir() and child.name == "review":
+                    shutil.copytree(child, stage / "review", dirs_exist_ok=True)
 
             if typst_lib_dir and Path(typst_lib_dir).is_dir():
-                for typ in Path(typst_lib_dir).glob("*.typ"):
-                    shutil.copy2(typ, stage / "typst" / "lib" / typ.name)
+                for typ in Path(typst_lib_dir).glob("*"):
+                    if typ.is_file():
+                        shutil.copy2(typ, stage / "typst" / "lib" / typ.name)
 
-            team_members = team or [
-                TeamMember(
-                    actor_id="originator@local",
-                    display_name="Originator",
-                    roles=["originator", "author", "translator", "editor", "publisher"],
-                    allowed_langs=["*"],
-                    can_delegate=True,
+            existing_gov = book_dir / "governance"
+            if team is None and existing_gov.is_dir() and (existing_gov / "team.json").is_file():
+                shutil.copytree(existing_gov, stage / "governance", dirs_exist_ok=True)
+            else:
+                team_members = team or [
+                    TeamMember(
+                        actor_id="originator@local",
+                        display_name="Originator",
+                        roles=["originator", "author", "source_editor", "translator", "translation_editor", "publisher"],
+                        allowed_langs=["*"],
+                        can_delegate=True,
+                    )
+                ]
+                (stage / "governance" / "team.json").write_text(
+                    json.dumps({"members": [asdict(m) for m in team_members]}, indent=2),
+                    encoding="utf-8",
                 )
-            ]
-            (stage / "governance" / "team.json").write_text(
-                json.dumps({"members": [asdict(m) for m in team_members]}, indent=2),
-                encoding="utf-8",
-            )
 
             file_hashes: dict[str, dict[str, str]] = {}
             for fp in sorted(stage.rglob("*")):

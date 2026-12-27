@@ -241,6 +241,25 @@ class LivingBook:
         self.deleted_paths.discard(rel_path)
         return rec
 
+    def write_bytes(self, rel_path: str, content: bytes, actor_id: str | None = None) -> WorkspaceFileRecord:
+        """Writes or updates a binary file in the active workspace and marks it `updated`."""
+        who = actor_id or self.actor_id
+        if not self.can_actor_modify(who, rel_path):
+            raise PermissionError(f"Actor '{who}' is not permitted to modify '{rel_path}'.")
+        dst = self.workspace_dir / rel_path
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(content)
+        rec = WorkspaceFileRecord(
+            path=rel_path,
+            sha256=_sha256_bytes(content),
+            state="updated",
+            updated_at=_utc_now(),
+            updated_by=who,
+        )
+        self.records[rel_path] = rec
+        self.deleted_paths.discard(rel_path)
+        return rec
+
     def delete_file(self, rel_path: str, actor_id: str | None = None) -> None:
         who = actor_id or self.actor_id
         if not self.can_actor_modify(who, rel_path):

@@ -216,3 +216,25 @@ def test_pod_restricted_to_publisher_and_member_builds_carry_actor_watermark(tmp
         reader = PdfReader(str(pdf_path))
         full_text = "\n".join(page.extract_text() or "" for page in reader.pages)
         assert "translator@uk.co" in full_text
+
+def test_author_session_uploads_binary_image_and_syncs_delta(tmp_path: Path) -> None:
+    from source.core.book.container import BookContainer
+    from source.core.living_book import LivingBook
+    from source.services.author_session import AuthorSession
+
+    book_path = tmp_path / "img_book.book"
+    BookContainer.create_new_book(
+        "Image Book",
+        out_path=book_path,
+        originator_name="Marc",
+        originator_email="marc@verlag.ch",
+        source_lang="de",
+    )
+
+    png_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+    with LivingBook(book_path, node_id="marc@verlag.ch", actor_id="marc@verlag.ch") as lb:
+        sess = AuthorSession(lb, lang="de")
+        sess.open_book(online=False)
+        sess.add_image("diagram.png", png_bytes)
+        assert "images/diagram.png" in sess.state.images
+        assert (lb.workspace_dir / "typst" / "images" / "diagram.png").read_bytes() == png_bytes

@@ -8,6 +8,7 @@ import socket
 import sys
 import json
 import zipfile
+import shutil
 
 from source.core.config import get_settings
 from source.core.fulfillment import WatermarkInfo
@@ -75,16 +76,22 @@ def main(argv: list[str] | None = None) -> int:
 
     # --- 1. pack ---
     pack_p = sub.add_parser("pack", help="Pack a book directory into a portable `.book` archive")
-    pack_p.add_argument("book_dir", help="Path to the source book directory (e.g. books/manual)")
+    pack_p.add_argument("book_dir", help="Path to the source book directory (e.g. books/manual_)")
     pack_p.add_argument("--out", default=None, help="Output `.book` file path (default: <book_id>.book)")
     pack_p.add_argument("--series", default="", help="Optional series_id shared across multiple volumes")
     pack_p.add_argument("--originator", default=_resolve_actor_id(), help="Actor email/ID of the book originator")
 
-    # --- 2. status ---
+    # --- 2. unpack ---
+    unp = sub.add_parser("unpack", help="Unpack a `.book` archive into a local project folder (originator/publisher only)")
+    unp.add_argument("book_file", help="Path to the `.book` file")
+    unp.add_argument("--out", required=True, help="Target project directory (e.g. books/manual_)")
+    unp.add_argument("--actor", default=None, help="Actor ID (auto-detected if omitted)")
+
+    # --- 3. status ---
     status_p = sub.add_parser("status", help="Inspect manifest, team roles, and pending queues of a `.book` file")
     status_p.add_argument("book_file", help="Path to the `.book` file")
 
-    # --- 3. sync ---
+    # --- 4. sync ---
     sync_p = sub.add_parser("sync", help="Consume inbox deltas and pull/dequeue from registered peer outboxes")
     sync_p.add_argument("book_file", help="Path to the local `.book` file")
     sync_p.add_argument("--node-id", default=_default_node_id(), help="Unique identifier for this replica node")
@@ -103,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     sync_p.add_argument("--offline", action="store_true", help="Only consume local inbox without polling peers")
 
-    # --- 4. render ---
+    # --- 5. render ---
     render_p = sub.add_parser("render", help="Render a deliverable (PDF / Typst) directly from a `.book` archive")
     render_p.add_argument("book_file", help="Path to the `.book` file")
     render_p.add_argument("--out-dir", default="out", help="Output directory (default: out)")
@@ -112,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     render_p.add_argument("--watermark", default=None, help="Optional watermark 'Buyer Name|ORDER-ID'")
     render_p.add_argument("--actor", default=None, help="Actor ID rendering the deliverable (auto-detected if omitted)")
 
-    # --- 5. translator ---
+    # --- 6. translator ---
     studio_p = sub.add_parser(
         "translator",
         help="Launch keyboard-driven Textual TUI studio with SumatraPDF live preview",
@@ -141,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     studio_p.add_argument("--offline", action="store_true", help="Do not poll peers on startup")
 
-    # --- 6. author ---
+    # --- 7. author ---
     author_p = sub.add_parser(
         "author",
         help="Launch dedicated Typst authoring TUI with live AST linting and SumatraPDF preview",
@@ -164,13 +171,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     author_p.add_argument("--offline", action="store_true", help="Do not poll peers on startup")
 
-    # --- 7. reviewer ---
+    # --- 8. reviewer ---
     rev_p = sub.add_parser("review", help="Open the Textual Lector & Review TUI on a `.book` file")
     rev_p.add_argument("book_file", help="Path to the `.book` file")
     rev_p.add_argument("--actor", default=None, help="Actor ID (auto-detected if omitted)")
     rev_p.add_argument("--target-lang", default="en", help="Target language for translation review (default: en)")
 
-    # --- 8. gui ---
+    # --- 9. gui ---
     gui_p = sub.add_parser("gui", help="Launch NiceGUI visual Studio (Author + Translator)")
     gui_p.add_argument("book_file", help="Path to the local `.book` file")
     gui_p.add_argument("--tm-db", default=None, help="Path to SQLite TM DB")
@@ -180,14 +187,14 @@ def main(argv: list[str] | None = None) -> int:
     gui_p.add_argument("--target-lang", default=None)
     gui_p.add_argument("--browser", action="store_true", help="Open in browser instead of native window")
 
-    # --- 9. governance ---
+    # --- 10. governance ---
     gov_p = sub.add_parser("governance", help="Manage team roles & permissions on a `.book` archive")
     gov_p.add_argument("book_file", help="Path to the local `.book` file")
     gov_p.add_argument("--node-id", default=_default_node_id())
     gov_p.add_argument("--actor", default=None)
     gov_p.add_argument("--offline", action="store_true")
 
-    # --- 10. new ---
+    # --- 11. new ---
     new_p = sub.add_parser("new", help="Create a brand-new `.book` archive from title and originator details")
     new_p.add_argument("title", help='Book title (e.g. "asdf")')
     new_p.add_argument("--author", required=True, help='Originator display name (e.g. "Marc")')
@@ -196,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
     new_p.add_argument("--out", default=None, help="Output `.book` path (default: out/<slug>.book)")
     new_p.add_argument("--series", default="", help="Optional series_id")
 
-    # --- 11. invite ---
+    # --- 12. invite ---
     inv_p = sub.add_parser("invite", help="Invite a team member and export a ready-to-send `.book` copy")
     inv_p.add_argument("book_file", help="Path to your `.book` archive")
     inv_p.add_argument("--name", required=True, help='Invitee display name (e.g. "Publisher X")')
@@ -207,12 +214,29 @@ def main(argv: list[str] | None = None) -> int:
     inv_p.add_argument("--my-endpoint", default="", help="Your sync folder path or HTTP URL for automatic delta sync")
     inv_p.add_argument("--actor", default=None, help="Your own actor_id (auto-detected if omitted)")
 
-    # --- 12. revoke ---
+    # --- 13. revoke ---
     rev_p = sub.add_parser("revoke", help="Revoke/offboard a team member and cut off their sync queue")
     rev_p.add_argument("book_file", help="Path to your `.book` archive")
     rev_p.add_argument("--email", required=True, help="Email / actor_id of the member to revoke")
     rev_p.add_argument("--reason", default="", help="Optional audit reason for revocation")
     rev_p.add_argument("--actor", default=None, help="Your own actor_id (auto-detected if omitted)")
+
+    # --- 14. xliff
+    xlf_p = sub.add_parser("xliff", help="Export or import XLIFF 1.2 files for external CAT tools (e.g. OmegaT)")
+    xlf_sub = xlf_p.add_subparsers(dest="xliff_action", required=True)
+
+    xlf_exp = xlf_sub.add_parser("export", help="Export chapter XLIFF 1.2 files from a `.book` archive")
+    xlf_exp.add_argument("book_file", help="Path to the `.book` file")
+    xlf_exp.add_argument("--target-lang", required=True, help="Target language code (e.g. en, ru)")
+    xlf_exp.add_argument("--out", required=True, help="Output directory for `.xlf` files")
+    xlf_exp.add_argument("--actor", default=None, help="Actor ID (auto-detected if omitted)")
+
+    xlf_imp = xlf_sub.add_parser("import", help="Import translated XLIFF 1.2 files back into a `.book` archive")
+    xlf_imp.add_argument("book_file", help="Path to the `.book` file")
+    xlf_imp.add_argument("xliff_dir", help="Directory containing translated `*_` + `<lang>.xlf` files")
+    xlf_imp.add_argument("--target-lang", required=True, help="Target language code (e.g. en, ru)")
+    xlf_imp.add_argument("--actor", default=None, help="Actor ID (auto-detected if omitted)")
+
 
     args = parser.parse_args(argv)
     settings = get_settings()
@@ -243,6 +267,72 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f"[PACK] Created self-contained book archive: {packed}")
         return 0
+
+    if args.command == "unpack":
+        book_path = Path(args.book_file).resolve()
+        if not book_path.is_file():
+            print(f"[ERROR] .book file not found: '{args.book_file}'", file=sys.stderr)
+            return 1
+
+        actor_id = _resolve_actor_id(book_path, args.actor)
+        with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:
+            lb.startup(online=False)
+            members = lb.get_team_members()
+            me = next((m for m in members if m.actor_id == actor_id), None)
+            roles = set(me.roles) if me else set()
+            if not ({"originator", "publisher"} & roles):
+                print(
+                    f"[ERROR] Actor '{actor_id}' requires 'originator' or 'publisher' role to unpack.",
+                    file=sys.stderr,
+                )
+                return 1
+
+            out_dir = Path(args.out).resolve()
+            out_dir.mkdir(parents=True, exist_ok=True)
+            ws = lb.workspace_dir
+
+            # 1. typst/src_<lang> -> <out>/src_<lang>, typst/lib -> <out>/lib, typst/images -> <out>/images
+            typst_root = ws / "typst"
+            if typst_root.is_dir():
+                for sub_dir in sorted(typst_root.iterdir()):
+                    if sub_dir.is_dir():
+                        dst_sub = out_dir / sub_dir.name
+                        if dst_sub.exists():
+                            shutil.rmtree(dst_sub)
+                        shutil.copytree(sub_dir, dst_sub)
+
+            # 2. i18n/target_* -> <out>/i18n/target_*
+            i18n_root = ws / "i18n"
+            if i18n_root.is_dir():
+                dst_i18n = out_dir / "i18n"
+                if dst_i18n.exists():
+                    shutil.rmtree(dst_i18n)
+                shutil.copytree(i18n_root, dst_i18n)
+
+            # 3. config.yaml -> <out>/config.yaml
+            cfg_file = ws / "config.yaml"
+            if cfg_file.is_file():
+                shutil.copy2(cfg_file, out_dir / "config.yaml")
+
+            # 4. Unpack `governance/` (`team.json`, `revoked.json`, etc.)
+            gov_root = ws / "governance"
+            if gov_root.is_dir():
+                dst_gov = out_dir / "governance"
+                if dst_gov.exists():
+                    shutil.rmtree(dst_gov)
+                shutil.copytree(gov_root, dst_gov)
+
+            # 5. Unpack `review/` (`comments.json`)
+            rev_root = ws / "review"
+            if rev_root.is_dir():
+                dst_rev = out_dir / "review"
+                if dst_rev.exists():
+                    shutil.rmtree(dst_rev)
+                shutil.copytree(rev_root, dst_rev)
+
+        print(f"[unpack] Unpacked '{book_path.name}' -> '{out_dir}' (by {actor_id}).")
+        return 0
+
 
     if args.command == "status":
         book_path = Path(args.book_file).resolve()
@@ -496,6 +586,58 @@ def main(argv: list[str] | None = None) -> int:
             gov.revoke_member(args.email, reason=args.reason, commit_and_sync=True)
             print(f"[REVOKE] Offboarded '{args.email}' (queue cut off, team updated).")
         return 0
+
+    if args.command == "xliff":
+        from source.services.translator_session import TranslatorSession
+
+        book_path = Path(args.book_file).resolve()
+        if not book_path.is_file():
+            print(f"[ERROR] .book file not found: '{args.book_file}'", file=sys.stderr)
+            return 1
+
+        actor_id = _resolve_actor_id(book_path, args.actor)
+        tm_db = book_path.parent / ".build" / "tm.sqlite3"
+        with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:
+            ts = TranslatorSession(lb, tm_db, target_lang=args.target_lang)
+            ts.open_book(online=False)
+
+            if args.xliff_action == "export":
+                out_dir = Path(args.out).resolve()
+                out_dir.mkdir(parents=True, exist_ok=True)
+                count = 0
+                for stem in ts.state.chapter_stems:
+                    ts.select_chapter(stem)
+                    src_xlf = lb.workspace_dir / f"i18n/target_{args.target_lang}/{stem}_{args.target_lang}.xlf"
+                    if not src_xlf.is_file():
+                        from source.services.tm_repository import export_chapter_to_xliff
+                        export_chapter_to_xliff(
+                            db_path=tm_db,
+                            book_id=lb.book_id,
+                            file_stem=stem,
+                            source_lang=ts.source_lang,
+                            target_lang=args.target_lang,
+                            ordered_segments=[(s.segment_key, s.source_text) for s in ts.state.segments],
+                            out_xliff_path=src_xlf,
+                        )
+                    shutil.copy2(src_xlf, out_dir / src_xlf.name)
+                    count += 1
+                print(f"[xliff] Exported {count} XLIFF 1.2 file(s) to '{out_dir}'.")
+                return 0
+
+            if args.xliff_action == "import":
+                in_dir = Path(args.xliff_dir).resolve()
+                if not in_dir.is_dir():
+                    print(f"[ERROR] XLIFF directory not found: '{args.xliff_dir}'", file=sys.stderr)
+                    return 1
+                imported_files = 0
+                for xlf_file in sorted(in_dir.glob(f"*_{args.target_lang}.xlf")):
+                    rel_path = f"i18n/target_{args.target_lang}/{xlf_file.name}"
+                    lb.write_text(rel_path, xlf_file.read_text(encoding="utf-8"), actor_id=actor_id)
+                    imported_files += 1
+                lb.save_local()
+                print(f"[xliff] Imported {imported_files} XLIFF 1.2 file(s) into '{book_path.name}'.")
+                return 0
+
 
     return 1
 

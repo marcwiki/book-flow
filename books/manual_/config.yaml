@@ -11,7 +11,7 @@ segmentation:
       after: '\s+[Bhaäoueg]\.'
       break: false
 
-    - before: '\b(?:z\.\s*B|d\.\s*h|u\.\s*a|o\.\s*ä|v\.\s*a|s\.\s*o|s\.\s*u|usw|bzw|vgl|ca|etc|evtl|ggf|inkl|exkl|Nr|Abs|Art|Abb|Tab|Kap|Bd|Hrsg|Aufl|Jg|S|Prof|Dr|Dipl|Ing|Mag|St|Str|Tel|Mio|Mrd|CHF|EUR|USD)\.'
+    - before: '\b(?:z\.\s*B|d\.\s*h|u\.\s*a|o\.\s*ä|v\.\s*a|s\.\s*o|s\.\s*u|vs|usw|bzw|vgl|ca|etc|evtl|ggf|inkl|exkl|resp|Nr|Abs|Art|Abb|Tab|Kap|Bd|Hrsg|Aufl|Jg|S|Prof|Dr|Dipl|Ing|Mag|St|Str|Tel|Mio|Mrd|CHF|EUR|USD)\.'
       after: '\s+'
       break: false
 

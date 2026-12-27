@@ -10,7 +10,7 @@ def remove_readonly(func, path, excinfo):
 
 def main() -> None:
   site_dir = Path("_site")
-  out_dir = Path("out/manual")
+  out_dir = Path("out/manual_")
 
   if site_dir.exists():
     shutil.rmtree(site_dir, onexc=remove_readonly)
@@ -73,7 +73,7 @@ def main() -> None:
   <header class="hero">
     <div class="container">
       <h1>Book-Flow Manual &amp; Downloads</h1>
-      <p>Read the complete user manual online or download print-ready PDF and EPUB 3 editions.</p>
+      <p>Read the complete user manual_ online or download print-ready PDF and EPUB 3 editions.</p>
       <div class="grid">
         <div class="card">
           <div class="card-title">Deutsch (DE)</div>

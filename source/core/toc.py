@@ -102,7 +102,7 @@ def build_book_toc(
             if level == 2 and "numbered" in block.css_classes:
                 h2_counter += 1
                 num_str = str(h2_counter)
-                # Strip duplicate manual numbering if the translator included e.g. "10. Title"
+                # Strip duplicate manual_ numbering if the translator included e.g. "10. Title"
                 title = re.sub(rf"^{re.escape(num_str)}\.\s*", "", title)
                 src_title = re.sub(rf"^{re.escape(num_str)}\.\s*", "", src_title)
 

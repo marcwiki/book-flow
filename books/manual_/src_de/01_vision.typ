@@ -4,7 +4,7 @@
 
 Bücher entstehen heute meist in einer zerstückelten Werkzeugkette: Autoren schreiben in einer Textverarbeitung, Setzer kopieren den Text mühsam in ein Layoutprogramm, Übersetzer erhalten fragile Exportdateien ohne Zusammenhang, und am Ende übernehmen externe Plattformen den Verkauf – inklusive hoher Gebühren und technischer Kopierschutz-Sperren.
 
-*Book-Flow* ersetzt diese Kette durch ein klares, souveränes Modell aus **zwei getrennten Domänen-Objekten** und **einer einzigen Applikation** für alle Beteiligten.
+*Book-Flow* ersetzt diese Kette durch ein klares, souveränes Modell aus *zwei getrennten Domänen-Objekten* und *einer einzigen Applikation* für alle Beteiligten.
 
 #summary-box(title: "Das Leitbild in einem Satz")[
   In Book-Flow existieren das *Buch* (bzw. die *Buch-Serie*) und der *Buchshop* als eigenständige Objekte – bearbeitet durch eine einzige Applikation, die sich beim Öffnen eines Buches automatisch auf die Rolle des jeweiligen Nutzers zuschneidet.

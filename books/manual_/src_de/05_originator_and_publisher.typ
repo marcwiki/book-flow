@@ -47,6 +47,25 @@ Der **Buchshop** (`bookflow-shop`) läuft als eigenständige, schlanke Web-Anwen
   caption: [Direktvertrieb ohne Zwischenhändler: Öffentlicher Buchladen (/shop) und persönliches Kunden-Bücherregal (/library) mit On-Demand-Wasserzeichen.],
 )
 
-== Ausblick: Vom Handbuch zur nächsten Ausbaustufe
+== Ausblick
+
+=== Vom Handbuch zur nächsten Ausbaustufe
 
 Mit den Kapiteln 1 bis 5 ist das Gesamtbild von Book-Flow vollständig beschrieben: Zwei souveräne Objekte (*Buch* und *Buchshop*), eine einheitliche Applikation für alle Rollen und ein durchgängiger Fluss vom ersten Satz bis zum Leser. In den abschliessenden Referenzkapiteln folgen die technische Einrichtung (inklusive Self-Hosting auf Ubuntu mit Docker und Caddy) sowie die Übersicht aller Typst- und Kommandozeilen-Werkzeuge.
+
+=== Ausblick: Kryptografische Absicherung der Team-Kette
+
+Während Book-Flow v2.0 bereits durch rollengetrennte Zuständigkeiten (`team.json`), strikte Pfadprüfungen und automatische Akteurs-Wasserzeichen vor unbeabsichtigten Änderungen und unkontrollierter Weitergabe schützt, lässt sich dasselbe dezentrale Modell in einer künftigen Ausbaustufe ohne zentralen Server durch *Public-Key-Kryptografie* mathematisch absichern:
+
+- *Signierte Governance (`Ed25519`):* Jeder Akteur erzeugt lokal ein persönliches Schlüsselpaar. Der Urheber (`originator`) hinterlegt die öffentlichen Schlüssel der Teammitglieder in `governance/team.json` und signiert diese Datei mit seinem eigenen privaten Schlüssel. Eine eigenmächtige Änderung der Rollenrechte innerhalb des `.book`-Archivs wird damit ausgeschlossen.
+
+- *Signierte Delta-Pakete:* Jedes beim *Commit & Sync* erzeugte Delta-Paket (`delta_<id>.zip`) wird vom Absender signiert. Beim Einlesen prüft `LivingBook` zuerst die kryptografische Signatur gegen den öffentlichen Schlüssel in `team.json` und erst danach die rollenbasierten Dateirechte.
+
+- *Empfänger-Verschlüsselung für vertrauliche Manuskripte (`X25519` / `age`):* Kapitel und Übersetzungsdateien können im `.book`-Container zusätzlich für die öffentlichen Schlüssel der aktiven Teammitglieder verschlüsselt werden. Beim Offboarding (`revoke_actor`) wird der Schlüssel des ausgeschiedenen Mitglieds entfernt, sodass künftige Inhalte nur noch für das aktive Team lesbar sind.
+
+#summary-box(
+  title: "Dezentrales Zero-Trust-Prinzip:",
+)[Alle Signaturprüfungen und Entschlüsselungen erfolgen vollständig lokal und offline – Book-Flow bleibt damit auch bei höchsten Sicherheitsanforderungen unabhängig von einer dauerhaften Serververbindung.] <box:crypto-outlook>
+
+
+

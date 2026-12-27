@@ -47,7 +47,8 @@ def build_html_format(html_dir: Path, job: BuildJob) -> None:
             f'<section id="file-{stem}">\n{single_fragment}\n</section>'
         )
 
-    full_book_path = book_out_root / f"{job.book_id}_{job.lang_tag}.html"
+    stem_base = html_dir.name.removesuffix("_html")
+    full_book_path = book_out_root / f"{stem_base}.html"
     full_book_doc = wrap_html_document(
         job.book_title,
         job.target_lang,

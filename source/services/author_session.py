@@ -533,3 +533,20 @@ class AuthorSession:
                 return any_hits[0]
 
         return None
+
+    def add_image(self, filename: str, data: bytes) -> AuthorState:
+        """Adds or updates an image under `typst/images/<filename>` and persists locally."""
+        clean = Path(filename).name
+        if not clean:
+            raise ValueError("Image filename must not be empty.")
+        if not data:
+            raise ValueError("Uploaded image is empty.")
+
+        rel_path = f"typst/images/{clean}"
+        self.book.write_bytes(rel_path, data)
+        self.book.save_local()
+        self._refresh_tree()
+        self._sync_workspace_flags()
+        self.state.status_message = f"Added image: /images/{clean}"
+        return self.state
+

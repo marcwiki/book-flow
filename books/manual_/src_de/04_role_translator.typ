@@ -2,14 +2,16 @@
 
 = Übersetzer & Lektor: Mehrsprachigkeit mit Serien-Gedächtnis
 
-Sobald du in der *Book-Flow-Applikation* ein Buch- oder Serien-Objekt öffnest und darin die Rolle **Übersetzer** (oder **Lektor**) innehast, passt sich dein Arbeitsplatz sofort an: Die Bearbeitung des Typst-Quelltexts bleibt ausgeblendet, und die Oberfläche führt dich direkt in die freigegebenen Kapitel deiner Zielsprache.
+Sobald du in der *Book-Flow-Applikation* ein Buch- oder Serien-Objekt öffnest und darin die Rolle *Übersetzer* (oder *Lektor*) innehast, passt sich dein Arbeitsplatz sofort an: Die Bearbeitung des Typst-Quelltexts bleibt ausgeblendet, und die Oberfläche führt dich direkt in die freigegebenen Kapitel deiner Zielsprache.
 
 == Das gemeinsame Gedächtnis der Buch-Serie (Translation Memory)
 
-In Book-Flow wird kein Satz zweimal übersetzt. Jedes Buch – und über die gemeinsame Serien-Kennung (`series_id`) sogar eine ganze **Buch-Serie** – ist mit einer zentralen Übersetzungsdatenbank verbunden:
+In Book-Flow wird kein Satz zweimal übersetzt. Jedes Buch – und über die gemeinsame Serien-Kennung (`series_id`) sogar eine ganze *Buch-Serie* – ist mit einer zentralen Übersetzungsdatenbank verbunden:
 
 - *Exakte Treffer (100 % Match):* Wurde ein Satz oder Fachbegriff bereits an anderer Stelle im Buch oder in einem früheren Band der Serie übersetzt, wird die Übersetzung automatisch übernommen.
+
 - *Ähnliche Formulierungen (Fuzzy Matches):* Während du ein Segment anklickst, durchsucht die eingebaute Ähnlichkeitssuche (*SQLite FTS5 + RapidFuzz*) das gesamte Serien-Gedächtnis und zeigt dir die besten Vergleichstreffer inklusive prozentualer Übereinstimmung an.
+
 - *Verschachtelte Inhalte ohne Tag-Salat:* Fussnoten (`#footnote[...]`) oder hervorgehobene Kästen werden automatisch als eigene, saubere Sub-Segmente herausgelöst und nach der Übersetzung verlustfrei wieder an exakt der richtigen Stelle im Satz eingesetzt.
 
 #summary-box(title: "Schutz vor verrutschten Übersetzungen", _type: "info")[
@@ -33,9 +35,21 @@ Book-Flow zwingt Übersetzern kein einzelnes Werkzeug auf, sondern unterstützt 
 2. *Externes CAT-Werkzeug (z. B. OmegaT) über XLIFF 1.2:*
    Da Book-Flow intern direkt standardisierte `.xlf`-Dateien im `.book`-Archiv führt, kannst du diese bei grossen Projekten auch in deinem gewohnten CAT-Programm bearbeiten und anschliessend per *Commit & Sync* zurückspielen.
 
+- *XLIFF-1.2-Dateien für OmegaT aus dem `.book`-Paket exportieren*: 
+
+`bookflow-book xliff export manual.book --target-lang en --out ./omegat_en/`
+
+- *Übersetzte XLIFF-Dateien wieder ins `.book`-Paket zurückspielen*: 
+
+`bookflow-book xliff import manual.book ./omegat_en/ --target-lang en`
+
+Wenn sich im Original etwas geändert hat, genügt es, die XLIFF-1.2-Dateien nochmals zu exportieren, die neuen oder geänderten Inhalte zu übersetzen, und dann die übersetzten XLIFF-Dateien wieder zurückzuspielen.
+
+
+
 == Die Perspektive des Lektors (Prüfen & Freigeben)
 
-Der **Lektor** bildet die Brücke zwischen Autor, Übersetzern und Verleger. Je nach Zuweisung im Buch-Objekt prüft er entweder das Originalmanuskript oder die fertigen Zielsprachen:
+Der *Lektor* bildet die Brücke zwischen Autor, Übersetzern und Verleger. Je nach Zuweisung im Buch-Objekt prüft er entweder das Originalmanuskript oder die fertigen Zielsprachen:
 
 - *Status-Führung:* Übersetzte Entwürfe (`draft`) werden nach der stilistischen und fachlichen Prüfung auf *freigegeben (`approved`)* gesetzt.
 - *Kollisionsfreies Arbeiten:* Weil Autoren im Originaltext und Übersetzer sowie Lektoren in den Sprach-Segmenten arbeiten, blockieren sich die Rollen gegenseitig nicht – Änderungen fliessen bei jeder Synchronisation sauber zusammen.

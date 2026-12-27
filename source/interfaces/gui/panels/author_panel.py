@@ -119,13 +119,63 @@ def build_author_panel(
                     outline_container = ui.column().classes("w-full gap-0.5 text-xs text-slate-600")
 
                     ui.separator()
-                    ui.label(t("bundled_images")).classes("font-bold text-sm text-slate-700")
+                    with ui.row().classes("w-full items-center justify-between"):
+                        ui.label(t("bundled_images")).classes("font-bold text-sm text-slate-700")
+
+                    async def _on_upload_image(e) -> None:
+                        try:
+                            data = await e.file.read()
+                            author_session.add_image(e.file.name, data)
+                            refresh()
+                            on_status(author_session.state.status_message)
+                            ui.notify(author_session.state.status_message, type="positive")
+                        except Exception as exc:
+                            ui.notify(str(exc), type="negative")
+
+                    ui.upload(
+                        on_upload=_on_upload_image,
+                        auto_upload=True,
+                        label="Upload Image",
+                    ).props("flat dense accept='image/*'").classes("w-full")
+
                     images_container = ui.column().classes("w-full gap-0.5 text-xs text-slate-500")
 
             with author_split.after:
                 with ui.splitter(value=55).classes("w-full h-full") as editor_preview_split:
                     with editor_preview_split.before:
                         with ui.column().classes("w-full h-full p-3 gap-2"):
+                            with ui.button("Aa Darstellung", icon="palette").props("outline size=sm color=dark"):
+                                with ui.menu().classes("p-4 w-72 gap-3"):
+                                    ui.label("Farbschema").classes("text-xs font-bold uppercase text-slate-500")
+                                    ui.toggle(
+                                        {"light": "Hell", "sepia": "Sepia", "dark": "Dunkel"},
+                                        value="light",
+                                        on_change=lambda e: ui.run_javascript(
+                                            f"window.applyEditorAppearance({{theme: '{e.value}'}})"
+                                        ),
+                                    ).props("dense spread")
+
+                                    ui.label("Schriftart").classes("text-xs font-bold uppercase text-slate-500 mt-2")
+                                    ui.select(
+                                        {"mono": "Monospace (Code)", "serif": "Serif (Buchdruck)",
+                                         "sans": "Sans-Serif"},
+                                        value="mono",
+                                        on_change=lambda e: ui.run_javascript(
+                                            f"window.applyEditorAppearance({{font: '{e.value}'}})"
+                                        ),
+                                    ).props("dense outlined").classes("w-full")
+
+                                    ui.label("Schriftgrösse (px)").classes(
+                                        "text-xs font-bold uppercase text-slate-500 mt-2")
+                                    ui.slider(
+                                        min=12,
+                                        max=22,
+                                        step=1,
+                                        value=14,
+                                        on_change=lambda e: ui.run_javascript(
+                                            f"window.applyEditorAppearance({{size: {int(e.value)}}})"
+                                        ),
+                                    ).props("label-always")
                             with ui.row().classes("w-full items-center justify-between"):
                                 author_file_label = ui.label("").classes("font-mono font-semibold text-sm")
                                 ui.button(
@@ -154,9 +204,10 @@ def build_author_panel(
                             ui.timer(
                                 0.25,
                                 lambda: ui.run_javascript(
-                                    "window.runTypstHighlight && window.runTypstHighlight()"
+                                    "window.runTypstHighlight && window.runTypstHighlight(); window.applyEditorAppearance && window.applyEditorAppearance();"
                                 ),
                             )
+
                     with editor_preview_split.after:
                         pdf_frame = ui.element("iframe").style(
                             "width: 100%; height: 100%; min-height: 75vh; border: none;"
@@ -250,9 +301,18 @@ def build_author_panel(
 
         images_container.clear()
         with images_container:
-            for img in st.images or ["(none)"]:
-                ui.label(img)
-
+            if not st.images:
+                ui.label("(none)")
+            for img in st.images:
+                snippet = f'#image("/{img}", width: 85%)'
+                ui.button(
+                    img,
+                    icon="content_copy",
+                    on_click=lambda s=snippet: (
+                        ui.clipboard.write(s),
+                        ui.notify(f"Copied: {s}", type="info"),
+                    ),
+                ).props("flat dense size=xs align=left color=dark").classes("w-full font-mono truncate")
 
     refresh()
     return StudioPanelHandle(refresh=refresh, save=save)

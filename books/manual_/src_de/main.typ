@@ -3,7 +3,7 @@
 #show: book-template.with(lang: "de")
 #show: layout-frontmatter
 
-#include "01_first_page.typ"
+#include "00_0_first_page.typ"
 
 #pagebreak()
 
@@ -11,7 +11,7 @@
 #meta-set(_key: "book-title")[Book-Flow] <meta-title>
 #show: layout-mainmatter
 
-#include "02_toc.typ"
+#include "00_1_toc.typ"
 
 #pagebreak()
 
@@ -26,7 +26,6 @@
 
 Die folgenden Kapitel richten sich an Systemadministratoren, Setzer und Entwickler, die Book-Flow auf einem eigenen Server betreiben, eigene Typst-Layouts gestalten oder die Kommandozeilen-Werkzeuge automatisieren möchten. <p_tech_ref_intro>
 
-#include "03_overview.typ"
-#include "04_typst_subset.typ"
-#include "05_i18n_workflow.typ"
-#include "06_publishing.typ"
+#include "07_typst_subset.typ"
+#include "08_i18n_workflow.typ"
+#include "09_publishing.typ"

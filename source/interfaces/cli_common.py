@@ -23,8 +23,8 @@ def create_base_parser(description: str, default_mode: str) -> argparse.Argument
     parser.add_argument(
         "config",
         nargs="?",
-        default="books/manual/config.yaml",
-        help="Path to the book config.yaml file (default: books/manual/config.yaml)",
+        default="books/manual_/config.yaml",
+        help="Path to the book config.yaml file (default: books/manual_/config.yaml)",
     )
     return parser
 
