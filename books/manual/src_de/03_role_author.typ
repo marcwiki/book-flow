@@ -20,7 +20,9 @@
 #dropcap-par[Nach dem Öffnen eines Kapitels teilt sich dein Bildschirm in zwei synchronisierte Hälften:]
 
 1. *Kapitel-Navigation (links):* Zeigt alle `.typ`-Dateien deines Buches (`main.typ`, Vorwort, Kapitel). Ein gelber Punkt markiert ungespeicherte Änderungen.
+
 2. *Typst-Quelltext-Editor (Mitte):* Hebt Überschriften, Auszeichnungen (`*fett*`, `_kursiv_`), Aufzählungen und Makros farblich hervor.
+
 3. *Live-PDF-Vorschau (rechts):* Sobald du CTRL+S drückst, kompiliert das Buch-Objekt im Hintergrund seine Vorschau und mit CTRL-J zeigt es dir exakt die Seite auf der du gerade bist.
 
 #figure(
@@ -39,7 +41,10 @@ Klicke auf den Button "PDF-Seite" (oder drücke `Ctrl+J`). Die PDF-Vorschau scro
 #dropcap-par[Jeder schreibt anders – und abends braucht das Auge andere Kontraste als am helllichten Tag. Über die Schaltfläche *Aa Darstellung* oben rechts passt du deinen Arbeitsplatz jederzeit live an:]
 
 - *Farbschemata:* Wechsle mit einem Klick zwischen *Hell* (klares Papier), *Sepia* (warme, augenschonende Cremetöne für lange Schreibphasen) und *Dunkel* (kontrastreicher Dark Mode).
-- *Schriftarten & Schriftgrössen:* Wähle deine bevorzugte Schreibschrift (z. B. *JetBrains Mono*, *Fira Code* oder System-Monospace) und stelle die Schriftgrösse stufenlos ein. Deine Einstellungen bleiben automatisch im Browser bzw. in der Desktop-App gespeichert.
+
+- *Schriftarten & Schriftgrössen:* Wähle deine bevorzugte Schreibschrift (z. B. *JetBrains Mono*, *Fira Code* oder System-Monospace) und stelle die Schriftgrösse stufenlos ein.
+
+Deine Einstellungen bleiben automatisch im Browser bzw. in der Desktop-App gespeichert.
 
 #figure(
   image("/images/author_appearance.png", width: 70%),
