@@ -6,13 +6,13 @@
         <source xml:lang="de">Die Vision: Zwei Objekte, eine Applikation</source>
         <target xml:lang="en" state="translated">The Vision: Two Objects, One Application</target>
       </trans-unit>
-      <trans-unit id="blk_a6527392ff91" approved="yes">
+      <trans-unit id="blk_65996bd16def" approved="yes">
         <source xml:lang="de">Bücher entstehen heute meist in einer zerstückelten Werkzeugkette: Autoren schreiben in einer Textverarbeitung, Setzer kopieren den Text mühsam in ein Layoutprogramm, Übersetzer erhalten fragile Exportdateien ohne Zusammenhang, und am Ende übernehmen externe Plattformen den Verkauf – inklusive hoher Gebühren und technischer Kopierschutz-Sperren.</source>
         <target xml:lang="en" state="translated">Today, books are usually produced through a fragmented workflow: Authors write in a word processor; typesetters laboriously copy the text into a layout program; translators receive fragile, disjointed export files; and, in the end, external platforms handle the sales—complete with high fees and technical copy protection locks.</target>
       </trans-unit>
-      <trans-unit id="blk_acd2fdc402ab" approved="yes">
-        <source xml:lang="de">*Book-Flow* ersetzt diese Kette durch ein klares, souveränes Modell aus **zwei getrennten Domänen-Objekten** und **einer einzigen Applikation** für alle Beteiligten.</source>
-        <target xml:lang="en" state="translated">*Book-Flow* replaces this chain with a clear, streamlined model consisting of **two separate domain objects** and **a single application** for all stakeholders.</target>
+      <trans-unit id="blk_b0009ce03956" approved="yes">
+        <source xml:lang="de">*Book-Flow* ersetzt diese Kette durch ein klares, souveränes Modell aus *zwei getrennten Domänen-Objekten* und *einer einzigen Applikation* für alle Beteiligten.</source>
+        <target xml:lang="en" state="translated">*Book-Flow* replaces this chain with a clear, streamlined model consisting of *two separate domain objects* and *a single application* for all stakeholders.</target>
       </trans-unit>
       <trans-unit id="blk_89e830baaf04.title" approved="yes">
         <source xml:lang="de">Das Leitbild in einem Satz</source>
@@ -26,7 +26,7 @@
         <source xml:lang="de">Zwei souveräne Objekte mit klaren Grenzen</source>
         <target xml:lang="en" state="translated">Two distinct entities with clear boundaries</target>
       </trans-unit>
-      <trans-unit id="blk_5d7c20b832d3" approved="yes">
+      <trans-unit id="blk_8cf0cb321ec8" approved="yes">
         <source xml:lang="de">Statt Inhalt, Rechte, Gestaltung und Handel miteinander zu vermischen, trennt Book-Flow die Verantwortung sauber auf:</source>
         <target xml:lang="en" state="translated">Instead of mixing content, rights, design, and sales, Book-Flow clearly separates these responsibilities:</target>
       </trans-unit>
@@ -58,13 +58,13 @@
         <source xml:lang="de">Eine Applikation – rollenabhängige Perspektiven</source>
         <target xml:lang="en" state="translated">An Application – Role-Based Perspectives</target>
       </trans-unit>
-      <trans-unit id="blk_ff7ec7e4f414:0" approved="yes">
+      <trans-unit id="blk_58a84ac5f572:0" approved="yes">
         <source xml:lang="de">Niemand muss zwischen verschiedenen Programmen wechseln.</source>
         <target xml:lang="en" state="translated">No one has to switch between different programs.</target>
       </trans-unit>
-      <trans-unit id="blk_ff7ec7e4f414:1" approved="yes">
-        <source xml:lang="de">Ob im Webbrowser oder offline in der Desktop-App: Alle Beteiligten öffnen **dieselbe Book-Flow-Applikation** und wählen ein Buch- oder Serien-Objekt aus.</source>
-        <target xml:lang="en" state="translated">Whether in a web browser or offline in the desktop app: All participants open **the same Book-Flow application** and select a book or series.</target>
+      <trans-unit id="blk_58a84ac5f572:1" approved="yes">
+        <source xml:lang="de">Ob im Webbrowser oder offline in der Desktop-App: Alle Beteiligten öffnen *dieselbe Book-Flow-Applikation* und wählen ein Buch- oder Serien-Objekt aus.</source>
+        <target xml:lang="en" state="translated">Whether in a web browser or offline in the desktop app: All participants open *the same Book-Flow application* and select a book or series.</target>
       </trans-unit>
       <trans-unit id="blk_e871a018a96f" approved="yes">
         <source xml:lang="de">Sobald das Buch geöffnet ist, blendet die Oberfläche alles aus, was für die Rolle der angemeldeten Person in *diesem konkreten Buch* nicht benötigt wird:</source>
@@ -92,21 +92,21 @@
       </trans-unit>
       <trans-unit id="blk_998707733bad" approved="yes">
         <source xml:lang="de">Wer mehrere Rollen gleichzeitig ausübt – etwa als Self-Publisher, der Urheber, Autor und Verleger in einer Person ist –, erhält nahtlos genau die vereinigten Werkzeuge dieser Rollen.</source>
-        <target xml:lang="en" state="translated">Wer mehrere Rollen gleichzeitig ausübt – etwa als Self-Publisher, der Urheber, Autor und Verleger in einer Person ist –, erhält nahtlos genau die vereinigten Werkzeuge dieser Rollen.</target>
+        <target xml:lang="en" state="translated">Anyone who fulfills multiple roles at the same time—such as a self-publisher, who is the creator, author, and publisher all in one—seamlessly gains access to the combined tools of those roles.</target>
       </trans-unit>
       <trans-unit id="blk_4decc28b7350" approved="yes">
         <source xml:lang="de">Dezentrale Initiative im geschützten Raum</source>
         <target xml:lang="en" state="translated">A Decentralized Initiative in a Protected Environment</target>
       </trans-unit>
-      <trans-unit id="blk_7f6fdadd586b" approved="yes">
+      <trans-unit id="blk_1b7b3287352a" approved="yes">
         <source xml:lang="de">Urheberrechtlich geschützte Werke dürfen nicht wie offener Quellcode unkontrolliert im Netz kopiert werden können – gleichzeitig sollen Autoren, Übersetzer und Lektoren eigeninitiativ und auch ohne ständige Internetverbindung arbeiten können.</source>
         <target xml:lang="en" state="translated">Copyrighted works should not be able to be copied online without restriction, as is the case with open-source code—at the same time, authors, translators, and editors should be able to work on their own initiative, even without a constant Internet connection.</target>
       </trans-unit>
-      <trans-unit id="blk_deff3a889397:0" approved="yes">
-        <source xml:lang="de">Book-Flow löst diesen scheinbaren Widerspruch durch **geschützte, rollengetrennte Werk-Bündel**: - Jede Rolle bearbeitet ihren eigenen Zuständigkeitsbereich (Originaltext vs. Zielsprachen vs. Lektorats-Status), sodass Änderungen beim Synchronisieren kollisionsfrei zusammenfliessen.</source>
-        <target xml:lang="en" state="translated">Book-Flow resolves this apparent contradiction through **secure, role-separated project bundles**: - Each role works on its own area of responsibility (source text vs. target languages vs. editing status), so that changes merge seamlessly during synchronization.</target>
+      <trans-unit id="blk_333ebfcabf02:0" approved="yes">
+        <source xml:lang="de">Book-Flow löst diesen scheinbaren Widerspruch durch *geschützte, rollengetrennte Werk-Bündel*: - Jede Rolle bearbeitet ihren eigenen Zuständigkeitsbereich (Originaltext vs. Zielsprachen vs. Lektorats-Status), sodass Änderungen beim Synchronisieren kollisionsfrei zusammenfliessen.</source>
+        <target xml:lang="en" state="translated">Book-Flow resolves this apparent contradiction through *secure, role-separated project bundles*: - Each role works on its own area of responsibility (source text vs. target languages vs. editing status), so that changes merge seamlessly during synchronization.</target>
       </trans-unit>
-      <trans-unit id="blk_deff3a889397:1" approved="yes">
+      <trans-unit id="blk_333ebfcabf02:1" approved="yes">
         <source xml:lang="de">- Beiträge sind ihrem Verfasser eindeutig zugeordnet, während das Werk nach aussen hin unter der Kontrolle seines Urhebers bleibt.</source>
         <target xml:lang="en" state="translated">- Contributions are clearly attributed to their authors, while the work as a whole remains under the control of its creator.</target>
       </trans-unit>

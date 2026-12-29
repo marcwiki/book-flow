@@ -11,7 +11,7 @@ routing:
 products:
   # 1. Monolingual Print Edition (compiles pdf_pod + dynamic _cover.pdf)
   prod_ReplaceWithStripePrintId:
-    book_id: "manual"
+    book_id: "manual_"
     lang: "de"
     fulfillment: "print"        # "print" | "digital" | "both"
     lulu_pod_package_id: "0583X0827BWSTDPB060UW444MXX"
@@ -19,7 +19,7 @@ products:
 
   # 2. Bilingual Print + Digital Bundle (sends print job + Social DRM ZIP via email)
   prod_ReplaceWithStripeBilingualBundleId:
-    book_id: "manual"
+    book_id: "manual_"
     lang: "de-en"
     fulfillment: "both"
     lulu_pod_package_id: "0583X0827BWSTDPB060UW444MXX"
@@ -27,6 +27,6 @@ products:
 
   # 3. Digital-Only Edition (personalized Social DRM ZIP bundle via email)
   prod_ReplaceWithStripeDigitalId:
-    book_id: "manual"
+    book_id: "manual_"
     lang: "de"
     fulfillment: "digital"

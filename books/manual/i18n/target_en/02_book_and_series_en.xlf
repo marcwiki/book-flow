@@ -6,11 +6,11 @@
         <source xml:lang="de">Das Buch- und Buch-Serie-Objekt</source>
         <target xml:lang="en" state="translated">The Book and Book Series Object</target>
       </trans-unit>
-      <trans-unit id="blk_0c6977c20a52:0" approved="yes">
-        <source xml:lang="de">Im Zentrum von Book-Flow steht nicht eine einzelne Datei, sondern das **Buch-Objekt** – oder, wenn mehrere Bände zusammengehören, das **Buch-Serie-Objekt**.</source>
-        <target xml:lang="en" state="translated">At the heart of Book-Flow is not a single file, but the **book object**—or, if multiple volumes belong together, the **book series object**.</target>
+      <trans-unit id="blk_64ab8897ad4f:0" approved="yes">
+        <source xml:lang="de">Im Zentrum von Book-Flow steht nicht eine einzelne Datei, sondern das *Buch-Objekt* – oder, wenn mehrere Bände zusammengehören, das *Buch-Serie-Objekt*.</source>
+        <target xml:lang="en" state="translated">At the heart of Book-Flow is not a single file, but the *book object*—or, if multiple volumes belong together, the *book series object*.</target>
       </trans-unit>
-      <trans-unit id="blk_0c6977c20a52:1" approved="yes">
+      <trans-unit id="blk_64ab8897ad4f:1" approved="yes">
         <source xml:lang="de">Dieses Kapitel zeigt, wie ein solches Objekt aufgebaut ist, wie Urheber ihre Hoheit über Rollen ausüben und wie das Buch seine Kopien synchronisiert und sich selbst in verschiedene Formate verwandelt.</source>
         <target xml:lang="en" state="translated">This chapter explains how such an object is structured, how authors exercise control over roles, and how the book synchronizes its copies and converts itself into various formats.</target>
       </trans-unit>
@@ -18,7 +18,7 @@
         <source xml:lang="de">Buch und Buch-Serie: Gemeinsames Gedächtnis</source>
         <target xml:lang="en" state="translated">Book and Book Series: Shared Memory</target>
       </trans-unit>
-      <trans-unit id="blk_3e5d00d120c4" approved="yes">
+      <trans-unit id="blk_0b9fec731074" approved="yes">
         <source xml:lang="de">Ein einzelnes Buch besteht aus seiner Konfiguration (`config.yaml`), den Quelltext-Kapiteln (`src_&lt;sprache&gt;/`), den Abbildungen (`images/`) und den Übersetzungsdaten (`i18n/`).</source>
         <target xml:lang="en" state="translated">A single book consists of its configuration (`config.yaml`), the source code chapters (`src_&lt;language&gt;/`), the images (`images/`), and the translation data (`i18n/`).</target>
       </trans-unit>
@@ -44,15 +44,15 @@
       </trans-unit>
       <trans-unit id="blk_31bc47e8f25c" approved="yes">
         <source xml:lang="de">Die Rollen im Buch und die Hoheit des Urhebers</source>
-        <target xml:lang="en" state="translated">The Roles in the Book and the Author's Authority</target>
+        <target xml:lang="en" state="translated">The Roles in the Book and the Originator's Authority</target>
       </trans-unit>
-      <trans-unit id="blk_e3ed5ec85d40:0" approved="yes">
+      <trans-unit id="blk_6ccba883cf98:0" approved="yes">
         <source xml:lang="de">Jedes Buch-Objekt führt sein eigenes Rollenverzeichnis.</source>
         <target xml:lang="en" state="translated">Each book object maintains its own list of roles.</target>
       </trans-unit>
-      <trans-unit id="blk_e3ed5ec85d40:1" approved="yes">
-        <source xml:lang="de">Die oberste Instanz ist dabei der **Urheber (Originator)**:</source>
-        <target xml:lang="en" state="translated">The highest authority in this process is the **originator**:</target>
+      <trans-unit id="blk_6ccba883cf98:1" approved="yes">
+        <source xml:lang="de">Die oberste Instanz ist dabei der *Urheber (Originator)*:</source>
+        <target xml:lang="en" state="translated">The highest authority in this process is the *originator*:</target>
       </trans-unit>
       <trans-unit id="blk_d4d4d2d8c2a4:0" approved="yes">
         <source xml:lang="de">1. *Urheber (Originator):* Der geistige Eigentümer des Werkes.</source>
@@ -102,9 +102,9 @@
         <source xml:lang="de">Ein Autor kann auf seinem Laptop im Zug an Kapitel 4 schreiben, während gleichzeitig eine Übersetzerin im Web-Studio Kapitel 1 ins Englische überträgt und ein Lektor Kapitel 2 prüft.</source>
         <target xml:lang="en" state="translated">An author can be writing Chapter 4 on his laptop on the train, while at the same time a translator is translating Chapter 1 into English in the web studio and an editor is reviewing Chapter 2.</target>
       </trans-unit>
-      <trans-unit id="blk_cdddb8efde85" approved="yes">
-        <source xml:lang="de">Damit diese verteilten Kopien im Gleichschritt bleiben, arbeitet Book-Flow mit **inhaltsbasierten Segment-Kennungen** und **gezielten Deltas**:</source>
-        <target xml:lang="en" state="translated">To ensure that these distributed copies remain in sync, Book-Flow uses **content-based segment identifiers** and **targeted deltas**:</target>
+      <trans-unit id="blk_3fcdf2286554" approved="yes">
+        <source xml:lang="de">Damit diese verteilten Kopien im Gleichschritt bleiben, arbeitet Book-Flow mit *inhaltsbasierten Segment-Kennungen* und *gezielten Deltas*:</source>
+        <target xml:lang="en" state="translated">To ensure that these distributed copies remain in sync, Book-Flow uses *content-based segment identifiers* and *targeted deltas*:</target>
       </trans-unit>
       <trans-unit id="blk_c8c06c13b357:0" approved="yes">
         <source xml:lang="de">- *Stabile Anker:* Jeder Absatz und jeder Satz erhält eine Kennung aus seinem eigenen Textinhalt.</source>

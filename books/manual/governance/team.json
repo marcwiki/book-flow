@@ -14,6 +14,40 @@
         "*"
       ],
       "can_delegate": true
+    },
+    {
+      "actor_id": "anna.lector@verlag.ch",
+      "display_name": "Anna Lector",
+      "roles": [
+        "translation_editor",
+        "source_editor"
+      ],
+      "allowed_langs": [
+        "*"
+      ],
+      "can_delegate": true
+    },
+    {
+      "actor_id": "fred.translator@uk.co",
+      "display_name": "Fred Translator",
+      "roles": [
+        "translator"
+      ],
+      "allowed_langs": [
+        "en"
+      ],
+      "can_delegate": false
+    },
+    {
+      "actor_id": "dimitri.wolkow@wolkow.ru",
+      "display_name": "Dimitri Wolkow",
+      "roles": [
+        "translator"
+      ],
+      "allowed_langs": [
+        "ru"
+      ],
+      "can_delegate": false
     }
   ]
 }

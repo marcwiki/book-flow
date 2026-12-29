@@ -284,20 +284,28 @@ def find_fuzzy_matches(
     results = process.extract(
         normalized_query,
         choices,
-        scorer=fuzz.token_sort_ratio,
+        scorer=fuzz.ratio,
         score_cutoff=min_score,
         limit=limit,
     )
 
-    return [
-        TmMatch(
-            source_text=rows[idx]["source_text"],
-            target_text=rows[idx]["target_text"],
-            score=round(float(score), 2),
-            origin=rows[idx]["origin"],
+    matches: list[TmMatch] = []
+    for _, score, idx in results:
+        cand_src = rows[idx]["source_text"]
+        if cand_src == normalized_query:
+            clean_score = 100.0
+        else:
+            clean_score = min(99.9, round(float(score), 1))
+        matches.append(
+            TmMatch(
+                source_text=cand_src,
+                target_text=rows[idx]["target_text"],
+                score=clean_score,
+                origin=rows[idx]["origin"],
+            )
         )
-        for _, score, idx in results
-    ]
+    return matches
+
 
 def export_chapter_to_xliff(
     db_path: Path,

@@ -2,7 +2,7 @@
 
 = Die Vision: Zwei Objekte, eine Applikation
 
-Bücher entstehen heute meist in einer zerstückelten Werkzeugkette: Autoren schreiben in einer Textverarbeitung, Setzer kopieren den Text mühsam in ein Layoutprogramm, Übersetzer erhalten fragile Exportdateien ohne Zusammenhang, und am Ende übernehmen externe Plattformen den Verkauf – inklusive hoher Gebühren und technischer Kopierschutz-Sperren.
+#dropcap-par[Bücher entstehen heute meist in einer zerstückelten Werkzeugkette: Autoren schreiben in einer Textverarbeitung, Setzer kopieren den Text mühsam in ein Layoutprogramm, Übersetzer erhalten fragile Exportdateien ohne Zusammenhang, und am Ende übernehmen externe Plattformen den Verkauf – inklusive hoher Gebühren und technischer Kopierschutz-Sperren.]
 
 *Book-Flow* ersetzt diese Kette durch ein klares, souveränes Modell aus *zwei getrennten Domänen-Objekten* und *einer einzigen Applikation* für alle Beteiligten.
 
@@ -12,7 +12,7 @@ Bücher entstehen heute meist in einer zerstückelten Werkzeugkette: Autoren sch
 
 == Zwei souveräne Objekte mit klaren Grenzen
 
-Statt Inhalt, Rechte, Gestaltung und Handel miteinander zu vermischen, trennt Book-Flow die Verantwortung sauber auf:
+#dropcap-par[Statt Inhalt, Rechte, Gestaltung und Handel miteinander zu vermischen, trennt Book-Flow die Verantwortung sauber auf:]
 
 1. *Das Buch- / Buch-Serie-Objekt (Das lebendige Werk):*
    Ein Buch – oder eine ganze Buch-Serie mit gemeinsamen Autoren und einem geteilten Translation Memory – ist ein autonomes, geschütztes digitales Bündel. Es kennt seine *Urheber*, *Autoren*, *Übersetzer*, *Lektoren* und *Verleger*. Es kennt seine verteilten Kopien auf verschiedenen Rechnern und synchronisiert sich laufend mit ihnen. Vor allem aber kann es sich *selbst* in jedes gewünschte Zielformat verwandeln – vom druckfertigen Buch inklusive Print-on-Demand-Umschlag bis hin zu EPUB, HTML, Obsidian-Vault und personalisierten Käufer-Ausgaben mit Wasserzeichen.
@@ -22,7 +22,7 @@ Statt Inhalt, Rechte, Gestaltung und Handel miteinander zu vermischen, trennt Bo
 
 == Eine Applikation – rollenabhängige Perspektiven
 
-Niemand muss zwischen verschiedenen Programmen wechseln. Ob im Webbrowser oder offline in der Desktop-App: Alle Beteiligten öffnen **dieselbe Book-Flow-Applikation** und wählen ein Buch- oder Serien-Objekt aus.
+#dropcap-par[Niemand muss zwischen verschiedenen Programmen wechseln. Ob im Webbrowser oder offline in der Desktop-App: Alle Beteiligten öffnen *dieselbe Book-Flow-Applikation* und wählen ein Buch- oder Serien-Objekt aus.]
 
 Sobald das Buch geöffnet ist, blendet die Oberfläche alles aus, was für die Rolle der angemeldeten Person in *diesem konkreten Buch* nicht benötigt wird:
 
@@ -36,8 +36,8 @@ Wer mehrere Rollen gleichzeitig ausübt – etwa als Self-Publisher, der Urheber
 
 == Dezentrale Initiative im geschützten Raum
 
-Urheberrechtlich geschützte Werke dürfen nicht wie offener Quellcode unkontrolliert im Netz kopiert werden können – gleichzeitig sollen Autoren, Übersetzer und Lektoren eigeninitiativ und auch ohne ständige Internetverbindung arbeiten können.
+#dropcap-par[Urheberrechtlich geschützte Werke dürfen nicht wie offener Quellcode unkontrolliert im Netz kopiert werden können – gleichzeitig sollen Autoren, Übersetzer und Lektoren eigeninitiativ und auch ohne ständige Internetverbindung arbeiten können.]
 
-Book-Flow löst diesen scheinbaren Widerspruch durch **geschützte, rollengetrennte Werk-Bündel**:
+Book-Flow löst diesen scheinbaren Widerspruch durch *geschützte, rollengetrennte Werk-Bündel*:
 - Jede Rolle bearbeitet ihren eigenen Zuständigkeitsbereich (Originaltext vs. Zielsprachen vs. Lektorats-Status), sodass Änderungen beim Synchronisieren kollisionsfrei zusammenfliessen.
 - Beiträge sind ihrem Verfasser eindeutig zugeordnet, während das Werk nach aussen hin unter der Kontrolle seines Urhebers bleibt.

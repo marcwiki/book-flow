@@ -1,0 +1,14 @@
+{
+  "comments": [
+    {
+      "id": "cmt_911aa150",
+      "scope": "source",
+      "lang": "de",
+      "anchor": "blk_89e830baaf04",
+      "actor_id": "anna.lector@verlag.ch",
+      "body": "ein Buchshop ist auch ein Container von `.book`-Elementen.",
+      "status": "open",
+      "created_at": "2026-12-27T12:54:38.153279+00:00"
+    }
+  ]
+}

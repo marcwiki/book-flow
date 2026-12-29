@@ -1,0 +1,119 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="06_book_archive_and_config.typ" source-language="de" target-language="en" datatype="plaintext">
+    <body>
+      <trans-unit id="blk_2fef9abd682a" approved="yes">
+        <source xml:lang="de">Aufbau eines `.book`-Archivs &amp; `config.yaml`</source>
+        <target xml:lang="en" state="translated">Setting up a `.book` archive &amp; `config.yaml`</target>
+      </trans-unit>
+      <trans-unit id="blk_e7b5effb41bf" approved="yes">
+        <source xml:lang="de">Eine `.book`-Datei ist ein standardkonformes ZIP-Archiv, das Manuskripte, Vorlagen, Bilder, Übersetzungen, Lektoratskommentare und Governance-Metadaten in einer einzigen portablen Datei bündelt:</source>
+        <target xml:lang="en" state="translated">A `.book` file is a standards-compliant ZIP archive that bundles manuscripts, templates, images, translations, editorial comments, and governance metadata into a single portable file:</target>
+      </trans-unit>
+      <trans-unit id="blk_de9760c721e2" approved="yes">
+        <source xml:lang="de">- `manifest.json`: Buch-ID, Version, Zeitstempel, Datei-Prüfsummen (`SHA-256`) sowie abonnierte Peer-Nodes für den dezentralen Delta-Abgleich.</source>
+        <target xml:lang="en" state="translated">- `manifest.json`: Book ID, version, timestamp, file checksums (`SHA-256`), and subscribed peer nodes for decentralized delta synchronization.</target>
+      </trans-unit>
+      <trans-unit id="blk_0bb6280e302f" approved="yes">
+        <source xml:lang="de">- `config.yaml`: Zentrale Buch- und Shop-Konfiguration (Buchtitel, Ausgangssprache, Zielsprachen, Preis in Rappen/Cent, Währung, Print-on-Demand-Masse sowie SRX-Segmentierungsregeln).</source>
+        <target xml:lang="en" state="translated">- `config.yaml`: Central book and store configuration (book titles, source language, target languages, price in rappen/cents, currency, print-on-demand dimensions, and SRX segmentation rules).</target>
+      </trans-unit>
+      <trans-unit id="blk_7ca776ad3b3d" approved="yes">
+        <source xml:lang="de">- `typst/src_&lt;lang&gt;/`: Die Kapitel-Quelldateien inklusive `main.typ` in der Ausgangssprache.</source>
+        <target xml:lang="en" state="translated">- `typst/src_&lt;lang&gt;/`: The chapter source files, including `main.typ`, in the source language.</target>
+      </trans-unit>
+      <trans-unit id="blk_776843a527e3" approved="yes">
+        <source xml:lang="de">- `typst/lib/`: Gemeinsame Typst-Makro-Bibliothek (`/lib/mod.typ`) und CSS-Stylesheets für EPUB/HTML.</source>
+        <target xml:lang="en" state="translated">- `typst/lib/`: Shared Typst macro library (`/lib/mod.typ`) and CSS stylesheets for EPUB/HTML.</target>
+      </trans-unit>
+      <trans-unit id="blk_642e9c8e9303" approved="yes">
+        <source xml:lang="de">- `typst/images/`: Alle eingebetteten Abbildungen und Cover-Grafiken.</source>
+        <target xml:lang="en" state="translated">- `typst/images/`: All embedded images and cover graphics.</target>
+      </trans-unit>
+      <trans-unit id="blk_c0a7b3ce4c6b" approved="yes">
+        <source xml:lang="de">- `i18n/target_&lt;lang&gt;/`: Standardisierte XLIFF-1.2-Dateien (`*.xlf`) pro Kapitel und Zielsprache inklusive Freigabestatus (`translated` / `approved`).</source>
+        <target xml:lang="en" state="translated">- `i18n/target_&lt;lang&gt;/`: Standardized XLIFF 1.2 files (`*.xlf`) for each chapter and target language, including approval status (`translated` / `approved`).</target>
+      </trans-unit>
+      <trans-unit id="blk_33bad6ff135f" approved="yes">
+        <source xml:lang="de">- `review/comments.json`: Normalisierte Lektorats-Kommentare für Originaltext und Übersetzungen.</source>
+        <target xml:lang="en" state="translated">- `review/comments.json`: Standardized proofreading comments for the original text and translations.</target>
+      </trans-unit>
+      <trans-unit id="blk_cd9d4dacc17f" approved="yes">
+        <source xml:lang="de">- `governance/team.json` &amp; `governance/revoked.json`: Rollen- und Sprachberechtigungen aller Beteiligten sowie Widerrufsliste für ausgeschiedene Mitglieder.</source>
+        <target xml:lang="en" state="translated">- `governance/team.json` &amp; `governance/revoked.json`: Role and language permissions for all participants, as well as a list of revoked permissions for members who have left.</target>
+      </trans-unit>
+      <trans-unit id="blk_476dc7c97f41" approved="yes">
+        <source xml:lang="de">Packen und Entpacken (`pack` &amp; `unpack`)</source>
+        <target xml:lang="en" state="translated">Packing and Unpacking (`pack` &amp; `unpack`)</target>
+      </trans-unit>
+      <trans-unit id="blk_6dd0483c936d" approved="yes">
+        <source xml:lang="de">Für die Integration in bestehende Git-Repositories oder Build-Pipelines stehen zwei Gegenstücke zur Verfügung:</source>
+        <target xml:lang="en" state="translated">Two options are available for integration into existing Git repositories or build pipelines:</target>
+      </trans-unit>
+      <trans-unit id="blk_7b1b7082c118" approved="yes">
+        <source xml:lang="de">- *Buchordner in ein `.book`-Paket packen:* `bookflow-book pack books/manual --out out/manual.book`</source>
+        <target xml:lang="en" state="translated">- *Buchordner in ein `.book`-Paket packen:* `bookflow-book pack books/manual --out out/manual.book`</target>
+      </trans-unit>
+      <trans-unit id="blk_cdcfa8f1f973" approved="yes">
+        <source xml:lang="de">- *`.book`-Paket wieder in einen Projektordner entpacken (nur `originator` &amp; `publisher`):* `bookflow-book unpack out/manual.book --out books/manual`</source>
+        <target xml:lang="en" state="translated">- *Unpack the `.book` package back into a project folder (only `originator` &amp; `publisher`):* `bookflow-book unpack out/manual.book --out books/manual`</target>
+      </trans-unit>
+      <trans-unit id="blk_2d460d0c2ebd.title" approved="yes">
+        <source xml:lang="de">Hinweis zur Zugriffskontrolle:</source>
+        <target xml:lang="en" state="translated">Note on Access Control:</target>
+      </trans-unit>
+      <trans-unit id="blk_2d460d0c2ebd:0" approved="yes">
+        <source xml:lang="de">Der Befehl `unpack` prüft vor dem Entpacken die Rolle des ausführenden Akteurs in `governance/team.json`.</source>
+        <target xml:lang="en" state="translated">Before unpacking, the `unpack` command checks the role of the executing actor in `governance/team.json`.</target>
+      </trans-unit>
+      <trans-unit id="blk_2d460d0c2ebd:1" approved="yes">
+        <source xml:lang="de">In einer künftigen Ausbaustufe (`v2.1`) wird dieser Schutz durch Empfänger-Verschlüsselung zusätzlich auf Dateisystemebene abgesichert.</source>
+        <target xml:lang="en" state="translated">In a future release (`v2.1`), this protection will be further secured at the file system level through recipient encryption.</target>
+      </trans-unit>
+      <trans-unit id="blk_7f0e2bec0ac1" approved="yes">
+        <source xml:lang="de">Begleitdateien im Arbeitsordner: `.queue` und buchübergreifendes TM</source>
+        <target xml:lang="en" state="translated">Supporting files in the working folder: `.queue` and a cross-book TM</target>
+      </trans-unit>
+      <trans-unit id="blk_f9456eabeb73" approved="yes">
+        <source xml:lang="de">Neben der eigentlichen `.book`-Datei legt Book-Flow im Arbeitsverzeichnis bei Bedarf zwei begleitende Artefakte an, die für den dezentralen Austausch und die Wiederverwendung von Übersetzungen sorgen:</source>
+        <target xml:lang="en" state="translated">In addition to the actual `.book` file, Book-Flow creates two accompanying artifacts in the working directory as needed, which facilitate the decentralized exchange and reuse of translations:</target>
+      </trans-unit>
+      <trans-unit id="blk_c7238a6c15fc:0" approved="yes">
+        <source xml:lang="de">- *Outbox- &amp; Sync-Warteschlange (`&lt;buch&gt;.queue/`):* Sobald ein Teammitglied Änderungen per *Commit &amp; Sync* freigibt, erzeugt `LivingBook` kompakte Delta-Pakete (`delta_&lt;id&gt;.zip`) und legt sie in einer eigenen Warteschlange pro Empfänger-Node ab.</source>
+        <target xml:lang="en" state="translated">- *Outbox &amp; Sync Queue (`&lt;book&gt;.queue/`):* As soon as a team member commits changes via *Commit &amp; Sync*, `LivingBook` generates compact delta packages (`delta_&lt;id&gt;.zip`) and places them in a separate queue for each recipient node.</target>
+      </trans-unit>
+      <trans-unit id="blk_c7238a6c15fc:1" approved="yes">
+        <source xml:lang="de">Ist ein Peer gerade offline, bleiben die Deltas lokal in `&lt;buch&gt;.queue/` gepuffert und werden beim nächsten Verbindungsaufbau automatisch zugestellt und danach bereinigt.</source>
+        <target xml:lang="en" state="translated">If a peer is currently offline, the deltas remain buffered locally in `&lt;buch&gt;.queue/` and are automatically delivered the next time a connection is established, after which they are cleared.</target>
+      </trans-unit>
+      <trans-unit id="blk_4464cd7b6d8e" approved="yes">
+        <source xml:lang="de">- *Buchübergreifendes Translation Memory (`*.tm.sqlite3`):* Alle übersetzten Sätze werden in einer lokalen SQLite-Datenbank gespeichert – getrennt nach buchspezifischen Segmenten (`book_translations`) und einem allgemeinen Sprachpaarspeicher (`tm_entries`).</source>
+        <target xml:lang="en" state="translated">- *Cross-book translation memory (`*.tm.sqlite3`):* All translated sentences are stored in a local SQLite database—separated into book-specific segments (`book_translations`) and a general language pair store (`tm_entries`).</target>
+      </trans-unit>
+      <trans-unit id="blk_58976ca593bb" approved="yes">
+        <source xml:lang="de">Wie das buchübergreifende Translation Memory arbeitet</source>
+        <target xml:lang="en" state="translated">How the cross-book translation memory works</target>
+      </trans-unit>
+      <trans-unit id="blk_55427bc77b4c" approved="yes">
+        <source xml:lang="de">Wenn du eine Buchreihe oder mehrere Handbücher im selben Arbeitsordner pflegst, greifen alle Bücher auf dieselbe TM-Datenbank zu (oder importieren bestehende `.tm.sqlite3`-Dateien):</source>
+        <target xml:lang="en" state="translated">If you maintain a book series or multiple manuals in the same working folder, all books will access the same TM database (or import existing `.tm.sqlite3` files):</target>
+      </trans-unit>
+      <trans-unit id="blk_2a47c3cb3b5b:0" approved="yes">
+        <source xml:lang="de">- *100-%-Exact-Matches über Buchgrenzen hinweg:* Wiederkehrende UI-Begriffe, Rechtshinweise, Sicherheitswarnungen oder Fachbegriffe aus Band 1 erscheinen beim Öffnen von Band 2 im *Translator Studio* automatisch als sofort übernehmbare 100-%-Treffer.</source>
+        <target xml:lang="en" state="translated">- *100% exact matches across volumes:* Recurring UI terms, legal notices, security warnings, or technical terms from Volume 1 automatically appear in *Translator Studio* when you open Volume 2 as 100% matches that can be applied immediately.</target>
+      </trans-unit>
+      <trans-unit id="blk_2a47c3cb3b5b:1" approved="yes">
+        <source xml:lang="de">- *Fuzzy-Matches für ähnliche Sätze:* Wurde ein Satz leicht abgewandelt (z. B. neuer Produktname oder geänderte Versionsnummer), schlägt das TM automatisch die ähnlichsten bisherigen Übersetzungen inklusive Ähnlichkeitswert vor.</source>
+        <target xml:lang="en" state="translated">- *Fuzzy matches for similar sentences:* If a sentence has been slightly modified (e.g., a new product name or a changed version number), the TM automatically suggests the most similar previous translations, including a similarity score.</target>
+      </trans-unit>
+      <trans-unit id="blk_2a47c3cb3b5b:2" approved="yes">
+        <source xml:lang="de">- *Autarke Weitergabe im `.book`-Paket:* Beim Speichern exportiert das *Translator Studio* die fertigen Übersetzungen zusätzlich als standardisierte XLIFF-1.2-Dateien direkt in das `.book`-Archiv (`i18n/target_&lt;lang&gt;/*.xlf`).</source>
+        <target xml:lang="en" state="translated">- *Self-contained export to the `.book` package:* When saving, *Translator Studio* also exports the finished translations as standardized XLIFF 1.2 files directly into the `.book` archive (`i18n/target_&lt;lang&gt;/*.xlf`).</target>
+      </trans-unit>
+      <trans-unit id="blk_2a47c3cb3b5b:3" approved="yes">
+        <source xml:lang="de">So kann jedes Teammitglied das Buch auf einem anderen Rechner öffnen, ohne dass die `.tm.sqlite3`-Datei zwingend mitkopiert werden muss.</source>
+        <target xml:lang="en" state="translated">This way, each team member can open the book on a different computer without having to copy the `.tm.sqlite3` file as well.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -24,9 +24,9 @@
 #pagebreak()
 = Teil II: Technische Referenz & Server-Betrieb <sec_tech_reference>
 
-Die folgenden Kapitel richten sich an Systemadministratoren, Setzer und Entwickler, die Book-Flow auf einem eigenen Server betreiben, eigene Typst-Layouts gestalten oder die Kommandozeilen-Werkzeuge automatisieren möchten. <p_tech_ref_intro>
+#dropcap-par[Die folgenden Kapitel richten sich an Systemadministratoren, Setzer und Entwickler, die Book-Flow auf einem eigenen Server betreiben, eigene Typst-Layouts gestalten oder die Kommandozeilen-Werkzeuge automatisieren möchten. <p_tech_ref_intro>]
 
 #include "06_book_archive_and_config.typ"
 #include "07_typst_subset.typ"
-#include "08_i18n_workflow.typ"
+#include "08_installation.typ"
 #include "09_publishing.typ"

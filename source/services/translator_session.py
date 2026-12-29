@@ -276,7 +276,7 @@ class TranslatorSession:
             source_lang=self.source_lang,
             target_lang=self.target_lang,
             query_text=current.source_text,
-            min_score=65.0,
+            min_score=75.0,
             limit=5,
         )
         return self.state
@@ -491,3 +491,44 @@ class TranslatorSession:
             return
         for typ_file in sorted(src_dir.glob("*.typ")):
             self._write_target_typst_to_workspace(typ_file.stem)
+
+    def available_target_langs(self) -> list[str]:
+        """Returns all configured target languages from `config.yaml` (`targets`) and `i18n/target_*`."""
+        langs: list[str] = []
+        cfg_file = self.book.workspace_dir / "config.yaml"
+        if cfg_file.is_file():
+            cfg = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
+            for tgt in cfg.get("targets", []):
+                if isinstance(tgt, dict):
+                    lang = str(tgt.get("lang", "")).strip()
+                    if lang and lang != self.source_lang and lang not in langs:
+                        langs.append(lang)
+            for lang in cfg.get("target_langs", []):
+                clean = str(lang).strip()
+                if clean and clean != self.source_lang and clean not in langs:
+                    langs.append(clean)
+
+        i18n_dir = self.book.workspace_dir / "i18n"
+        if i18n_dir.is_dir():
+            for d in sorted(i18n_dir.glob("target_*")):
+                if d.is_dir():
+                    lang = d.name.removeprefix("target_")
+                    if lang and lang != self.source_lang and lang not in langs:
+                        langs.append(lang)
+
+        if self.target_lang and self.target_lang not in langs:
+            langs.append(self.target_lang)
+        return langs or ["en"]
+
+    def set_target_lang(self, target_lang: str) -> TranslatorState:
+        """Switches the active target language (`en`, `ru`, ...) and reloads the current chapter."""
+        clean = target_lang.strip().lower()
+        if not clean or clean == self.source_lang:
+            return self.state
+        self.target_lang = clean
+        self.state.target_lang = clean
+        self._seed_bundled_xliffs()
+        stem = self.state.active_stem or (self.state.chapter_stems[0] if self.state.chapter_stems else "main")
+        self.select_chapter(stem)
+        self.state.status_message = f"Target language: [{clean}]"
+        return self.state

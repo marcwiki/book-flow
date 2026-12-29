@@ -1,0 +1,83 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="08_installation.typ" source-language="de" target-language="ru" datatype="plaintext">
+    <body>
+      <trans-unit id="h1:installation:cl-numbered" approved="yes">
+        <source xml:lang="de">Installation &amp; Systemvoraussetzungen</source>
+        <target xml:lang="ru" state="translated">Установка и системные требования</target>
+      </trans-unit>
+      <trans-unit id="teaser:i18n" approved="yes">
+        <source xml:lang="de">Wie Autoren, Übersetzer, Lektoren und Verleger Book-Flow auf Windows, macOS und Linux in wenigen Minuten einrichten.</source>
+        <target xml:lang="ru" state="translated">Как авторам, переводчикам, редакторам и издателям настроить Book-Flow на Windows, macOS и Linux за несколько минут.</target>
+      </trans-unit>
+      <trans-unit id="h2:inst-prereq" approved="yes">
+        <source xml:lang="de">Pflichtkomponenten</source>
+        <target xml:lang="ru" state="translated">Обязательные компоненты</target>
+      </trans-unit>
+      <trans-unit id="p:inst-1" approved="yes">
+        <source xml:lang="de">Für den lokalen Betrieb von Book-Flow auf Windows, macOS oder Linux werden lediglich zwei Werkzeuge benötigt:</source>
+        <target xml:lang="ru" state="translated">Для локальной работы с Book-Flow в операционных системах Windows, macOS или Linux потребуются всего два инструмента:</target>
+      </trans-unit>
+      <trans-unit id="p:inst-list-1:0" approved="yes">
+        <source xml:lang="de">- *Typst CLI (ab v0.12):* Wird zum Kompilieren der Manuskripte in druckfertige PDF-Dokumente benötigt.</source>
+        <target xml:lang="ru" state="translated">- *Typst CLI (начиная с версии v0.12):* Требуется для компиляции рукописей в PDF-документы, готовые к печати.</target>
+      </trans-unit>
+      <trans-unit id="p:inst-list-1:1" approved="yes">
+        <source xml:lang="de">Stelle sicher, dass der Befehl `typst` im Systempfad (`PATH`) verfügbar ist.</source>
+        <target xml:lang="ru" state="translated">Убедитесь, что команда `typst` доступна в системном пути (`PATH`).</target>
+      </trans-unit>
+      <trans-unit id="p:inst-list-3:0" approved="yes">
+        <source xml:lang="de">- *Python (ab 3.11) &amp; Book-Flow:* Installiere das Paket direkt aus dem Projektverzeichnis per `uv tool install .` oder klassisch über `pip install -e .` in einer virtuellen Umgebung.</source>
+        <target xml:lang="ru" state="translated">- *Python (версии 3.11 и выше) и Book-Flow:* Установите пакет непосредственно из каталога проекта с помощью команды `uv tool install .` или традиционным способом с помощью команды `pip install -e .` в виртуальной среде.</target>
+      </trans-unit>
+      <trans-unit id="p:inst-list-3:1" approved="yes">
+        <source xml:lang="de">Anschliessend stehen dir die Befehle `bookflow-book`, `bookflow` und `bookflow-shop` systemweit zur Verfügung.</source>
+        <target xml:lang="ru" state="translated">После этого команды `bookflow-book`, `bookflow` и `bookflow-shop` станут доступны вам во всей системе.</target>
+      </trans-unit>
+      <trans-unit id="h2:inst-optional" approved="yes">
+        <source xml:lang="de">Empfohlene Zusatzwerkzeuge nach Arbeitsweise</source>
+        <target xml:lang="ru" state="translated">Рекомендуемые дополнительные инструменты в зависимости от способа работы</target>
+      </trans-unit>
+      <trans-unit id="p:inst-opt-1:0" approved="yes">
+        <source xml:lang="de">Book-Flow bringt bereits einen eigenen Editor, ein integriertes Übersetzungs-Studio (CAT) sowie einen PDF-Betrachter im Browser mit.</source>
+        <target xml:lang="ru" state="translated">Book-Flow уже оснащён собственным редактором, встроенной студией перевода (CAT), а также программой просмотра PDF-файлов в браузере.</target>
+      </trans-unit>
+      <trans-unit id="p:inst-opt-1:1" approved="yes">
+        <source xml:lang="de">Für die Arbeit im *Terminal-Cockpit (TUI)* oder mit externen CAT-Tools empfehlen sich folgende Ergänzungen:</source>
+        <target xml:lang="ru" state="translated">Для работы в *Terminal-Cockpit (TUI)* или с внешними CAT-инструментами рекомендуется установить следующие дополнения:</target>
+      </trans-unit>
+      <trans-unit id="p:inst-opt-list-1" approved="yes">
+        <source xml:lang="de">- *Auto-Reload-PDF-Viewer für das Terminal-Cockpit (`Ctrl+P`):* Auf Windows *SumatraPDF* (`-reuse-instance`), auf macOS *Skim* (mit aktivierter Option *Dateiänderungen überprüfen*) und auf Linux *Zathura*, *Okular* oder *Evince*.</source>
+        <target xml:lang="ru" state="translated">- *Программа просмотра PDF-файлов с функцией автоматической перезагрузки для Terminal-Cockpit (`Ctrl+P`):* в Windows — *SumatraPDF* (`-reuse-instance`), в macOS — *Skim* (с включенной опцией *Проверять изменения в файлах*), а в Linux — *Zathura*, *Okular* или *Evince*.</target>
+      </trans-unit>
+      <trans-unit id="p:inst-opt-list-2" approved="yes">
+        <source xml:lang="de">- *Externe CAT-Tools (optional):* Wer lieber ausserhalb des integrierten Web-Studios übersetzt, kann jedes XLIFF-1.2-kompatible Programm wie *OmegaT*, *Poedit* oder *Weblate* über `bookflow-book xliff export` und `import` anbinden.</source>
+        <target xml:lang="ru" state="translated">- *Внешние CAT-инструменты (необязательно):* Те, кто предпочитает выполнять перевод вне встроенной веб-студии, могут подключить любую программу, совместимую со стандартом XLIFF 1.2, например *OmegaT*, *Poedit* или *Weblate*, с помощью команд `bookflow-book xliff export` и `import`.</target>
+      </trans-unit>
+      <trans-unit id="h2:omegat-tips" approved="yes">
+        <source xml:lang="de">Tipps für externe Übersetzung mit OmegaT</source>
+        <target xml:lang="ru" state="translated">Рекомендации по внешнему переводу с использованием OmegaT</target>
+      </trans-unit>
+      <trans-unit id="p:ot-tags-1" approved="yes">
+        <source xml:lang="de">Damit Inline-Formatierungen (`*fett*`, `_kursiv_`), Code-Schnipsel in Backticks sowie interne Typst-Verweise beim Übersetzen in OmegaT nicht versehentlich verändert werden, sollten sie als benutzerdefinierte Tags geschützt werden:</source>
+        <target xml:lang="ru" state="translated">Чтобы при переводе в OmegaT не были случайно изменены встроенные стили форматирования (`*жирный*`, `_курсив_`), фрагменты кода в обратных кавычках, а также внутренние ссылки на Typst, их следует защитить с помощью пользовательских тегов:</target>
+      </trans-unit>
+      <trans-unit id="p:ot-paths-1" approved="yes">
+        <source xml:lang="de">- *Pfade in `omegat.project` setzen:* Anstatt unter Windows durch verschachtelte Datei-Dialoge zu klicken, lassen sich `&lt;source_dir&gt;` und `&lt;target_dir&gt;` bei geschlossenem OmegaT direkt in der Datei `omegat.project` eintragen.</source>
+        <target xml:lang="ru" state="translated">- *Указание путей в файле `omegat.project`:* Вместо того чтобы в Windows переходить по вложенным диалоговым окнам выбора файлов, параметры `&lt;source_dir&gt;` и `&lt;target_dir&gt;` можно указать непосредственно в файле `omegat.project`, когда программа OmegaT закрыта.</target>
+      </trans-unit>
+      <trans-unit id="p:ot-tags-2" approved="yes">
+        <source xml:lang="de">- *Geschützte Tags einrichten:* Öffne in OmegaT das Menü *Optionen* -&gt; *Einstellungen* -&gt; *Tag-Verarbeitung* und trage folgenden regulären Ausdruck in das Feld *Regulärer Ausdruck für benutzerdefinierte Tags* ein:</source>
+        <target xml:lang="ru" state="translated">- *Настройка защищённых тегов:* Откройте в OmegaT меню *Опции* -&gt; *Настройки* -&gt; *Обработка тегов* и введите следующее регулярное выражение в поле *Регулярное выражение для пользовательских тегов*:</target>
+      </trans-unit>
+      <trans-unit id="p:ot-tags-3:0" approved="yes">
+        <source xml:lang="de">Achte beim Einfügen darauf, dass sich am Anfang und am Ende der Zeile kein versehentliches Leerzeichen befindet, und aktiviere die Checkbox *Übersetzte Tags dürfen anders angeordnet sein*.</source>
+        <target xml:lang="ru" state="translated">При вставке убедитесь, что в начале и в конце строки нет лишних пробелов, и установите флажок *Порядок переведённых тегов может отличаться*.</target>
+      </trans-unit>
+      <trans-unit id="p:ot-tags-3:1" approved="yes">
+        <source xml:lang="de">Lade das Projekt anschliessend mit `F5` neu.</source>
+        <target xml:lang="ru" state="translated">Затем перезагрузите проект, нажав клавишу `F5`.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

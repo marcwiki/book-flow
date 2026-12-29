@@ -15,24 +15,33 @@ def build_translator_panel(
     *,
     on_status: Callable[[str], None],
 ) -> StudioPanelHandle:
+
     """Builds Panel 2 (CAT Translator Studio) and returns its refresh/save handle."""
     with ui.tab_panel(translator_tab).classes("p-0 h-full"):
         with ui.splitter(value=52).classes("w-full h-full border rounded") as cat_split:
             with cat_split.before:
                 with ui.column().classes("w-full h-full p-3 gap-2"):
-                    with ui.row().classes("w-full items-center justify-between"):
-                        ui.label(
+                    with ui.row().classes("w-full items-center justify-between gap-2"):
+                        header_lbl = ui.label(
                             t(
                                 "segments_header",
                                 src=translator_session.source_lang,
                                 tgt=translator_session.target_lang,
                             )
                         ).classes("font-bold text-sm text-slate-700")
-                        chapter_select = ui.select(
-                            options=translator_session.state.chapter_stems or ["main"],
-                            value=translator_session.state.active_stem or "main",
-                            on_change=lambda e: _select_chapter(str(e.value)),
-                        ).props("dense outlined").classes("w-48")
+
+                        with ui.row().classes("items-center gap-2"):
+                            lang_select = ui.select(
+                                options=translator_session.available_target_langs(),
+                                value=translator_session.target_lang,
+                                on_change=lambda e: _select_lang(str(e.value)),
+                            ).props("dense outlined").classes("w-24")
+
+                            chapter_select = ui.select(
+                                options=translator_session.state.chapter_stems or ["main"],
+                                value=translator_session.state.active_stem or "main",
+                                on_change=lambda e: _select_chapter(str(e.value)),
+                            ).props("dense outlined").classes("w-48")
 
                     with ui.scroll_area().classes("w-full flex-1 pr-1") as seg_scroll:
                         segments_col = ui.column().classes("w-full gap-1.5")
@@ -77,6 +86,13 @@ def build_translator_panel(
                     ui.label(t("tm_header")).classes("font-bold text-xs uppercase text-slate-500")
                     tm_matches_col = ui.column().classes("w-full gap-1.5 overflow-y-auto")
 
+    def _select_lang(lang: str) -> None:
+        if lang == translator_session.target_lang:
+            return
+        translator_session.set_target_lang(lang)
+        refresh()
+        on_status(translator_session.state.status_message)
+
     def _select_chapter(chapter_stem: str) -> None:
         translator_session.select_chapter(chapter_stem)
         refresh()
@@ -101,6 +117,12 @@ def build_translator_panel(
 
     def refresh() -> None:
         st = translator_session.state
+        header_lbl.set_text(
+            t("segments_header", src=translator_session.source_lang, tgt=translator_session.target_lang)
+        )
+        langs = translator_session.available_target_langs()
+        if langs and lang_select.value != translator_session.target_lang:
+            lang_select.set_options(langs, value=translator_session.target_lang)
         if st.chapter_stems:
             chapter_select.set_options(st.chapter_stems, value=st.active_stem)
 

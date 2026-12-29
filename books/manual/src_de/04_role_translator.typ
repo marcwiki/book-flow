@@ -2,11 +2,11 @@
 
 = Übersetzer & Lektor: Mehrsprachigkeit mit Serien-Gedächtnis
 
-Sobald du in der *Book-Flow-Applikation* ein Buch- oder Serien-Objekt öffnest und darin die Rolle *Übersetzer* (oder *Lektor*) innehast, passt sich dein Arbeitsplatz sofort an: Die Bearbeitung des Typst-Quelltexts bleibt ausgeblendet, und die Oberfläche führt dich direkt in die freigegebenen Kapitel deiner Zielsprache.
+#dropcap-par[Sobald du in der *Book-Flow-Applikation* ein Buch- oder Serien-Objekt öffnest und darin die Rolle *Übersetzer* (oder *Lektor*) innehast, passt sich dein Arbeitsplatz sofort an: Die Bearbeitung des Typst-Quelltexts bleibt ausgeblendet, und die Oberfläche führt dich direkt in die freigegebenen Kapitel deiner Zielsprache.]
 
 == Das gemeinsame Gedächtnis der Buch-Serie (Translation Memory)
 
-In Book-Flow wird kein Satz zweimal übersetzt. Jedes Buch – und über die gemeinsame Serien-Kennung (`series_id`) sogar eine ganze *Buch-Serie* – ist mit einer zentralen Übersetzungsdatenbank verbunden:
+#dropcap-par[In Book-Flow wird kein Satz zweimal übersetzt. Jedes Buch – und über die gemeinsame Serien-Kennung (`series_id`) sogar eine ganze *Buch-Serie* – ist mit einer zentralen Übersetzungsdatenbank verbunden:]
 
 - *Exakte Treffer (100 % Match):* Wurde ein Satz oder Fachbegriff bereits an anderer Stelle im Buch oder in einem früheren Band der Serie übersetzt, wird die Übersetzung automatisch übernommen.
 
@@ -20,7 +20,7 @@ In Book-Flow wird kein Satz zweimal übersetzt. Jedes Buch – und über die gem
 
 == Startklar in Sekunden: Einladung & First-Run-Assistent
 
-Wenn dich ein Urheber oder Verleger zur Übersetzung einlädt, erhältst du per E-Mail eine persönliche `.book`-Kopie, die bereits auf deinen Namen, deine E-Mail-Adresse und deine Zielsprache zugeschnitten ist:
+#dropcap-par[Wenn dich ein Urheber oder Verleger zur Übersetzung einlädt, erhältst du per E-Mail eine persönliche `.book`-Kopie, die bereits auf deinen Namen, deine E-Mail-Adresse und deine Zielsprache zugeschnitten ist:]
 
 1. *Öffnen:* Starte `bookflow-book gui mein_buch_fuer_uebersetzer.book` (oder `bookflow-book translator ...`).
 2. *Einmalige Sync-Einrichtung:* Beim allerersten Öffnen fragt ein kurzer Assistent nach dem gemeinsamen Sync-Ordner oder der Server-Adresse der einladenden Person. Danach ist deine Kopie dauerhaft verbunden.
@@ -28,7 +28,7 @@ Wenn dich ein Urheber oder Verleger zur Übersetzung einlädt, erhältst du per 
 
 == Zwei Wege zu übersetzen: Integriertes CAT-Studio oder externes XLIFF-Tool
 
-Book-Flow zwingt Übersetzern kein einzelnes Werkzeug auf, sondern unterstützt zwei gleichwertige Arbeitsweisen:
+#dropcap-par[Book-Flow zwingt Übersetzern kein einzelnes Werkzeug auf, sondern unterstützt zwei gleichwertige Arbeitsweisen:]
 
 1. *Integriertes CAT-Studio (GUI & Terminal):*
    Du arbeitest direkt in Book-Flow. Oben steht der Originalsatz, darunter dein Eingabefeld und die prozentualen Fuzzy-Treffer aus dem Translation Memory zur Übernahme per Klick. Jede Speicherung aktualisiert sofort die eingebettete zweisprachige XLIFF-Datei (`i18n/target_<sprache>/`) in deiner `.book`-Kopie.
@@ -49,7 +49,8 @@ Wenn sich im Original etwas geändert hat, genügt es, die XLIFF-1.2-Dateien noc
 
 == Die Perspektive des Lektors (Prüfen & Freigeben)
 
-Der *Lektor* bildet die Brücke zwischen Autor, Übersetzern und Verleger. Je nach Zuweisung im Buch-Objekt prüft er entweder das Originalmanuskript oder die fertigen Zielsprachen:
+#dropcap-par[Der *Lektor* bildet die Brücke zwischen Autor, Übersetzern und Verleger. Je nach Zuweisung im Buch-Objekt prüft er entweder das Originalmanuskript oder die fertigen Zielsprachen:]
 
-- *Status-Führung:* Übersetzte Entwürfe (`draft`) werden nach der stilistischen und fachlichen Prüfung auf *freigegeben (`approved`)* gesetzt.
+- *Korrekturhinweise abhaken:* Lektoren hinterlassen ihre Änderungsvorschläge direkt am Absatz oder Übersetzungssegment. Nach der Einarbeitung durch Autor oder Übersetzer wird der Hinweis als erledigt markiert (und lässt sich bei Bedarf jederzeit wieder öffnen).
+
 - *Kollisionsfreies Arbeiten:* Weil Autoren im Originaltext und Übersetzer sowie Lektoren in den Sprach-Segmenten arbeiten, blockieren sich die Rollen gegenseitig nicht – Änderungen fliessen bei jeder Synchronisation sauber zusammen.

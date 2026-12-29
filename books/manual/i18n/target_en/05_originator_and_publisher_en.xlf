@@ -1,0 +1,175 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="05_originator_and_publisher.typ" source-language="de" target-language="en" datatype="plaintext">
+    <body>
+      <trans-unit id="blk_8afc0c964d27" approved="yes">
+        <source xml:lang="de">Urheber, Verleger &amp; der entkoppelte Buchshop</source>
+        <target xml:lang="en" state="translated">Authors, Publishers, and the Decoupled Bookstore</target>
+      </trans-unit>
+      <trans-unit id="blk_29b539093cbd:0" approved="yes">
+        <source xml:lang="de">Während Autoren, Übersetzer und Lektoren am Inhalt und an den Sprachfassungen arbeiten, steuern *Urheber* und *Verleger* die Rechte am Werk, die Drucklegung und den Vertrieb.</source>
+        <target xml:lang="en" state="translated">While authors, translators, and editors work on the content and the various language versions, *authors* and *publishers* manage the rights to the work, its printing, and its distribution.</target>
+      </trans-unit>
+      <trans-unit id="blk_29b539093cbd:1" approved="yes">
+        <source xml:lang="de">Genau hier greift die strikte Trennung zwischen dem *Buch-Objekt* und dem *Buchshop-Objekt*.</source>
+        <target xml:lang="en" state="translated">This is exactly where the strict distinction between the *book object* and the *bookstore object* comes into play.</target>
+      </trans-unit>
+      <trans-unit id="blk_5d61b673e24b" approved="yes">
+        <source xml:lang="de">Der Urheber: Souveränität, 1:1-Einladung &amp; Kündigung</source>
+        <target xml:lang="en" state="translated">The Originator: Sovereignty, 1:1 Invitation &amp; Termination</target>
+      </trans-unit>
+      <trans-unit id="blk_27feafc1baf2:0" approved="yes">
+        <source xml:lang="de">Der *Urheber (Originator)* ist die oberste Instanz jedes Buch-Objekts.</source>
+        <target xml:lang="en" state="translated">The *originator* is the highest-level entity of each book object.</target>
+      </trans-unit>
+      <trans-unit id="blk_27feafc1baf2:1" approved="yes">
+        <source xml:lang="de">Im Reiter *Governance &amp; Sync* (bzw. *Berechtigungen*) steuert er den gesamten Lebenszyklus der Zusammenarbeit:</source>
+        <target xml:lang="en" state="translated">In the *Governance &amp; Sync* (or *Permissions*) tab, it manages the entire collaboration lifecycle:</target>
+      </trans-unit>
+      <trans-unit id="blk_242f1077c49b:0" approved="yes">
+        <source xml:lang="de">- *Einladen &amp; `.book` exportieren:* Mit wenigen Klicks vergibt der Urheber Rollen (`author`, `publisher`, `translator`, `editor`) sowie erlaubte Sprachen und exportiert eine persönliche `.book`-Kopie zum Versand per E-Mail.</source>
+        <target xml:lang="en" state="translated">- *Invite &amp; export `.book`:* With just a few clicks, the author can assign roles (`author`, `publisher`, `translator`, `editor`) and permitted languages, and export a personal `.book` copy to send via email.</target>
+      </trans-unit>
+      <trans-unit id="blk_242f1077c49b:1" approved="yes">
+        <source xml:lang="de">- *Delegation steuern:* Er entscheidet, ob ein Verleger selbstständig weitere Übersetzer für seine Sprachen einladen darf (`can_delegate`).</source>
+        <target xml:lang="en" state="translated">- *Control delegation:* He decides whether a publisher may independently invite additional translators for his or her languages (`can_delegate`).</target>
+      </trans-unit>
+      <trans-unit id="blk_242f1077c49b:2" approved="yes">
+        <source xml:lang="de">Fremde Sprachen oder die Rolle des Urhebers bleiben dabei strikt geschützt.</source>
+        <target xml:lang="en" state="translated">Foreign languages and the role of the author remain strictly protected.</target>
+      </trans-unit>
+      <trans-unit id="blk_242f1077c49b:3" approved="yes">
+        <source xml:lang="de">- *Zugang entziehen (Offboarding / Revocation):* Endet eine Zusammenarbeit oder wird ein Auftrag gekündigt, entzieht der Urheber (oder ein berechtigter Verleger für seine Sprache) der betreffenden Person mit einem Klick auf *Revoke / Offboard* (`bookflow-book revoke`) die Rechte.</source>
+        <target xml:lang="en" state="translated">- *Revoke Access (Offboarding / Revocation):* If a collaboration ends or a contract is terminated, the author (or an authorized publisher for their language) revokes the relevant person's rights by clicking *Revoke / Offboard* (`bookflow-book revoke`).</target>
+      </trans-unit>
+      <trans-unit id="blk_242f1077c49b:4" approved="yes">
+        <source xml:lang="de">Book-Flow protokolliert den Vorgang revisionssicher in `governance/revoked.json`, kappt sofort die ausgehende Sync-Warteschlange und weist künftige Änderungen dieser Kopie automatisch ab.</source>
+        <target xml:lang="en" state="translated">Book-Flow logs the operation in an audit-proof manner in `governance/revoked.json`, immediately truncates the outgoing sync queue, and automatically rejects future changes to this copy.</target>
+      </trans-unit>
+      <trans-unit id="blk_309a241ba25f" approved="yes">
+        <source xml:lang="de">Der Verleger: Marktreife, Print-on-Demand &amp; Shop-Anbindung</source>
+        <target xml:lang="en" state="translated">The Publisher: Market Readiness, Print-on-Demand, and Store Integration</target>
+      </trans-unit>
+      <trans-unit id="blk_d1dd950081bc" approved="yes">
+        <source xml:lang="de">Sobald ein Buch inhaltlich und sprachlich freigegeben ist, übernimmt der *Verleger (Publisher)* die Produktion und Verknüpfung mit dem Vertrieb:</source>
+        <target xml:lang="en" state="translated">Once a book has been approved in terms of content and language, the *publisher* takes over production and coordinates distribution:</target>
+      </trans-unit>
+      <trans-unit id="blk_97c6e5bdd9d6:0" approved="yes">
+        <source xml:lang="de">1. *Geschützte Druckproduktion (Print-on-Demand):* Ausschliesslich *Urheber* und *Verleger* besitzen die Berechtigung, druckfertige *Print-on-Demand*-Ausgaben (`--format pod`) inklusive dynamisch berechnetem Buchrücken zu erzeugen.</source>
+        <target xml:lang="en" state="translated">1. *Protected Print Production (Print-on-Demand):* Only *authors* and *publishers* are authorized to generate print-ready *print-on-demand* editions (`--format pod`), including dynamically calculated book spines.</target>
+      </trans-unit>
+      <trans-unit id="blk_97c6e5bdd9d6:1" approved="yes">
+        <source xml:lang="de">Übersetzer oder Lektoren können zwar jederzeit Lese-PDFs zur Prüfung erstellen, jedoch keine offenen Druckvorlagen ausleiten.</source>
+        <target xml:lang="en" state="translated">Translators and proofreaders can create PDF files for review at any time, but they cannot export editable print templates.</target>
+      </trans-unit>
+      <trans-unit id="blk_97c6e5bdd9d6:2" approved="yes">
+        <source xml:lang="de">2. *Buchshop-Objekt anbinden (`bookflow-shop`):* Der Verleger legt die fertigen `.book`-Archive in das Verzeichnis des eigenständigen *Buchshops*.</source>
+        <target xml:lang="en" state="translated">2. *Connect the bookshop object (`bookflow-shop`):* The publisher places the finished `.book` archives in the directory of the standalone **bookshop**.</target>
+      </trans-unit>
+      <trans-unit id="blk_97c6e5bdd9d6:3" approved="yes">
+        <source xml:lang="de">Preise und Währungen (z. B. CHF oder EUR) liest der Shop direkt aus der Buchkonfiguration.</source>
+        <target xml:lang="en" state="translated">The store retrieves prices and currencies (e.g., CHF or EUR) directly from the book configuration.</target>
+      </trans-unit>
+      <trans-unit id="blk_97c6e5bdd9d6:4" approved="yes">
+        <source xml:lang="de">3. *Aufträge überwachen (`bookflow-queue`):* Im Server-Betrieb behält der Verleger alle digitalen Auslieferungen und Druckaufträge (Gelato für die Schweiz, Lulu weltweit) im Blick und kann fehlgeschlagene Aufträge jederzeit neu anstossen.</source>
+        <target xml:lang="en" state="translated">3. *Monitor orders (`bookflow-queue`):* In server mode, the publisher keeps track of all digital deliveries and print orders (Gelato for Switzerland, Lulu worldwide) and can resubmit failed orders at any time.</target>
+      </trans-unit>
+      <trans-unit id="blk_869446e4b6e9.caption" approved="yes">
+        <source xml:lang="de">Das Verleger-Cockpit: Verwaltung der Buch-Berechtigungen.</source>
+        <target xml:lang="en" state="translated">The Publisher Dashboard: Managing Book Permissions.</target>
+      </trans-unit>
+      <trans-unit id="blk_53f1c51dd0e6.caption" approved="yes">
+        <source xml:lang="de">Das Verleger-Cockpit: Überwachung der Fulfillment- und Print-on-Demand-Warteschlange.</source>
+        <target xml:lang="en" state="translated">The Publisher Dashboard: Monitoring the fulfillment and print-on-demand queues.</target>
+      </trans-unit>
+      <trans-unit id="blk_e95fe3003303" approved="yes">
+        <source xml:lang="de">Der Buchshop &amp; das persönliche Kunden-Bücherregal</source>
+        <target xml:lang="en" state="translated">The Bookstore &amp; the Personal Customer Bookshelf</target>
+      </trans-unit>
+      <trans-unit id="blk_088c6dd32539:0" approved="yes">
+        <source xml:lang="de">Der *Buchshop* (`bookflow-shop`) läuft als eigenständige, schlanke Web-Anwendung ohne jeglichen Typst-Ballast.</source>
+        <target xml:lang="en" state="translated">The *Bookshop* (`bookflow-shop`) runs as a standalone, lightweight web application without any Typst overhead.</target>
+      </trans-unit>
+      <trans-unit id="blk_088c6dd32539:1" approved="yes">
+        <source xml:lang="de">Er präsentiert die freigegebenen Buch- und Serien-Editionen, wickelt Käufe über *Stripe* (z. B. Kreditkarte oder TWINT) ab und stellt Käufern ihr persönliches *Kunden-Bücherregal* bereit.</source>
+        <target xml:lang="en" state="translated">It showcases the available book and series editions, processes purchases via *Stripe* (e.g., credit card or TWINT), and provides buyers with their own personal *customer bookshelf*.</target>
+      </trans-unit>
+      <trans-unit id="blk_8b260e238b2a.title" approved="yes">
+        <source xml:lang="de">Personalisierte Auslieferung ohne DRM-Gängelung</source>
+        <target xml:lang="en" state="translated">Personalized Delivery Without DRM Restrictions</target>
+      </trans-unit>
+      <trans-unit id="blk_8b260e238b2a:0" approved="yes">
+        <source xml:lang="de">Klickt ein Leser in seinem Bücherregal auf *Download PDF*, ruft der Shop das `.book`-Objekt auf.</source>
+        <target xml:lang="en" state="translated">If a reader clicks *Download PDF* on their bookshelf, the store retrieves the `.book` object.</target>
+      </trans-unit>
+      <trans-unit id="blk_8b260e238b2a:1" approved="yes">
+        <source xml:lang="de">Dieses erzeugt innerhalb einer Sekunde eine frische Ausgabe mit einem dezenten, persönlichen Exlibris-Wasserzeichen (Name und Bestellnummer des Käufers) – ganz ohne lästige Kopierschutz-Software.</source>
+        <target xml:lang="en" state="translated">Within a second, it generates a fresh print with a subtle, personalized bookplate watermark (the buyer's name and order number)—without any annoying copy-protection software.</target>
+      </trans-unit>
+      <trans-unit id="blk_980f1f005ebd.caption" approved="yes">
+        <source xml:lang="de">Direktvertrieb ohne Zwischenhändler: Öffentlicher Buchladen (/shop) und persönliches Kunden-Bücherregal (/library) mit On-Demand-Wasserzeichen.</source>
+        <target xml:lang="en" state="translated">Direct sales without middlemen: Public bookstore (/shop) and personal customer bookshelf (/library) with on-demand watermarks.</target>
+      </trans-unit>
+      <trans-unit id="blk_6704ae4f1580" approved="yes">
+        <source xml:lang="de">Ausblick</source>
+        <target xml:lang="en" state="translated">Outlook</target>
+      </trans-unit>
+      <trans-unit id="blk_7eb496a1b133" approved="yes">
+        <source xml:lang="de">Vom Handbuch zur nächsten Ausbaustufe</source>
+        <target xml:lang="en" state="translated">From the Manual to the Next Level of Expansion</target>
+      </trans-unit>
+      <trans-unit id="blk_e75567e14790:0" approved="yes">
+        <source xml:lang="de">Mit den Kapiteln 1 bis 5 ist das Gesamtbild von Book-Flow vollständig beschrieben: Zwei souveräne Objekte (*Buch* und *Buchshop*), eine einheitliche Applikation für alle Rollen und ein durchgängiger Fluss vom ersten Satz bis zum Leser.</source>
+        <target xml:lang="en" state="translated">Chapters 1 through 5 provide a complete overview of Book-Flow: two core objects (*Book* and *Bookshop*), a unified application for all roles, and a seamless flow from the first sentence to the reader.</target>
+      </trans-unit>
+      <trans-unit id="blk_e75567e14790:1" approved="yes">
+        <source xml:lang="de">In den abschliessenden Referenzkapiteln folgen die technische Einrichtung (inklusive Self-Hosting auf Ubuntu mit Docker und Caddy) sowie die Übersicht aller Typst- und Kommandozeilen-Werkzeuge.</source>
+        <target xml:lang="en" state="translated">The concluding reference chapters cover the technical setup (including self-hosting on Ubuntu with Docker and Caddy) as well as an overview of all Typst and command-line tools.</target>
+      </trans-unit>
+      <trans-unit id="blk_50265d3f792d" approved="yes">
+        <source xml:lang="de">Ausblick: Kryptografische Absicherung der Team-Kette</source>
+        <target xml:lang="en" state="translated">Outlook: Cryptographic Securing of the Team Chain</target>
+      </trans-unit>
+      <trans-unit id="blk_2b7b517e987d" approved="yes">
+        <source xml:lang="de">Während Book-Flow v2.0 bereits durch rollengetrennte Zuständigkeiten (`team.json`), strikte Pfadprüfungen und automatische Akteurs-Wasserzeichen vor unbeabsichtigten Änderungen und unkontrollierter Weitergabe schützt, lässt sich dasselbe dezentrale Modell in einer künftigen Ausbaustufe ohne zentralen Server durch *Public-Key-Kryptografie* mathematisch absichern:</source>
+        <target xml:lang="en" state="translated">While Book-Flow v2.0 already protects against unintended changes and uncontrolled sharing through role-based access controls (`team.json`), strict path checks, and automatic author watermarks, the same decentralized model can be mathematically secured in a future version without a central server using *public-key cryptography*:</target>
+      </trans-unit>
+      <trans-unit id="blk_6a7b017d662a:0" approved="yes">
+        <source xml:lang="de">- *Signierte Governance (`Ed25519`):* Jeder Akteur erzeugt lokal ein persönliches Schlüsselpaar.</source>
+        <target xml:lang="en" state="translated">- *Signed Governance (`Ed25519`):* Each participant generates a personal key pair locally.</target>
+      </trans-unit>
+      <trans-unit id="blk_6a7b017d662a:1" approved="yes">
+        <source xml:lang="de">Der Urheber (`originator`) hinterlegt die öffentlichen Schlüssel der Teammitglieder in `governance/team.json` und signiert diese Datei mit seinem eigenen privaten Schlüssel.</source>
+        <target xml:lang="en" state="translated">The originator stores the team members' public keys in `governance/team.json` and signs this file with their own private key.</target>
+      </trans-unit>
+      <trans-unit id="blk_6a7b017d662a:2" approved="yes">
+        <source xml:lang="de">Eine eigenmächtige Änderung der Rollenrechte innerhalb des `.book`-Archivs wird damit ausgeschlossen.</source>
+        <target xml:lang="en" state="translated">This prevents unauthorized changes to role permissions within the `.book` archive.</target>
+      </trans-unit>
+      <trans-unit id="blk_9620f7e65f59:0" approved="yes">
+        <source xml:lang="de">- *Signierte Delta-Pakete:* Jedes beim *Commit &amp; Sync* erzeugte Delta-Paket (`delta_&lt;id&gt;.zip`) wird vom Absender signiert.</source>
+        <target xml:lang="en" state="translated">- *Signed delta packages:* Every delta package (`delta_&lt;id&gt;.zip`) generated during *Commit &amp; Sync* is signed by the sender.</target>
+      </trans-unit>
+      <trans-unit id="blk_9620f7e65f59:1" approved="yes">
+        <source xml:lang="de">Beim Einlesen prüft `LivingBook` zuerst die kryptografische Signatur gegen den öffentlichen Schlüssel in `team.json` und erst danach die rollenbasierten Dateirechte.</source>
+        <target xml:lang="en" state="translated">When reading a file, `LivingBook` first verifies the cryptographic signature against the public key in `team.json` and only then checks the role-based file permissions.</target>
+      </trans-unit>
+      <trans-unit id="blk_16f22f6b5591:0" approved="yes">
+        <source xml:lang="de">- *Empfänger-Verschlüsselung für vertrauliche Manuskripte (`X25519` / `age`):* Kapitel und Übersetzungsdateien können im `.book`-Container zusätzlich für die öffentlichen Schlüssel der aktiven Teammitglieder verschlüsselt werden.</source>
+        <target xml:lang="en" state="translated">- *Recipient encryption for confidential manuscripts (`X25519` / `age`):* Chapters and translation files can also be encrypted within the `.book` container using the public keys of active team members.</target>
+      </trans-unit>
+      <trans-unit id="blk_16f22f6b5591:1" approved="yes">
+        <source xml:lang="de">Beim Offboarding (`revoke_actor`) wird der Schlüssel des ausgeschiedenen Mitglieds entfernt, sodass künftige Inhalte nur noch für das aktive Team lesbar sind.</source>
+        <target xml:lang="en" state="translated">При отстранении участника (`revoke_actor`) ключ выбывшего члена команды удаляется, поэтому будущие материалы остаются доступными для чтения только активной команде.</target>
+      </trans-unit>
+      <trans-unit id="box:crypto-outlook.title" approved="yes">
+        <source xml:lang="de">Dezentrales Zero-Trust-Prinzip:</source>
+        <target xml:lang="en" state="translated">Decentralized Zero-Trust Principle:</target>
+      </trans-unit>
+      <trans-unit id="box:crypto-outlook" approved="yes">
+        <source xml:lang="de">Alle Signaturprüfungen und Entschlüsselungen erfolgen vollständig lokal und offline – Book-Flow bleibt damit auch bei höchsten Sicherheitsanforderungen unabhängig von einer dauerhaften Serververbindung.</source>
+        <target xml:lang="en" state="translated">All signature verification and decryption take place entirely locally and offline—meaning that Book-Flow remains independent of a constant server connection even under the most stringent security requirements.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

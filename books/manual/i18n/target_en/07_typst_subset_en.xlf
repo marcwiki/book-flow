@@ -1,150 +1,86 @@
-<?xml version="1.0"?><xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
-  <file original="04_typst_subset.typ" source-language="de" target-language="en" datatype="plaintext">
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="07_typst_subset.typ" source-language="de" target-language="en" datatype="plaintext">
     <body>
-      <trans-unit approved="yes" id="h1:typst-subset:cl-numbered">
-        <source xml:lang="de">Unterstützter Typst-Sprachumfang</source>
-        <target state="translated" xml:lang="en">Supported Typst language features</target>
+      <trans-unit id="h1:typst-subset:cl-numbered" approved="yes">
+        <source xml:lang="de">Typst-Konventionen für Autoren</source>
+        <target xml:lang="en" state="translated">Supported Typst language features</target>
       </trans-unit>
-      <trans-unit approved="yes" id="teaser:subset">
-        <source xml:lang="de">Welche Typst-Konstrukte Book-Flow verlustfrei parst, übersetzt und in alle Zielformate überträgt.</source>
-        <target state="translated" xml:lang="en">Which Typst constructs Book-Flow parses, compiles, and converts to all target formats without any loss of data.</target>
+      <trans-unit id="teaser:subset" approved="yes">
+        <source xml:lang="de">Welche wenigen Einschränkungen und Namenskonventionen im Manuskript gelten, damit der Tree-sitter-Parser jedes Kapitel inklusive verschachtelter Makros verlustfrei übersetzt und in alle Zielformate überträgt.</source>
+        <target xml:lang="en" state="translated">Which Typst constructs Book-Flow parses, compiles, and converts to all target formats without any loss of data.</target>
       </trans-unit>
-      <trans-unit approved="yes" id="h2:subset-top-level">
-        <source xml:lang="de">Struktur auf oberster Ebene</source>
-        <target state="translated" xml:lang="en">Top-level structure</target>
+      <trans-unit id="p:subset-1" approved="yes">
+        <source xml:lang="de">Grundsätzlich schreibst du deine Kapitel in ganz normalem Typst – mit Überschriften (`=`, `==`), Absätzen, Aufzählungen, Fettdruck (`*...*`), Kursiv (`_..._`), Inline-Code (`` `...` ``) sowie beliebigen eigenen Makros aus `/lib/mod.typ`. Auch verschachtelte Inline-Aufrufe wie `#footnote[{0}]` oder `#link(&lt;ziel&gt;)[...]` werden vom Tree-sitter-Parser rekursiv erkannt und als eigene Sub-Segmente sauber übersetzt. Technische ID-Labels musst du nicht von Hand vergeben: Book-Flow erzeugt beim Speichern (`Ctrl+S`) automatisch stabile, inhaltsbasierte Segment-Kennungen.</source>
+        <target xml:lang="en" state="translated">Basically, you write your chapters in standard Typst—using headings (`=`, `==`), paragraphs, bulleted lists, bold (`*...*`), italics (`_..._`), inline code (`` `...` ``), and any custom macros from `/lib/mod.typ`. Even nested inline calls such as `#footnote[{0}]` or `#link(&lt;target&gt;)[...]` are recognized recursively by the Tree-Sitter parser and cleanly translated as separate sub-segments. You don’t need to assign technical ID labels manually: Book-Flow automatically generates stable, content-based segment identifiers when you save (`Ctrl+S`).</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-1">
-        <source xml:lang="de">Um eine verlustfreie Rückübersetzung und präzise Konvertierung in alle Zielformate zu garantieren, verarbeitet Book-Flow eine klar definierte Teilmenge der Typst-Syntax. Alle Elemente ausserhalb dieses Textbereichs – etwa Layout-Direktiven – werden unverändert durchgereicht.</source>
-        <target state="translated" xml:lang="en">To ensure lossless back-translation and precise conversion to all target formats, Book-Flow processes a clearly defined subset of the Typst syntax. All elements outside this text area—such as layout directives—are passed through unchanged.</target>
+      <trans-unit id="p:subset-1~footnote0" approved="yes">
+        <source xml:lang="de">...</source>
+        <target xml:lang="en" state="translated">...</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-top-1">
-        <source xml:lang="de">Der Parser zerlegt jede `.typ`-Datei auf der obersten Dokumentebene in vier Knotentypen:</source>
-        <target state="translated" xml:lang="en">The parser breaks down every `.typ` file at the top-level document level into four node types:</target>
+      <trans-unit id="h2:subset-forbidden" approved="yes">
+        <source xml:lang="de">Was im Manuskript nicht erlaubt ist</source>
+        <target xml:lang="en" state="translated">What Is Not Permitted in the Manuscript</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-top-list-1">
-        <source xml:lang="de">- *Überschriften*: Klassische Typst-Überschriften (`=`, `==`, `===` usw.) mit Pflicht-Label am Zeilenende.</source>
-        <target state="translated" xml:lang="en">- *Headings*: Classic Typst headings (`=`, `==`, `===`, etc.) with a required label at the end of the line.</target>
+      <trans-unit id="p:subset-forb-1:0" approved="yes">
+        <source xml:lang="de">Damit der AST-Parser jeden Satz eindeutig einem Übersetzungssegment zuordnen kann, darf der Fliesstext keinen dynamisch generierten Code enthalten.</source>
+        <target xml:lang="en" state="translated">To ensure that the AST parser can unambiguously assign each sentence to a translation segment, the body text must not contain any dynamically generated code.</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-top-list-2">
-        <source xml:lang="de">- *Absätze und Aufzählungen*: Durch Leerzeilen getrennte Textblöcke und Listeneinträge mit Pflicht-Label am Ende.</source>
-        <target state="translated" xml:lang="en">- *Paragraphs and Lists*: Blocks of text separated by blank lines and list items with a required label at the end.</target>
+      <trans-unit id="p:subset-forb-1:1" approved="yes">
+        <source xml:lang="de">Der integrierte *AST-Linter* prüft dein Kapitel bei jedem Speichern und blockiert folgende Konstrukte:</source>
+        <target xml:lang="en" state="translated">The built-in *AST Linter* checks your chapter every time you save and blocks the following constructs:</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-top-list-3">
-        <source xml:lang="de">- *Eigene Funktionsaufrufe*: Makros auf oberster Ebene wie `#summary-box(title: "Merksatz:")[Inhalt] &lt;box:1&gt;`. Inhalte in eckigen Klammern sowie benannte Textargumente in doppelten Anführungszeichen werden exportiert; Positionsargumente und Argumente mit führendem Unterstrich (`_arg`) bleiben unangetastet.</source>
-        <target state="translated" xml:lang="en">- *Eigene Funktionsaufrufe*: Makros auf oberster Ebene wie `#summary-box(title: "Merksatz:")[Inhalt] &lt;box:1&gt;` Content in square brackets and named text arguments in double quotation marks are exported; positional arguments and arguments with a leading underscore (`_arg`) remain unchanged.</target>
+      <trans-unit id="p:subset-forb-list-1:0" approved="yes">
+        <source xml:lang="de">- *Dynamische Schleifen (`#for`, `#while`):* Textabsätze und Listen dürfen nicht programmatisch über Schleifen erzeugt werden, da sich daraus keine stabilen Übersetzungssegmente ableiten lassen.</source>
+        <target xml:lang="en" state="translated">- *Dynamic loops (`#for`, `#while`):* Paragraphs and lists must not be generated programmatically using loops, as this does not result in stable translation segments.</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-top-list-4">
-        <source xml:lang="de">- *Layout-Direktiven*: Anweisungen wie `#import`, `#set`, `#show` sowie Makros mit führendem Unterstrich (`#_...`) werden beim Export übersprungen und beim Build exakt an ihrer ursprünglichen Position wieder eingesetzt.</source>
-        <target state="translated" xml:lang="en">- *Layout directives*: Directives such as `#import`, `#set`, `#show`, and macros beginning with an underscore (`#_...`) are skipped during export and reinserted at their exact original positions during the build.</target>
+      <trans-unit id="p:subset-forb-list-1:1" approved="yes">
+        <source xml:lang="de">Solche Schleifen gehören in die Vorlagenbibliothek `/lib/mod.typ`.</source>
+        <target xml:lang="en" state="translated">Loops like these belong in the template library `/lib/mod.typ`.</target>
       </trans-unit>
-      <trans-unit approved="yes" id="h2:subset-inline">
-        <source xml:lang="de">Unterstützte Inline-Auszeichnungen</source>
-        <target state="translated" xml:lang="en">Supported Inline Markup</target>
+      <trans-unit id="p:subset-forb-list-2" approved="yes">
+        <source xml:lang="de">- *Mehrabsatz-Container auf oberster Ebene:* Einzelne Absätze oder Makros dürfen beliebig verschachtelte Inline-Aufrufe enthalten, aber mehrere Absätze und Überschriften sollten flach auf der obersten Dokumentebene stehen statt in einen gemeinsamen äusseren `[...]`-Container eingeschlossen zu werden.</source>
+        <target xml:lang="en" state="translated">- *Top-level multi-paragraph containers:* Individual paragraphs or macros may contain inline calls nested to any depth, but multiple paragraphs and headings should be placed directly at the top-level of the document rather than enclosed within a common outer `[...]` container.</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-inl-1">
-        <source xml:lang="de">Innerhalb von Absätzen und Überschriften erkennt der Parser folgende Inline-Elemente und übergibt sie sicher an das CAT-Tool sowie die HTML-/EPUB-/Obsidian-Builder:</source>
-        <target state="translated" xml:lang="en">Within paragraphs and headings, the parser recognizes the following inline elements and reliably passes them on to the CAT tool as well as the HTML, EPUB, and Obsidian builders:</target>
+      <trans-unit id="h2:subset-underscore" approved="yes">
+        <source xml:lang="de">Die Unterstrich-Konvention (`_`)</source>
+        <target xml:lang="en" state="translated">Die Unterstrich-Konvention (`_`)</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-inl-list-1">
-        <source xml:lang="de">- *Fettdruck*: Textauszeichnungen mit Sternchen (`*fett*`), auch verschachtelt mit Links.</source>
-        <target state="translated" xml:lang="en">- *Bold*: Text formatting using asterisks (`*fett*`), including when nested with links.</target>
+      <trans-unit id="p:subset-under-1:0" approved="yes">
+        <source xml:lang="de">Ein führender Unterstrich dient in Book-Flow als universelles Signal für *„reines Layout – nicht übersetzen“*.</source>
+        <target xml:lang="en" state="translated">In Book-Flow, a leading underscore serves as a universal signal for *“layout only—do not translate”*.</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-inl-list-2">
-        <source xml:lang="de">- *Links*: Interne Verweise und Web-Links in der Form `#link(&lt;ziel&gt;)[Linktext]`.</source>
-        <target state="translated" xml:lang="en">- *Links*: Interne Verweise und Web-Links in der Form `#link(&lt;ziel&gt;)[Linktext]`</target>
+      <trans-unit id="p:subset-under-1:1" approved="yes">
+        <source xml:lang="de">Damit steuerst du gezielt, welche Elemente unverändert in alle Sprachausgaben übernommen werden:</source>
+        <target xml:lang="en" state="translated">This allows you to specifically control which elements are carried over unchanged into all language versions:</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-inl-list-3">
-        <source xml:lang="de">- *Inline-Code*: In Backticks eingeschlossener Quelltext (`` `...` ``) bleibt geschützt; darin enthaltene spitze Klammern werden nicht als Segment-Labels fehlinterpretiert.</source>
-        <target state="translated" xml:lang="en">- *Inline code*: Source code enclosed in backticks (`` `...` ``) remains protected; angle brackets contained within it are not misinterpreted as segment labels.</target>
+      <trans-unit id="p:subset-under-list-1" approved="yes">
+        <source xml:lang="de">- *Makros mit führendem Unterstrich (`#_...`):* Aufrufe wie `#_page-break()` oder `#_spacer()` werden beim Export der Übersetzungssegmente übersprungen und beim Build exakt an ihrer ursprünglichen Position wieder eingesetzt.</source>
+        <target xml:lang="en" state="translated">- *Macros with a leading underscore (`#_...`):* Calls such as `#_page-break()` or `#_spacer()` are skipped when the translation segments are exported and reinserted exactly at their original positions during the build.</target>
       </trans-unit>
-      <trans-unit approved="yes" id="h2:subset-rules">
-        <source xml:lang="de">Wichtige Regeln für Autoren</source>
-        <target state="translated" xml:lang="en">Important Guidelines for Authors
-</target>
+      <trans-unit id="p:subset-under-list-2:0" approved="yes">
+        <source xml:lang="de">- *Benannte Argumente mit Unterstrich (`_arg`):* Bei eigenen Makros werden nur eckige Inhaltsklammern `[...]` und normale benannte Textargumente (z. B. `title: "Merksatz:"`) übersetzt.</source>
+        <target xml:lang="en" state="translated">- *Named arguments with an underscore (`_arg`):* For custom macros, only square brackets `[...]` and standard named text arguments (e.g., `title: "Mnemonic:"`) are translated.</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-rules-1">
-        <source xml:lang="de">Damit der AST-Parser jedes Segment sauber trennen kann, gelten beim Schreiben zwei einfache Grundregeln:</source>
-        <target state="translated" xml:lang="en">To ensure that the AST parser can separate each segment cleanly, there are two simple basic rules to follow when writing code:</target>
+      <trans-unit id="p:subset-under-list-2:1" approved="yes">
+        <source xml:lang="de">Parameter mit führendem Unterstrich (z. B. `_style: "accent"`) bleiben unangetastet.</source>
+        <target xml:lang="en" state="translated">Parameters that begin with an underscore (e.g., `_style: "accent"`) remain unchanged.</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-rules-list-1">
-        <source xml:lang="de">- *Flache Dokumentstruktur*: Kapitel oder mehrere Absätze dürfen nicht in äussere Container-Klammern (`[...]`) eingeschlossen werden. Layout-Wechsel erfolgen ausschliesslich über `#show:`-Anweisungen.</source>
-        <target state="translated" xml:lang="en">- *Flat document structure*: Chapters or multiple paragraphs must not be enclosed in outer container brackets (`[...]`). Layout changes are made exclusively using `#show:` directives.</target>
+      <trans-unit id="p:subset-under-list-3:0" approved="yes">
+        <source xml:lang="de">- *Strukturelle Labels mit Unterstrich (`&lt;_...&gt;`):* Ein Label wie `&lt;_outline_toc&gt;` sorgt dafür, dass der gesamte Funktionsaufruf inklusive Typst-Konstanten unverändert durchgereicht wird.</source>
+        <target xml:lang="en" state="translated">- *Structural labels with an underscore (`&lt;_...&gt;`):* A label such as `&lt;_outline_toc&gt;` ensures that the entire function call, including Typst constants, is passed through unchanged.</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-rules-list-2">
-        <source xml:lang="de">- *Labels am Blockende*: Ein Segment-Label wie `&lt;p:absatz-1&gt;` muss immer ganz am Ende eines Absatzes oder Funktionsaufrufs stehen und darf keine Leerzeichen, Backticks oder weitere spitze Klammern enthalten.</source>
-        <target state="translated" xml:lang="en">- *Labels at the end of a block*: A segment label such as `&lt;p:absatz-1&gt;` must always appear at the very end of a paragraph or function call and must not contain any spaces, backticks, or additional angle brackets.</target>
+      <trans-unit id="p:subset-under-list-3:1" approved="yes">
+        <source xml:lang="de">Bei Inhaltsverzeichnis-Makros (`#layout-main-toc`, `#layout-sub-toc`) vergibt der Parser dieses `_outline_`-Label automatisch.</source>
+        <target xml:lang="en" state="translated">For table of contents macros (`#layout-main-toc`, `#layout-sub-toc`), the parser automatically assigns this `_outline_` label.</target>
       </trans-unit>
-      <trans-unit approved="yes" id="p:subset-rules-list-3">
-        <source xml:lang="de">- *Strukturelle Labels mit führendem Unterstrich (`_`)*: Labels wie `&lt;_outline_toc&gt;` unterdrücken den Export in die `.properties`-Datei und sorgen dafür, dass der Typst-Reconstructor den gesamten Aufruf inklusive unquotierter Typst-Argumente (z. B. `h1-font: font-serif`) unverändert in die Zieldatei durchreicht. Bei Inhaltsverzeichnis-Makros (`#layout-main-toc`, `#layout-sub-toc` usw.) vergibt der Parser ein solches `_outline_`-Label automatisch, falls keines angegeben wird.</source>
-        <target state="translated" xml:lang="en">- *Structural labels with a leading underscore (`_`)*: Labels such as `&lt;_outline_toc&gt;` suppress export to the `.properties` file and ensure that the Typst reconstructor passes the entire call—including unquoted Typst arguments (e.g., `h1-font: font-serif`)—unchanged to the target file. For table of contents macros (`#layout-main-toc`, `#layout-sub-toc`, etc.), the parser automatically assigns an `_outline_` label if none is specified.</target>
+      <trans-unit id="box:bp-summary.title" approved="yes">
+        <source xml:lang="de">Faustregel:</source>
+        <target xml:lang="en" state="translated">Rule of thumb:</target>
       </trans-unit>
-      <trans-unit approved="yes" id="h2:best-practices">
-        <source xml:lang="de">Typst für die Übersetzung strukturieren</source>
-        <target state="translated" xml:lang="en">Structure the text for translation</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="p:bp-1">
-        <source xml:lang="de">Damit der Roundtrip zwischen Typst und dem CAT-Tool auch bei grösseren Buchprojekten zuverlässig funktioniert, haben sich einige Grundregeln für das Schreiben der Quelldateien bewährt:</source>
-        <target state="translated" xml:lang="en">To ensure that the round trip between Typst and the CAT tool works reliably even for larger book projects, a few basic rules for writing source files have proven effective.</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="p:labels-1">
-        <source xml:lang="de">- *Eindeutige Labels nutzen*: Jede Überschrift, jeder Absatz und jede übersetzbare Funktion wird mit einem eindeutigen Label in spitzen Klammern abgeschlossen, beispielsweise `&lt;p:einleitung-1&gt;` oder `&lt;box:merksatz-2&gt;`. Der integrierte Linter prüft vor jedem Lauf, ob alle übersetzbaren Blöcke ein gültiges Label tragen.</source>
-        <target state="translated" xml:lang="en">- *Use unique labels*: Every heading, paragraph, and translatable element is enclosed in angle brackets with a unique label, such as `&lt;p:einleitung-1&gt;` or `&lt;box:merksatz-2&gt;`. Before each run, the built-in linter checks whether all translatable blocks have a valid label.</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="p:ih-1">
-        <source xml:lang="de">- *Information Hiding anwenden*: Komplexe Layout-Anweisungen wie `#set par(...)`, `#show ...` oder verschachtelte `#block(...)`-Container gehören nicht direkt in den Fliesstext, sondern als benannte Makros in die zentrale Vorlagenbibliothek (`/lib/mod.typ`).</source>
-        <target state="translated" xml:lang="en">- *Use information hiding*: Complex layout instructions such as `#set par(...)`, `#show ...`, or nested `#block(...)` containers should not be placed directly in the body text, but rather as named macros in the central template library (`/lib/mod.typ`).</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="p:fn-1">
-        <source xml:lang="de">- *Eigene Typst-Funktionen gestalten*: Infoboxen oder Fazit-Blöcke mit Haupttext in eckigen Klammern und benannten String-Argumenten werden automatisch in getrennte Übersetzungssegmente zerlegt.</source>
-        <target state="translated" xml:lang="en">- *Create your own TypeS functions*: Infoboxes or summary blocks with main text in square brackets and named string arguments are automatically broken down into separate translation segments.</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="p:show-1">
-        <source xml:lang="de">- *Layout-Umschalter per `#show`*: Seitenränder und Layout-Wechsel werden ausschliesslich über `#show:` aktiviert, damit Kapitel nicht in Container-Klammern verschachtelt werden.</source>
-        <target state="translated" xml:lang="en">- *Layout toggle via `#show`*: Page margins and layout changes are activated exclusively via `#show:` to prevent chapters from being nested within container brackets.</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="h2:live-demo">
-        <source xml:lang="de">Live-Demonstration der Layout-Komponenten</source>
-        <target state="translated" xml:lang="en">Live Demonstration of Layout Components</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="p:demo-1">
-        <source xml:lang="de">Die folgende Übersicht zeigt das Zusammenspiel von zweispaltigen Zeilen und Dialog-Makros im mehrsprachigen Satz:</source>
-        <target state="translated" xml:lang="en">The following overview illustrates the interaction between two-column lines and dialog macros in multilingual typesetting:</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="row:demo-1">
-        <source xml:lang="de">Schreibt den deutschen Ausgangstext einmalig mit festen Labels.</source>
-        <target state="translated" xml:lang="en">Write the German source text once using fixed labels.</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="row:demo-2">
-        <source xml:lang="de">Extrahiert alle Segmente verlustfrei in `.properties`-Dateien und baut daraus PDF, EPUB, HTML und Obsidian-Vault.</source>
-        <target state="translated" xml:lang="en">Extracts all segments losslessly into `.properties` files and uses them to create PDF, EPUB, HTML, and Obsidian Vault files.</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="spk:author">
-        <source xml:lang="de">Autor:</source>
-        <target state="translated" xml:lang="en">Author:</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="p:dlg-1">
-        <source xml:lang="de">Ich habe gerade im dritten Kapitel einen neuen Absatz eingefügt. Muss ich jetzt alle Übersetzungen neu ordnen?</source>
-        <target state="translated" xml:lang="en">I just added a new paragraph in the third chapter. Do I have to reorder all the translations now?</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="spk:translator">
-        <source xml:lang="de">Übersetzer:</source>
-        <target state="translated" xml:lang="en">Translator:</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="p:dlg-2">
-        <source xml:lang="de">Nein, dank der festen Labels bleiben alle bestehenden Sätze im Translation Memory erhalten.</source>
-        <target state="translated" xml:lang="en">No, thanks to the fixed labels, all existing sentences are retained in the translation memory.</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="note:demo">
-        <source xml:lang="de">Hinweis: Alle gezeigten Blöcke stammen direkt aus der eingebetteten Vorlagen-Bibliothek unter `/lib/mod.typ`.</source>
-        <target state="translated" xml:lang="en">Note: All blocks shown come directly from the embedded template library located at `/lib/mod.typ`.</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="box:bp-summary.title">
-        <source xml:lang="de">Merksatz:</source>
-        <target state="translated" xml:lang="en">Mnemonic:</target>
-      </trans-unit>
-      <trans-unit approved="yes" id="box:bp-summary">
-        <source xml:lang="de">Stabile Labels und ausgelagerte Makros sorgen dafür, dass Übersetzer im CAT-Tool ausschliesslich reinen Inhalt bearbeiten, während das Buchlayout zentral gesteuert bleibt.</source>
-        <target state="translated" xml:lang="en">Stable labels and external macros ensure that translators work exclusively on the actual content in the CAT tool, while the book layout remains centrally controlled.</target>
+      <trans-unit id="box:bp-summary" approved="yes">
+        <source xml:lang="de">Alles, was zum reinen Layout gehört (Schleifen, komplexe `#set`/`#show`-Regeln), gehört in die Vorlagenbibliothek `/lib/mod.typ` oder wird mit einem führenden Unterstrich (`_`) markiert – im Kapitel selbst steht ausschliesslich lesbarer Inhalt.</source>
+        <target xml:lang="en" state="translated">Everything related to layout (loops, complex `#set`/`#show` rules) belongs in the template library `/lib/mod.typ` or is marked with a leading underscore (`_`)— the chapter itself contains only readable content.</target>
       </trans-unit>
     </body>
   </file>
