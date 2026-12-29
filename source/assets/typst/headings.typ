@@ -1,6 +1,9 @@
 // Headings (Levels 1 through 5) and chapter numbering helpers
 
-#import "constants.typ": axis-left, font-cursive, font-serif
+#import "constants.typ": axis-left, font-cursive, font-serif, is-bilingual
+
+#let _active-axis() = if is-bilingual.get() { 0pt } else { axis-left }
+
 
 // Independent chapter counter (starts at 0; step() follows each numbered Level 2 heading)
 #let cl-chapter-counter = counter("cl-chapter-counter")
@@ -27,22 +30,35 @@
 #let _render-numbered-h2(text-style: (:), leading: 0.2em, body) = [
   #context {
     let num-str = chapter-num-current()
+    let bi = is-bilingual.get()
     block(
       sticky: true,
       breakable: false,
-      above: 3.5em,
+      above: if bi { 2.2em } else { 3.5em },
       below: 1em,
       width: 100%,
     )[
-      #grid(
-        columns: (axis-left - 3mm, 3mm, 1fr),
-        align(right)[#text(..text-style)[#num-str]],
-        none,
-        align(left)[
-          #set par(leading: leading, justify: false)
-          #text(..text-style)[#body]
-        ],
-      )
+      #if bi {
+        grid(
+          columns: (auto, 1fr),
+          column-gutter: 0.4em,
+          [#text(..text-style)[#num-str]],
+          align(left)[
+            #set par(leading: leading, justify: false)
+            #text(..text-style)[#body]
+          ],
+        )
+      } else {
+        grid(
+          columns: (axis-left - 3mm, 3mm, 1fr),
+          align(right)[#text(..text-style)[#num-str]],
+          none,
+          align(left)[
+            #set par(leading: leading, justify: false)
+            #text(..text-style)[#body]
+          ],
+        )
+      }
     ]
   }
   #cl-chapter-counter.step()
@@ -62,14 +78,15 @@
     },
   )
 
-  show heading: it => {
+  show heading: it => context {
     set block(sticky: true, breakable: false)
 
+    let ax = _active-axis()
     let is-numbered = is-numbered-heading(it)
     let active-font = if has-label-flag(it, "cl-comment") { font-cursive } else { font-serif }
 
     if it.level == 1 {
-      block(above: 40mm, below: 3em, inset: (left: axis-left), width: 100%)[
+      block(above: 40mm, below: 3em, inset: (left: ax), width: 100%)[
         #set text(font: active-font, size: 1.4em, style: "italic")
         #it.body
       ]
@@ -81,7 +98,7 @@
           it.body,
         )
       } else {
-        block(above: 1.5em, below: 1em, inset: (left: axis-left), width: 100%)[
+        block(above: 1.5em, below: 1em, inset: (left: ax), width: 100%)[
           #set par(leading: 0.5em, justify: false)
           #align(left)[
             #text(font: active-font, size: 1.2em, weight: "bold")[#it.body]
@@ -89,17 +106,17 @@
         ]
       }
     } else if it.level == 3 {
-      block(above: 1.2em, below: 0.8em, inset: (left: axis-left), width: 100%)[
+      block(above: 1.2em, below: 0.8em, inset: (left: ax), width: 100%)[
         #set par(justify: false)
         #text(font: active-font, size: 1.2em, weight: "bold")[#it.body]
       ]
     } else if it.level == 4 {
-      block(above: 1em, below: 0.6em, inset: (left: axis-left), width: 100%)[
+      block(above: 1em, below: 0.6em, inset: (left: ax), width: 100%)[
         #set par(justify: false)
         #text(font: active-font, size: 1.1em, weight: "medium")[#it.body]
       ]
     } else if it.level == 5 {
-      block(above: 1em, below: 0.6em, inset: (left: axis-left), width: 100%)[
+      block(above: 1em, below: 0.6em, inset: (left: ax), width: 100%)[
         #set par(justify: false)
         #text(font: active-font, size: 1.0em, style: "normal")[#it.body]
       ]
@@ -111,6 +128,7 @@
   body
 }
 
+
 // =====================================================================
 // 3. EXPLICIT HEADING MACROS (h1-* through h5-*)
 // =====================================================================
@@ -118,13 +136,19 @@
 #let _custom-heading(
   level: 1,
   numbered: false,
-  inset: (top: 8pt, bottom: 8pt, left: axis-left, right: 8pt),
+  inset: (top: 8pt, bottom: 8pt, left: auto, right: 8pt),
   text-style: (:),
   transform: it => it,
   body,
   ..args,
 ) = {
-  show heading: it => {
+  show heading: it => context {
+    let resolved-inset = (
+      top: inset.at("top", default: 8pt),
+      bottom: inset.at("bottom", default: 8pt),
+      left: if inset.at("left", default: auto) == auto { _active-axis() } else if is-bilingual.get() { 0pt } else { inset.left },
+      right: inset.at("right", default: 8pt),
+    )
     if level == 2 and (numbered or is-numbered-heading(it)) {
       _render-numbered-h2(
         text-style: text-style,
@@ -135,7 +159,7 @@
       block(
         sticky: true,
         breakable: false,
-        inset: inset,
+        inset: resolved-inset,
         width: 100%,
       )[
         #set align(left)
@@ -146,6 +170,7 @@
   }
   heading(level: level, ..args, body)
 }
+
 
 /// Calligraphic Level 1 heading (without numbering).
 #let h1-cursive(body, ..args) = _custom-heading(

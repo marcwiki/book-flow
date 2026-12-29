@@ -22,8 +22,9 @@
 // Bilingual Edition Metrics
 #let bilingual-page-width = 170mm
 #let bilingual-page-height = 240mm
-#let bilingual-margin-inside = 2.0cm
-#let bilingual-margin-outside = 1.6cm
+#let bilingual-margin-inside = 11mm
+#let bilingual-margin-outside = 11mm
+#let is-bilingual = state("bf-bilingual", false)
 
 // Layout Grid & Text Defaults
 #let axis-left = 20mm

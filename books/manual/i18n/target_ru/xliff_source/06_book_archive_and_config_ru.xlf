@@ -2,11 +2,13 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file original="06_book_archive_and_config.typ" source-language="de" target-language="ru" datatype="plaintext">
     <body>
-      <trans-unit id="sec_tech_reference">
+      <trans-unit id="sec_tech_reference" approved="yes">
         <source xml:lang="de">Teil II: Technische Referenz &amp; Server-Betrieb</source>
+        <target xml:lang="ru" state="translated">Часть II: Техническое руководство и эксплуатация сервера</target>
       </trans-unit>
-      <trans-unit id="blk_649c6cdef70d">
+      <trans-unit id="blk_649c6cdef70d" approved="yes">
         <source xml:lang="de">Die folgenden Kapitel richten sich an Systemadministratoren, Setzer und Entwickler, die Book-Flow auf einem eigenen Server betreiben, eigene Typst-Layouts gestalten oder die Kommandozeilen-Werkzeuge automatisieren möchten. &lt;p_tech_ref_intro&gt;</source>
+        <target xml:lang="ru" state="translated">Следующие главы предназначены для системных администраторов, верстальщиков и разработчиков, которые используют Book-Flow на собственном сервере, создают собственные макеты Typst или желают автоматизировать работу инструментов командной строки. &lt;p_tech_ref_intro&gt;</target>
       </trans-unit>
       <trans-unit id="blk_2fef9abd682a" approved="yes">
         <source xml:lang="de">Aufbau eines `.book`-Archivs &amp; `config.yaml`</source>
