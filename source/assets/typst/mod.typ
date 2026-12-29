@@ -31,7 +31,6 @@
   pod: false,
   body,
 ) = {
-  is-bilingual.update(bilingual)
   if pod {
     set-pod()
   }
@@ -74,16 +73,19 @@
 #let chapter-counter-reset() = cl-chapter-counter.update(0)
 
 // 1. Running text side by side
+// 1. Running text side by side
 #let bilingual-pair(src, tgt) = {
   grid(
     columns: (1fr, 1fr),
     gutter: 1.5em,
     block(width: 100%)[
       #set text(hyphenate: true)
+      #show raw: set text(size: 0.9em, hyphenate: true)
       #src
     ],
     block(width: 100%)[
       #set text(fill: luma(60), hyphenate: true)
+      #show raw: set text(size: 0.9em, hyphenate: true)
       #tgt
     ],
   )
@@ -95,11 +97,13 @@
     columns: (1fr, 1fr),
     gutter: 1.5em,
     block(width: 100%)[
-      #set text(hyphenate: true)
+      #set text(hyphenate: true, size: 0.95em)
+      #show raw: set text(hyphenate: true)
       #src
     ],
     block(width: 100%)[
-      #set text(hyphenate: true)
+      #set text(hyphenate: true, size: 0.95em)
+      #show raw: set text(hyphenate: true)
       #context {
         let show-num = if numbered == auto {
           let prev = query(selector(heading).before(here(), inclusive: true))
@@ -122,7 +126,6 @@
     ],
   )
 }
-
 
 // 3. Complex CallBlocks (grids, boxes, tables) stacked vertically across the full width
 #let bilingual-block(tgt) = {

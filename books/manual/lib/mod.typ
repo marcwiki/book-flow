@@ -73,16 +73,19 @@
 #let chapter-counter-reset() = cl-chapter-counter.update(0)
 
 // 1. Running text side by side
+// 1. Running text side by side
 #let bilingual-pair(src, tgt) = {
   grid(
     columns: (1fr, 1fr),
     gutter: 1.5em,
     block(width: 100%)[
       #set text(hyphenate: true)
+      #show raw: set text(size: 0.9em, hyphenate: true)
       #src
     ],
     block(width: 100%)[
       #set text(fill: luma(60), hyphenate: true)
+      #show raw: set text(size: 0.9em, hyphenate: true)
       #tgt
     ],
   )
@@ -90,40 +93,38 @@
 
 // 2. Bilingual headings with synchronized chapter numbering
 #let bilingual-head(src, tgt, numbered: auto) = {
-  box(width: 100% + 12mm)[
-    #grid(
-      columns: (1fr, 1.2em, 1.15fr),
-      box(width: 100%)[
-        #set text(hyphenate: true)
-        #src
-      ],
-      none,
-      pad(left: -3mm)[
-        #box(width: 100%)[
-          #set text(hyphenate: true)
-          #context {
-            let show-num = if numbered == auto {
-              let prev = query(selector(heading).before(here(), inclusive: true))
-              prev.len() > 0 and is-numbered-heading(prev.last())
-            } else {
-              numbered
-            }
+  grid(
+    columns: (1fr, 1fr),
+    gutter: 1.5em,
+    block(width: 100%)[
+      #set text(hyphenate: true, size: 0.95em)
+      #show raw: set text(hyphenate: true)
+      #src
+    ],
+    block(width: 100%)[
+      #set text(hyphenate: true, size: 0.95em)
+      #show raw: set text(hyphenate: true)
+      #context {
+        let show-num = if numbered == auto {
+          let prev = query(selector(heading).before(here(), inclusive: true))
+          prev.len() > 0 and is-numbered-heading(prev.last())
+        } else {
+          numbered
+        }
 
-            if show-num {
-              grid(
-                columns: (auto, 1fr),
-                column-gutter: 0.4em,
-                [#chapter-num-current()],
-                tgt,
-              )
-            } else {
-              tgt
-            }
-          }
-        ]
-      ],
-    )
-  ]
+        if show-num {
+          grid(
+            columns: (auto, 1fr),
+            column-gutter: 0.4em,
+            [#chapter-num-current()],
+            tgt,
+          )
+        } else {
+          tgt
+        }
+      }
+    ],
+  )
 }
 
 // 3. Complex CallBlocks (grids, boxes, tables) stacked vertically across the full width
