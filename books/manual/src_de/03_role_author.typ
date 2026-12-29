@@ -9,6 +9,7 @@
 #dropcap-par[Egal ob du am Schreibtisch oder unterwegs im Zug schreibst – du öffnest einfach deine `.book`-Datei mit *Book-Flow Studio* (`bookflow-book gui mein_buch.book`) oder direkt im Terminal (`bookflow-book author mein_buch.book`):]
 
 - *Grafisches Studio (Desktop & Browser):* Bietet dir einen übersichtlichen Split-Screen mit Dateibaum (`+ Neu` für neue Kapitel oder eigene Stylesheets), Typst-Editor mit Syntax-Hervorhebung und sofortiger PDF-Vorschau (`Preview PDF`). Über den Sprachumschalter (`EN | DE | RU`) wechselst du die Oberfläche jederzeit in deine bevorzugte Sprache.
+
 - *Terminal-Cockpit (TUI):* Für konzentriertes, blitzschnelles Schreiben ohne Maus – komplett offline, mit denselben Tastenkürzeln (`Ctrl+S` zum Speichern, `Ctrl+P` für die PDF-Vorschau). Für die PDF-Vorschau wird unter Windows automatisch *SumatraPDF* gestartet, unter MacOS *Skim* und unter Linux *Zathura, Okular, oder Evince*. Dazu müssen die entsprechenden Programme einfach auf dem System installiert sein.
 
 #summary-box(title: "Ein Erlebnis ohne Medienbruch", _type: "info")[

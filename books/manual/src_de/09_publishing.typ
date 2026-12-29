@@ -1,6 +1,6 @@
 #import "/lib/mod.typ": *
 
-== Multi-Format-Publishing, PoD & BookShop <h1:publishing:cl-numbered>
+== Multi-Format-Publishing, PoD & BookShop <h1:publishing>
 
 #meta-teaser[Wie aus einer `.book`-Datei synchronisierte Print-PDFs, EPUB-3-E-Books, Web-Editionen, Obsidian-Vaults und personalisierte Shop-Auslieferungen entstehen.] <teaser:publishing>
 

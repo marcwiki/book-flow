@@ -1,24 +1,27 @@
 // Layout and typography components for book projects
 
-#import "constants.typ": axis-left, font-cursive, font-serif
+#import "constants.typ": axis-left, font-cursive, font-serif, is-bilingual
 #import "utils.typ": initial
+
+#let _active-axis() = if is-bilingual.get() { 0pt } else { axis-left }
 
 // =====================================================================
 // 1. INTERNAL AXIS HELPERS
 // =====================================================================
 
 /// Places a non-breaking block aligned with the central 20-mm layout axis.
-#let _axis-block(above: 0pt, below: 0pt, top-pad: 0pt, body) = {
+#let _axis-block(above: 0pt, below: 0pt, top-pad: 0pt, body) = context {
   block(
     width: 100%,
     breakable: false,
     sticky: true,
     above: above,
     below: below,
-    inset: (left: axis-left, top: top-pad),
+    inset: (left: _active-axis(), top: top-pad),
     body,
   )
 }
+
 
 /// Emits `<meta-chapter>` metadata and renders an axis-aligned teaser block.
 #let _meta-teaser-block(
@@ -65,8 +68,8 @@
 }
 
 /// Formats an additional title line on the first page.
-#let title-note(body) = {
-  h(axis-left)
+#let title-note(body) = context {
+  h(_active-axis())
   text(style: "normal", font: font-serif, size: 1.4em)[#body]
 }
 
@@ -100,16 +103,16 @@
 // =====================================================================
 
 /// Visual subheading below H1 in all caps (not a separate heading).
-#let par-h1-subcaps(body) = {
+#let par-h1-subcaps(body) = context {
   set text(size: 1.6em, font: font-serif, weight: "bold")
   set par(justify: false, leading: 0.45em)
-  pad(left: axis-left, align(left, upper(body)))
+  pad(left: _active-axis(), align(left, upper(body)))
 }
 
 /// Visual subtitle directly below `h1-serif` (no separate heading).
-#let par-h1-subtitle(body) = {
+#let par-h1-subtitle(body) = context {
   v(-5mm)
-  h(axis-left)
+  h(_active-axis())
   text(weight: "bold", style: "normal", size: 1.4em, body)
 }
 
@@ -149,30 +152,37 @@
 }
 
 /// Displays a highlighted "Conclusion" or "Key Points" block with a title column on the left.
-#let summary-box(title: "", _type: "info", body) = {
+#let summary-box(title: "", _type: "info", body) = context {
+  let bi = is-bilingual.get()
   v(-3mm)
   block(width: 100%, breakable: false, above: 1.5em, below: 1.5em)[
-    #grid(
-      columns: (axis-left - 2mm, 1fr),
-      gutter: 2mm,
-      align(right)[
-        #set par(justify: false)
-        #set text(weight: "bold", size: 0.85em)
-        #title
-      ],
-      align(left)[
-        #set text(size: 0.85em)
-        #set par(justify: true, leading: 0.65em)
-        #body
-      ],
-    )
+    #if bi {
+      set text(size: 0.85em)
+      set par(justify: true, leading: 0.65em)
+      if title != "" [*#title* ]
+      body
+    } else {
+      grid(
+        columns: (axis-left - 2mm, 1fr),
+        gutter: 2mm,
+        align(right)[
+          #set par(justify: false)
+          #set text(weight: "bold", size: 0.85em)
+          #title
+        ],
+        align(left)[
+          #set text(size: 0.85em)
+          #set par(justify: true, leading: 0.65em)
+          #body
+        ],
+      )
+    }
   ]
 }
 
 /// Highlights a character's line in dialogue (optionally with a 20-mm indent and an initial).
-#let speaker(big-indent: false, body) = {
-  let current-indent = if big-indent { axis-left } else { 3mm }
-
+#let speaker(big-indent: false, body) = context {
+  let current-indent = if big-indent { _active-axis() } else { 3mm }
   block(breakable: false, sticky: true, width: 100%)[
     #pad(left: current-indent)[
       #set text(font: font-cursive)
@@ -185,6 +195,7 @@
     ]
   ]
 }
+
 
 /// Sets a two-column entry with a 10-mm left label column.
 #let two-column-row(label: none, gutter: -2mm, body) = {

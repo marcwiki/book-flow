@@ -1,6 +1,6 @@
 #import "/lib/mod.typ": *
 
-== Typst-Konventionen für Autoren <h1:typst-subset:cl-numbered>
+== Typst-Konventionen für Autoren <h1:typst-subset>
 
 #meta-teaser[Welche wenigen Einschränkungen und Namenskonventionen im Manuskript gelten, damit der Tree-sitter-Parser jedes Kapitel inklusive verschachtelter Makros verlustfrei übersetzt und in alle Zielformate überträgt.] <teaser:subset>
 

@@ -1,6 +1,6 @@
 // Tables of contents with embedded chapter teasers and section overviews
 
-#import "constants.typ": axis-left, font-cursive, font-serif
+#import "constants.typ": axis-left, font-cursive, font-serif, is-bilingual
 #import "headings.typ": chapter-num-at, is-numbered-heading
 #import "utils.typ": initial, meta-str
 
@@ -72,8 +72,9 @@
 }
 
 /// Creates a local subdirectory for levels 3 through 5 between two labels.
-#let layout-sub-toc(after-label, before-label) = {
-  pad(left: axis-left - 1em, right: 0mm, top: 0mm)[
+#let layout-sub-toc(after-label, before-label) = context {
+  let left-pad = if is-bilingual.get() { 0pt } else { axis-left - 1em }
+  pad(left: left-pad, right: 0mm, top: 0mm)[
     #set par(leading: 0.3em)
     #show outline.entry: set block(above: 0.8em, below: 0.8em)
 
@@ -88,6 +89,7 @@
     )
   ]
 }
+
 
 // =====================================================================
 // 2. QUERY & POSITION HELPERS

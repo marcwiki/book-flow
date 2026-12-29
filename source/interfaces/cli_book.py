@@ -249,15 +249,27 @@ def main(argv: list[str] | None = None) -> int:
 
         out_path = Path(args.out).resolve() if args.out else Path.cwd() / f"{book_dir.name}.book"
         typst_lib = settings.workspace_root / "source" / "assets" / "typst"
-        team = [
-            TeamMember(
-                actor_id=args.originator,
-                display_name=args.originator.split("@")[0].capitalize(),
-                roles=["originator", "author", "translator", "editor", "publisher"],
-                allowed_langs=["*"],
-                can_delegate=True,
-            )
-        ]
+
+        existing_team_file = book_dir / "governance" / "team.json"
+        team = None
+        if not existing_team_file.is_file():
+            team = [
+                TeamMember(
+                    actor_id=args.originator,
+                    display_name=args.originator.split("@")[0].capitalize(),
+                    roles=[
+                        "originator",
+                        "author",
+                        "source_editor",
+                        "translator",
+                        "translation_editor",
+                        "publisher",
+                    ],
+                    allowed_langs=["*"],
+                    can_delegate=True,
+                )
+            ]
+
         packed = BookContainer.pack_from_directory(
             book_dir,
             out_path,

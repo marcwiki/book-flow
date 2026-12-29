@@ -5,6 +5,7 @@
   color-primary,
   font-cursive,
   font-serif,
+  is-bilingual,
   text-base-size,
 )
 
@@ -26,13 +27,14 @@
 }
 
 /// Formats a calligraphic introductory text flush with the central layout axis.
-#let intro-cursive(body) = {
+#let intro-cursive(body) = context {
+  let ax = if is-bilingual.get() { 0pt } else { axis-left }
   block(
     width: 100%,
     inset: (
       top: 10pt,
       bottom: 12pt,
-      left: axis-left,
+      left: ax,
       right: 15pt,
     ),
   )[

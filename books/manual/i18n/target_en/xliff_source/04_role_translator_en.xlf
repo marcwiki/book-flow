@@ -1,0 +1,143 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="04_role_translator.typ" source-language="de" target-language="en" datatype="plaintext">
+    <body>
+      <trans-unit id="blk_2c772bc75293" approved="yes">
+        <source xml:lang="de">Übersetzer &amp; Lektor: Mehrsprachigkeit mit Serien-Gedächtnis</source>
+        <target xml:lang="en" state="translated">Translator &amp; Editor: Multilingualism with a "Series Memory"</target>
+      </trans-unit>
+      <trans-unit id="blk_35edcdb237ad" approved="yes">
+        <source xml:lang="de">Sobald du in der *Book-Flow-Applikation* ein Buch- oder Serien-Objekt öffnest und darin die Rolle *Übersetzer* (oder *Lektor*) innehast, passt sich dein Arbeitsplatz sofort an: Die Bearbeitung des Typst-Quelltexts bleibt ausgeblendet, und die Oberfläche führt dich direkt in die freigegebenen Kapitel deiner Zielsprache.</source>
+        <target xml:lang="en" state="translated">As soon as you open a book or series object in the *Book Flow app* and have the role of *Translator* (or *Editor*) within it, your workspace adjusts immediately: Editing the source text in Typst remains hidden, and the interface takes you directly to the approved chapters in your target language.</target>
+      </trans-unit>
+      <trans-unit id="blk_711e24654c49" approved="yes">
+        <source xml:lang="de">Das gemeinsame Gedächtnis der Buch-Serie (Translation Memory)</source>
+        <target xml:lang="en" state="translated">The Translation Memory for the Book Series</target>
+      </trans-unit>
+      <trans-unit id="blk_b43c1009f0ab:0" approved="yes">
+        <source xml:lang="de">In Book-Flow wird kein Satz zweimal übersetzt.</source>
+        <target xml:lang="en" state="translated">In Book-Flow, no sentence is translated twice.</target>
+      </trans-unit>
+      <trans-unit id="blk_b43c1009f0ab:1" approved="yes">
+        <source xml:lang="de">Jedes Buch – und über die gemeinsame Serien-Kennung (`series_id`) sogar eine ganze *Buch-Serie* – ist mit einer zentralen Übersetzungsdatenbank verbunden:</source>
+        <target xml:lang="en" state="translated">Each book—and, through the shared series identifier (`series_id`), even an entire *book series*—is linked to a central translation database:</target>
+      </trans-unit>
+      <trans-unit id="blk_d8426571dc22" approved="yes">
+        <source xml:lang="de">- *Exakte Treffer (100 % Match):* Wurde ein Satz oder Fachbegriff bereits an anderer Stelle im Buch oder in einem früheren Band der Serie übersetzt, wird die Übersetzung automatisch übernommen.</source>
+        <target xml:lang="en" state="translated">- *Exact matches (100% match):* If a phrase or technical term has already been translated elsewhere in the book or in a previous volume of the series, the translation is automatically adopted.</target>
+      </trans-unit>
+      <trans-unit id="blk_0001d6d8acfd" approved="yes">
+        <source xml:lang="de">- *Ähnliche Formulierungen (Fuzzy Matches):* Während du ein Segment anklickst, durchsucht die eingebaute Ähnlichkeitssuche (*SQLite FTS5 + RapidFuzz*) das gesamte Serien-Gedächtnis und zeigt dir die besten Vergleichstreffer inklusive prozentualer Übereinstimmung an.</source>
+        <target xml:lang="en" state="translated">- *Similar Phrases (Fuzzy Matches):* As you click on a segment, the built-in similarity search (*SQLite FTS5 + RapidFuzz*) scans the entire series database and displays the best matches, including the percentage match.</target>
+      </trans-unit>
+      <trans-unit id="blk_409b99eb5280" approved="yes">
+        <source xml:lang="de">- *Verschachtelte Inhalte ohne Tag-Salat:* Fussnoten (`#footnote[{0}]`) oder hervorgehobene Kästen werden automatisch als eigene, saubere Sub-Segmente herausgelöst und nach der Übersetzung verlustfrei wieder an exakt der richtigen Stelle im Satz eingesetzt.</source>
+        <target xml:lang="en" state="translated">- *Nested content without a jumble of tags:* Footnotes (`#footnote[{0}]`) or highlighted boxes are automatically extracted as separate, clean sub-segments and, after translation, reinserted exactly where they belong in the sentence without any loss of information.</target>
+      </trans-unit>
+      <trans-unit id="blk_409b99eb5280~footnote0" approved="yes">
+        <source xml:lang="de">...</source>
+        <target xml:lang="en" state="translated">...</target>
+      </trans-unit>
+      <trans-unit id="blk_4546adbd128e.title" approved="yes">
+        <source xml:lang="de">Schutz vor verrutschten Übersetzungen</source>
+        <target xml:lang="en" state="translated">Protection Against Misaligned Translations</target>
+      </trans-unit>
+      <trans-unit id="blk_4546adbd128e" approved="yes">
+        <source xml:lang="de">Da jedes Segment über seinen eigenen Textinhalt identifiziert wird, bleiben alle bisherigen Übersetzungen erhalten, selbst wenn der Autor vorne neue Absätze einfügt oder Kapitel umstellt.</source>
+        <target xml:lang="en" state="translated">Since each segment is identified by its own text content, all previous translations are preserved, even if the author inserts new paragraphs at the beginning or rearranges chapters.</target>
+      </trans-unit>
+      <trans-unit id="blk_65817d01c7c9" approved="yes">
+        <source xml:lang="de">Startklar in Sekunden: Einladung &amp; First-Run-Assistent</source>
+        <target xml:lang="en" state="translated">Ready to Go in Seconds: Invitation &amp; First-Run Wizard</target>
+      </trans-unit>
+      <trans-unit id="blk_2c07214fc580" approved="yes">
+        <source xml:lang="de">Wenn dich ein Urheber oder Verleger zur Übersetzung einlädt, erhältst du per E-Mail eine persönliche `.book`-Kopie, die bereits auf deinen Namen, deine E-Mail-Adresse und deine Zielsprache zugeschnitten ist:</source>
+        <target xml:lang="en" state="translated">If an author or publisher invites you to translate a book, you'll receive a personalized `.book` copy via email that's already customized with your name, email address, and target language:</target>
+      </trans-unit>
+      <trans-unit id="blk_fa190fd57b19" approved="yes">
+        <source xml:lang="de">1. *Öffnen:* Starte `bookflow-book gui mein_buch_fuer_uebersetzer.book` (oder `bookflow-book translator ...`).</source>
+        <target xml:lang="en" state="translated">1. *Open:* Run `bookflow-book gui my_book_for_translators.book` (or `bookflow-book translator ...`).</target>
+      </trans-unit>
+      <trans-unit id="blk_6a6d889aea15:0" approved="yes">
+        <source xml:lang="de">2. *Einmalige Sync-Einrichtung:* Beim allerersten Öffnen fragt ein kurzer Assistent nach dem gemeinsamen Sync-Ordner oder der Server-Adresse der einladenden Person.</source>
+        <target xml:lang="en" state="translated">2. *One-time sync setup:* The first time you open the app, a brief setup wizard will ask for the shared sync folder or the server address of the person who invited you.</target>
+      </trans-unit>
+      <trans-unit id="blk_6a6d889aea15:1" approved="yes">
+        <source xml:lang="de">Danach ist deine Kopie dauerhaft verbunden.</source>
+        <target xml:lang="en" state="translated">After that, your copy will be permanently linked.</target>
+      </trans-unit>
+      <trans-unit id="blk_e958932992e8" approved="yes">
+        <source xml:lang="de">3. *Satz für Satz übersetzen:* Im Reiter *Translator Studio (CAT)* wählst du das Kapitel, übersetzt Segment für Segment mit Unterstützung durch dein lokales Translation Memory (`Ctrl+S` zum Speichern) und sendest deine fertige Arbeit per *Commit &amp; Sync* zurück.</source>
+        <target xml:lang="en" state="translated">3. *Translate sentence by sentence:* In the *Translator Studio (CAT)* tab, select the chapter, translate segment by segment using your local translation memory (`Ctrl+S` to save), and send your completed work back via *Commit &amp; Sync*.</target>
+      </trans-unit>
+      <trans-unit id="blk_74426ef6901a" approved="yes">
+        <source xml:lang="de">Zwei Wege zu übersetzen: Integriertes CAT-Studio oder externes XLIFF-Tool</source>
+        <target xml:lang="en" state="translated">Two Ways to Translate: Integrated CAT Studio or an External XLIFF Tool</target>
+      </trans-unit>
+      <trans-unit id="blk_dce0978d213f" approved="yes">
+        <source xml:lang="de">Book-Flow zwingt Übersetzern kein einzelnes Werkzeug auf, sondern unterstützt zwei gleichwertige Arbeitsweisen:</source>
+        <target xml:lang="en" state="translated">Book-Flow does not force translators to use a single tool, but rather supports two equally valid workflows:</target>
+      </trans-unit>
+      <trans-unit id="blk_5c7397e38437:0" approved="yes">
+        <source xml:lang="de">1. *Integriertes CAT-Studio (GUI &amp; Terminal):* Du arbeitest direkt in Book-Flow.</source>
+        <target xml:lang="en" state="translated">1. *Integrated CAT Studio (GUI &amp; Terminal):* You work directly in Book-Flow.</target>
+      </trans-unit>
+      <trans-unit id="blk_5c7397e38437:1" approved="yes">
+        <source xml:lang="de">Oben steht der Originalsatz, darunter dein Eingabefeld und die prozentualen Fuzzy-Treffer aus dem Translation Memory zur Übernahme per Klick.</source>
+        <target xml:lang="en" state="translated">The original sentence appears at the top, followed by your input field and the fuzzy matches from the translation memory, listed by percentage, which you can select with a click.</target>
+      </trans-unit>
+      <trans-unit id="blk_5c7397e38437:2" approved="yes">
+        <source xml:lang="de">Jede Speicherung aktualisiert sofort die eingebettete zweisprachige XLIFF-Datei (`i18n/target_&lt;sprache&gt;/`) in deiner `.book`-Kopie.</source>
+        <target xml:lang="en" state="translated">Each save immediately updates the embedded bilingual XLIFF file (`i18n/target_&lt;language&gt;/`) in your copy of `.book`.</target>
+      </trans-unit>
+      <trans-unit id="blk_a13ac7641534" approved="yes">
+        <source xml:lang="de">2. *Externes CAT-Werkzeug (z. B. OmegaT) über XLIFF 1.2:* Da Book-Flow intern direkt standardisierte `.xlf`-Dateien im `.book`-Archiv führt, kannst du diese bei grossen Projekten auch in deinem gewohnten CAT-Programm bearbeiten und anschliessend per *Commit &amp; Sync* zurückspielen.</source>
+        <target xml:lang="en" state="translated">2. *External CAT tool (e.g., OmegaT) via XLIFF 1.2:* Since Book-Flow internally manages standardized `.xlf` files directly within the `.book` archive, you can also edit these files in your usual CAT program for large projects and then import them back using *Commit &amp; Sync*.</target>
+      </trans-unit>
+      <trans-unit id="blk_dfcb8f279dab" approved="yes">
+        <source xml:lang="de">- *XLIFF-1.2-Dateien für OmegaT aus dem `.book`-Paket exportieren*:</source>
+        <target xml:lang="en" state="translated">- *Export XLIFF 1.2 files for OmegaT from the `.book` package*:</target>
+      </trans-unit>
+      <trans-unit id="blk_236c190656c5" approved="yes">
+        <source xml:lang="de">`bookflow-book xliff export manual.book --target-lang en --out ./omegat_en/`</source>
+        <target xml:lang="en" state="translated">`bookflow-book xliff export manual.book --target-lang en --out ./omegat_en/`</target>
+      </trans-unit>
+      <trans-unit id="blk_7c2f34226fbc" approved="yes">
+        <source xml:lang="de">- *Übersetzte XLIFF-Dateien wieder ins `.book`-Paket zurückspielen*:</source>
+        <target xml:lang="en" state="translated">- *Restore translated XLIFF files back to the `.book` package*:</target>
+      </trans-unit>
+      <trans-unit id="blk_61b0b7ff7426" approved="yes">
+        <source xml:lang="de">`bookflow-book xliff import manual.book ./omegat_en/ --target-lang en`</source>
+        <target xml:lang="en" state="translated">`bookflow-book xliff import manual.book ./omegat_en/ --target-lang en`</target>
+      </trans-unit>
+      <trans-unit id="blk_4d259bec9cd8" approved="yes">
+        <source xml:lang="de">Wenn sich im Original etwas geändert hat, genügt es, die XLIFF-1.2-Dateien nochmals zu exportieren, die neuen oder geänderten Inhalte zu übersetzen, und dann die übersetzten XLIFF-Dateien wieder zurückzuspielen.</source>
+        <target xml:lang="en" state="translated">If something has changed in the original, simply export the XLIFF 1.2 files again, translate the new or modified content, and then import the translated XLIFF files back into the system.</target>
+      </trans-unit>
+      <trans-unit id="blk_ce85e397182c" approved="yes">
+        <source xml:lang="de">Die Perspektive des Lektors (Prüfen &amp; Freigeben)</source>
+        <target xml:lang="en" state="translated">The Editor's Perspective (Review &amp; Approval)</target>
+      </trans-unit>
+      <trans-unit id="blk_63dcf5fe19ea:0" approved="yes">
+        <source xml:lang="de">Der *Lektor* bildet die Brücke zwischen Autor, Übersetzern und Verleger.</source>
+        <target xml:lang="en" state="translated">The *editor* serves as a bridge between the author, translators, and publisher.</target>
+      </trans-unit>
+      <trans-unit id="blk_63dcf5fe19ea:1" approved="yes">
+        <source xml:lang="de">Je nach Zuweisung im Buch-Objekt prüft er entweder das Originalmanuskript oder die fertigen Zielsprachen:</source>
+        <target xml:lang="en" state="translated">Depending on the assignment in the book object, he reviews either the original manuscript or the finished translations:</target>
+      </trans-unit>
+      <trans-unit id="blk_19889327a85f:0" approved="yes">
+        <source xml:lang="de">- *Korrekturhinweise abhaken:* Lektoren hinterlassen ihre Änderungsvorschläge direkt am Absatz oder Übersetzungssegment.</source>
+        <target xml:lang="en" state="translated">- *Check off correction notes:* Editors mark their suggested changes directly on the paragraph or translation segment.</target>
+      </trans-unit>
+      <trans-unit id="blk_19889327a85f:1" approved="yes">
+        <source xml:lang="de">Nach der Einarbeitung durch Autor oder Übersetzer wird der Hinweis als erledigt markiert (und lässt sich bei Bedarf jederzeit wieder öffnen).</source>
+        <target xml:lang="en" state="translated">After the author or translator has reviewed it, the note is marked as completed (and can be reopened at any time if necessary).</target>
+      </trans-unit>
+      <trans-unit id="blk_aa8a3eda33cb" approved="yes">
+        <source xml:lang="de">- *Kollisionsfreies Arbeiten:* Weil Autoren im Originaltext und Übersetzer sowie Lektoren in den Sprach-Segmenten arbeiten, blockieren sich die Rollen gegenseitig nicht – Änderungen fliessen bei jeder Synchronisation sauber zusammen.</source>
+        <target xml:lang="en" state="translated">- *Conflict-free workflow:* Because authors work on the original text while translators and editors work on the language segments, the roles do not interfere with one another—changes are seamlessly integrated with each synchronization.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

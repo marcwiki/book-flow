@@ -1,6 +1,6 @@
 #import "/lib/mod.typ": *
 
-== Installation & Systemvoraussetzungen <h1:installation:cl-numbered>
+== Installation & System-Voraussetzungen <h1:installation>
 
 #meta-teaser[Wie Autoren, Übersetzer, Lektoren und Verleger Book-Flow auf Windows, macOS und Linux in wenigen Minuten einrichten.] <teaser:i18n>
 

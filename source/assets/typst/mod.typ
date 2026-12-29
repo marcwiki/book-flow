@@ -31,6 +31,7 @@
   pod: false,
   body,
 ) = {
+  is-bilingual.update(bilingual)
   if pod {
     set-pod()
   }
