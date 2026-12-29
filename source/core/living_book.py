@@ -525,9 +525,15 @@ class LivingBook:
         """
         Self-contained deliverable producer:
         - Enforces that only `publisher` or `originator` roles can generate `pod` deliverables.
+        - Materializes translated Typst sources from bundled `i18n/target_<lang>/*.xlf` when needed.
         - Automatically watermarks every team member build with their `actor_id` unless an
           explicit buyer `WatermarkInfo` (e.g. from BookShop) is passed.
         """
+        from source.core.gen_typst import render_typst_file
+        from source.core.i18n_xliff import read_xliff_file
+        from source.core.parser import parse_folder, resolve_block_translations
+        from source.core.segmentation import SegmentationRule
+
         who = actor_id or self.actor_id
         members = self.get_team_members()
 
@@ -541,31 +547,100 @@ class LivingBook:
         out_dir = Path(out_dir).resolve()
         out_dir.mkdir(parents=True, exist_ok=True)
 
-        src_dir = self.workspace_dir / "typst" / f"src_{target_lang}"
-        if not src_dir.is_dir():
-            candidates = sorted((self.workspace_dir / "typst").glob("src_*"))
-            if not candidates:
-                raise FileNotFoundError("No `typst/src_*` source directory found in .book archive.")
-            src_dir = candidates[0]
+        cfg_data: dict = {}
+        cfg_file = self.workspace_dir / "config.yaml"
+        if cfg_file.is_file():
+            import yaml
+            cfg_data = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
 
-        source_lang = src_dir.name.split("_")[-1]
-        included_files = sorted(p.name for p in src_dir.glob("*.typ"))
+        # 1. Locate source language directory
+        source_lang = str(
+            cfg_data.get("source_lang")
+            or (cfg_data.get("project") or {}).get("source_lang")
+            or ""
+        ).strip()
+        if not source_lang:
+            proj_src = str((cfg_data.get("project") or {}).get("source_dir", ""))
+            if proj_src.startswith("src_"):
+                source_lang = proj_src.removeprefix("src_")
+
+        src_dir = self.workspace_dir / "typst" / f"src_{source_lang}" if source_lang else None
+        if src_dir is None or not src_dir.is_dir():
+            candidates = [
+                d for d in sorted((self.workspace_dir / "typst").glob("src_*"))
+                if (d / "main.typ").is_file()
+            ]
+            if not candidates:
+                raise FileNotFoundError("No `typst/src_*` source directory with `main.typ` found in .book archive.")
+            src_dir = candidates[0]
+            source_lang = src_dir.name.removeprefix("src_")
+
+        parsed_files = parse_folder(src_dir)
+        seg_rules_raw = (cfg_data.get("segmentation") or {}).get(source_lang) or []
+        rules = [
+            SegmentationRule.from_dict(r)
+            for r in seg_rules_raw
+            if isinstance(r, dict) and "before" in r and "after" in r
+        ] or None
+
+        # 2. Load bundled XLIFF translations for `target_lang`
+        raw_trans_by_stem: dict[str, dict[str, str]] = {}
+        if target_lang != source_lang:
+            xlf_dir = self.workspace_dir / "i18n" / f"target_{target_lang}"
+            if xlf_dir.is_dir():
+                suffix = f"_{target_lang}"
+                for xlf_path in sorted(xlf_dir.glob("*.xlf")):
+                    stem = xlf_path.stem
+                    file_stem = stem[: -len(suffix)] if stem.endswith(suffix) else stem
+                    units = read_xliff_file(xlf_path)
+                    raw_trans_by_stem[file_stem] = {
+                        u.segment_key: u.target_text
+                        for u in units
+                        if u.target_text
+                    }
+
+        def get_trans(stem: str) -> dict[str, str]:
+            if target_lang == source_lang:
+                return {}
+            blocks = parsed_files.get(f"{stem}.typ", [])
+            raw_map = raw_trans_by_stem.get(stem, {})
+            if not raw_map:
+                return {}
+            return resolve_block_translations(blocks, raw_map, rules)
+
+        # 3. Materialize `typst/src_<target_lang>/` when building a translated edition
+        render_src_dir = src_dir
+        if target_lang != source_lang:
+            render_src_dir = self.workspace_dir / "typst" / f"src_{target_lang}"
+            render_src_dir.mkdir(parents=True, exist_ok=True)
+            for typ_file in sorted(src_dir.glob("*.typ")):
+                blocks = parsed_files.get(typ_file.name, [])
+                rendered = render_typst_file(
+                    filename=typ_file.name,
+                    blocks=blocks,
+                    translations=get_trans(typ_file.stem),
+                    source_lang=source_lang,
+                    target_lang=target_lang,
+                )
+                (render_src_dir / typ_file.name).write_text(rendered, encoding="utf-8")
+
+        included_files = sorted(p.name for p in render_src_dir.glob("*.typ"))
         job = BuildJob(
             base_dir=self.workspace_dir / "typst",
             book_id=self.book_id,
             book_prefix=self.book_id,
-            book_title=str(self.manifest.get("title", self.book_id)),
+            book_title=str(cfg_data.get("title") or self.manifest.get("title", self.book_id)),
             source_lang=source_lang,
             target_lang=target_lang,
             included_typ_files=included_files,
-            parsed_files={},
-            get_trans=lambda _k, default="": default,
+            parsed_files=parsed_files,
+            get_trans=get_trans,
             meta={},
             toc_entries=[],
             label_to_stem={},
             master_css=self.workspace_dir / "typst" / "master.css",
             watermark=effective_watermark,
-            typst_source_dir=src_dir,
+            typst_source_dir=render_src_dir,
         )
 
         if fmt == "pdf":
@@ -581,7 +656,6 @@ class LivingBook:
             build_typst_sources_format(typst_out, job)
             return typst_out
         raise ValueError(f"Unsupported deliverable format: {fmt}")
-
 
     def get_revoked_records(self) -> list[RevocationRecord]:
         rev_file = self.workspace_dir / "governance" / "revoked.json"
