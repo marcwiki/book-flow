@@ -51,8 +51,11 @@ Klicke auf den Button "PDF-Seite" (oder drücke `Ctrl+J`). Die PDF-Vorschau scro
 #dropcap-par[Damit dein Buch später problemlos übersetzt und in EPUB, HTML oder Obsidian umgewandelt werden kann, brauchst du keine technischen Kennungen einzutippen. Schreibe einfach natürlichen Text:]
 
 - Überschriften beginnen mit `=`, `==` oder `===`.
+
 - Absätze werden durch eine Leerzeile getrennt.
+
 - Fussnoten setzt du direkt an Ort und Stelle mit `#footnote[Dein Fussnotentext]`.
+
 - Hervorgehobene Kästen (wie Tipps oder Zusammenfassungen) fügst du mit `#summary-box(title: "Titel")[Inhalt]` ein.
 
 Beim Speichern (`Ctrl+S`) prüft der eingebaute *Tree-sitter-Linter* dein Manuskript auf Syntaxfehler (etwa vergessene Klammern) und vergibt im Hintergrund unsichtbare, inhaltsbasierte Kennungen für die Übersetzung. So bleibt dein Quelltext sauber und lesbar wie ein Notizbuch#footnote[Falls du doch einmal einen festen Anker für Querverweise innerhalb des Buches benötigst, kannst du jederzeit ein eigenes Label wie `<kapitel:einfuehrung>` an eine Überschrift anfügen.].
@@ -62,4 +65,5 @@ Beim Speichern (`Ctrl+S`) prüft der eingebaute *Tree-sitter-Linter* dein Manusk
 #dropcap-par[Da deine `.book`-Datei alle Kapitel, Bilder und Layout-Vorlagen in sich trägt, arbeitest du im Flugzeug oder im Schreib-Retreat völlig unabhängig vom Internet:]
 
 - *Speichern (`Ctrl+S`):* Prüft dein Kapitel mit dem eingebauten *Tree-sitter-Linter* auf Syntaxfehler und sichert deinen Stand in der `.book`-Datei.
+
 - *Commit & Sync:* Sobald du wieder verbunden bist, fasst ein Klick auf *Commit & Sync* alle deine Änderungen als kompaktes Delta-Paket zusammen, legt es in die Ausgangswarteschlange (`Outbox`) für deine verbundenen Team-Kopien und holt gleichzeitig neue Übersetzungen oder Lektorats-Änderungen ab.

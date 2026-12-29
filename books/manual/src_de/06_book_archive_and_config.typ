@@ -49,6 +49,8 @@ Für die Integration in bestehende Git-Repositories oder Build-Pipelines stehen 
 Wenn du eine Buchreihe oder mehrere Handbücher im selben Arbeitsordner pflegst, greifen alle Bücher auf dieselbe TM-Datenbank zu (oder importieren bestehende `.tm.sqlite3`-Dateien):
 
 - *100-%-Exact-Matches über Buchgrenzen hinweg:* Wiederkehrende UI-Begriffe, Rechtshinweise, Sicherheitswarnungen oder Fachbegriffe aus Band 1 erscheinen beim Öffnen von Band 2 im *Translator Studio* automatisch als sofort übernehmbare 100-%-Treffer.
+
 - *Fuzzy-Matches für ähnliche Sätze:* Wurde ein Satz leicht abgewandelt (z. B. neuer Produktname oder geänderte Versionsnummer), schlägt das TM automatisch die ähnlichsten bisherigen Übersetzungen inklusive Ähnlichkeitswert vor.
+
 - *Autarke Weitergabe im `.book`-Paket:* Beim Speichern exportiert das *Translator Studio* die fertigen Übersetzungen zusätzlich als standardisierte XLIFF-1.2-Dateien direkt in das `.book`-Archiv (`i18n/target_<lang>/*.xlf`). So kann jedes Teammitglied das Buch auf einem anderen Rechner öffnen, ohne dass die `.tm.sqlite3`-Datei zwingend mitkopiert werden muss.
 

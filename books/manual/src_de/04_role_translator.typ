@@ -23,7 +23,9 @@
 #dropcap-par[Wenn dich ein Urheber oder Verleger zur Übersetzung einlädt, erhältst du per E-Mail eine persönliche `.book`-Kopie, die bereits auf deinen Namen, deine E-Mail-Adresse und deine Zielsprache zugeschnitten ist:]
 
 1. *Öffnen:* Starte `bookflow-book gui mein_buch_fuer_uebersetzer.book` (oder `bookflow-book translator ...`).
+
 2. *Einmalige Sync-Einrichtung:* Beim allerersten Öffnen fragt ein kurzer Assistent nach dem gemeinsamen Sync-Ordner oder der Server-Adresse der einladenden Person. Danach ist deine Kopie dauerhaft verbunden.
+
 3. *Satz für Satz übersetzen:* Im Reiter *Translator Studio (CAT)* wählst du das Kapitel, übersetzt Segment für Segment mit Unterstützung durch dein lokales Translation Memory (`Ctrl+S` zum Speichern) und sendest deine fertige Arbeit per *Commit & Sync* zurück.
 
 == Zwei Wege zu übersetzen: Integriertes CAT-Studio oder externes XLIFF-Tool
@@ -32,6 +34,7 @@
 
 1. *Integriertes CAT-Studio (GUI & Terminal):*
    Du arbeitest direkt in Book-Flow. Oben steht der Originalsatz, darunter dein Eingabefeld und die prozentualen Fuzzy-Treffer aus dem Translation Memory zur Übernahme per Klick. Jede Speicherung aktualisiert sofort die eingebettete zweisprachige XLIFF-Datei (`i18n/target_<sprache>/`) in deiner `.book`-Kopie.
+   
 2. *Externes CAT-Werkzeug (z. B. OmegaT) über XLIFF 1.2:*
    Da Book-Flow intern direkt standardisierte `.xlf`-Dateien im `.book`-Archiv führt, kannst du diese bei grossen Projekten auch in deinem gewohnten CAT-Programm bearbeiten und anschliessend per *Commit & Sync* zurückspielen.
 
