@@ -68,7 +68,7 @@
       </trans-unit>
       <trans-unit id="blk_a1a8557fddcb:3" approved="yes">
         <source xml:lang="de">3. *Satz für Satz übersetzen:* Im Reiter *Translator Studio (CAT)* wählst du das Kapitel, übersetzt Segment für Segment mit Unterstützung durch dein lokales Translation Memory (`Ctrl+S` zum Speichern) und sendest deine fertige Arbeit per *Commit &amp; Sync* zurück.</source>
-        <target xml:lang="ru" state="translated">3. *Satz für Satz übersetzen:* Im Reiter *Translator Studio (CAT)* wählst du das Kapitel, übersetzt Segment für Segment mit Unterstützung durch dein lokales Translation Memory (`Ctrl+S` zum Speichern) und sendest deine fertige Arbeit per *Commit &amp; Sync* zurück.</target>
+        <target xml:lang="ru" state="translated">3. *Перевод по предложениям:* на вкладке *Translator Studio (CAT)* выберите главу, переведите по сегментам с помощью локальной памяти переводов (`Ctrl+S` для сохранения) и отправьте готовую работу с помощью функции *Commit &amp; Sync*.</target>
       </trans-unit>
       <trans-unit id="blk_74426ef6901a" approved="yes">
         <source xml:lang="de">Zwei Wege zu übersetzen: Integriertes CAT-Studio oder externes XLIFF-Tool</source>

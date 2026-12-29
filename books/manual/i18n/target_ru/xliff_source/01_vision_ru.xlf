@@ -1,0 +1,115 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="01_vision.typ" source-language="de" target-language="ru" datatype="plaintext">
+    <body>
+      <trans-unit id="blk_0cf402cda4d5" approved="yes">
+        <source xml:lang="de">Die Vision: Zwei Objekte, eine Applikation</source>
+        <target xml:lang="ru" state="translated">Концепция: два объекта, одно приложение</target>
+      </trans-unit>
+      <trans-unit id="blk_65996bd16def" approved="yes">
+        <source xml:lang="de">Bücher entstehen heute meist in einer zerstückelten Werkzeugkette: Autoren schreiben in einer Textverarbeitung, Setzer kopieren den Text mühsam in ein Layoutprogramm, Übersetzer erhalten fragile Exportdateien ohne Zusammenhang, und am Ende übernehmen externe Plattformen den Verkauf – inklusive hoher Gebühren und technischer Kopierschutz-Sperren.</source>
+        <target xml:lang="ru" state="translated">Сегодня книги, как правило, создаются в рамках фрагментированной цепочки инструментов: авторы пишут в текстовом редакторе, верстальщики с трудом копируют текст в программу верстки, переводчики получают неустойчивые файлы экспорта, лишенные контекста, а в конце концов продажей занимаются сторонние платформы — с высокими комиссиями и техническими ограничениями в виде защиты от копирования.</target>
+      </trans-unit>
+      <trans-unit id="blk_b0009ce03956" approved="yes">
+        <source xml:lang="de">*Book-Flow* ersetzt diese Kette durch ein klares, souveränes Modell aus *zwei getrennten Domänen-Objekten* und *einer einzigen Applikation* für alle Beteiligten.</source>
+        <target xml:lang="ru" state="translated">*Book-Flow* заменяет эту цепочку чёткой и эффективной моделью, состоящей из *двух отдельных доменных объектов* и *единого приложения* для всех участников процесса.</target>
+      </trans-unit>
+      <trans-unit id="blk_89e830baaf04.title" approved="yes">
+        <source xml:lang="de">Das Leitbild in einem Satz</source>
+        <target xml:lang="ru" state="translated">Основная идея в одном предложении</target>
+      </trans-unit>
+      <trans-unit id="blk_89e830baaf04" approved="yes">
+        <source xml:lang="de">In Book-Flow existieren das *Buch* (bzw. die *Buch-Serie*) und der *Buchshop* als eigenständige Objekte – bearbeitet durch eine einzige Applikation, die sich beim Öffnen eines Buches automatisch auf die Rolle des jeweiligen Nutzers zuschneidet.</source>
+        <target xml:lang="ru" state="translated">В Book-Flow *книга* (или *серия книг*) и *книжный магазин* существуют как самостоятельные объекты — управление ими осуществляется с помощью единого приложения, которое при открытии книги автоматически адаптируется к роли конкретного пользователя.</target>
+      </trans-unit>
+      <trans-unit id="blk_2d3097aec496" approved="yes">
+        <source xml:lang="de">Zwei souveräne Objekte mit klaren Grenzen</source>
+        <target xml:lang="ru" state="translated">Два суверенных объекта с чётко очерченными границами</target>
+      </trans-unit>
+      <trans-unit id="blk_8cf0cb321ec8" approved="yes">
+        <source xml:lang="de">Statt Inhalt, Rechte, Gestaltung und Handel miteinander zu vermischen, trennt Book-Flow die Verantwortung sauber auf:</source>
+        <target xml:lang="ru" state="translated">Вместо того чтобы смешивать между собой контент, права, оформление и торговлю, Book-Flow четко разделяет сферы ответственности:</target>
+      </trans-unit>
+      <trans-unit id="blk_8f82b56c9a8f:0" approved="yes">
+        <source xml:lang="de">1. *Das Buch- / Buch-Serie-Objekt (Das lebendige Werk):* Ein Buch – oder eine ganze Buch-Serie mit gemeinsamen Autoren und einem geteilten Translation Memory – ist ein autonomes, geschütztes digitales Bündel.</source>
+        <target xml:lang="ru" state="translated">1. *Объект «книга» / «серия книг» («живое произведение»):* Книга — или целая серия книг с общими авторами и общей памятью переводов — представляет собой автономный, защищенный цифровой пакет.</target>
+      </trans-unit>
+      <trans-unit id="blk_8f82b56c9a8f:1" approved="yes">
+        <source xml:lang="de">Es kennt seine *Urheber*, *Autoren*, *Übersetzer*, *Lektoren* und *Verleger*.</source>
+        <target xml:lang="ru" state="translated">В нём указаны его *авторы*, *соавторы*, *переводчики*, *редакторы* и *издатели*.</target>
+      </trans-unit>
+      <trans-unit id="blk_8f82b56c9a8f:2" approved="yes">
+        <source xml:lang="de">Es kennt seine verteilten Kopien auf verschiedenen Rechnern und synchronisiert sich laufend mit ihnen.</source>
+        <target xml:lang="ru" state="translated">Он отслеживает свои копии, распределённые по разным компьютерам, и постоянно синхронизируется с ними.</target>
+      </trans-unit>
+      <trans-unit id="blk_8f82b56c9a8f:3" approved="yes">
+        <source xml:lang="de">Vor allem aber kann es sich *selbst* in jedes gewünschte Zielformat verwandeln – vom druckfertigen Buch inklusive Print-on-Demand-Umschlag bis hin zu EPUB, HTML, Obsidian-Vault und personalisierten Käufer-Ausgaben mit Wasserzeichen.</source>
+        <target xml:lang="ru" state="translated">Но, прежде всего, он может *самостоятельно* преобразовываться в любой желаемый целевой формат — от готовой к печати книги, включая обложку, напечатанную по технологии «печать по требованию», до форматов EPUB, HTML, Obsidian-Vault и персонализированных экземпляров для покупателей с водяными знаками.</target>
+      </trans-unit>
+      <trans-unit id="blk_32b64cd1f1a8:0" approved="yes">
+        <source xml:lang="de">2. *Das Buchshop-Objekt (Das Schaufenster &amp; der Vertrieb):* Der Buchshop verwaltet beliebige Buch- und Serien-Objekte für den Verkauf, kümmert sich um Preise, Währungen, Bezahlung (z. B. per Karte oder TWINT) und das persönliche Bücherregal der Leser.</source>
+        <target xml:lang="ru" state="translated">2. *Объект «Книжный магазин» (витрина и продажи):* Книжный магазин управляет любыми объектами «Книга» и «Серия», предназначенными для продажи, занимается ценами, валютами, оплатой (например, картой или через TWINT) и личной книжной полкой читателей.</target>
+      </trans-unit>
+      <trans-unit id="blk_32b64cd1f1a8:1" approved="yes">
+        <source xml:lang="de">Dabei bleibt der Shop bewusst frei von technischem Ballast: *Er hat keine Ahnung von Typst, Übersetzungen oder Satzformaten.* Wenn ein Käufer ein Buch herunterlädt, beauftragt der Shop schlicht das Buch-Objekt, sich für diesen Käufer in der gewünschten Sprache und Ausgabe darzustellen.</source>
+        <target xml:lang="ru" state="translated">При этом магазин сознательно избегает технического балласта: *он не имеет представления о шрифтах, переводах или форматах набора.* Когда покупатель скачивает книгу, магазин просто поручает объекту «книга» отобразиться для данного покупателя на желаемом языке и в желаемом издании.</target>
+      </trans-unit>
+      <trans-unit id="blk_bd1bc0cacb55" approved="yes">
+        <source xml:lang="de">Eine Applikation – rollenabhängige Perspektiven</source>
+        <target xml:lang="ru" state="translated">Приложение — точки зрения в зависимости от роли</target>
+      </trans-unit>
+      <trans-unit id="blk_58a84ac5f572:0" approved="yes">
+        <source xml:lang="de">Niemand muss zwischen verschiedenen Programmen wechseln.</source>
+        <target xml:lang="ru" state="translated">Никому не придется переключаться между различными программами.</target>
+      </trans-unit>
+      <trans-unit id="blk_58a84ac5f572:1" approved="yes">
+        <source xml:lang="de">Ob im Webbrowser oder offline in der Desktop-App: Alle Beteiligten öffnen *dieselbe Book-Flow-Applikation* und wählen ein Buch- oder Serien-Objekt aus.</source>
+        <target xml:lang="ru" state="translated">Будь то в веб-браузере или в автономном режиме в настольном приложении: все участники открывают *одно и то же приложение Book-Flow* и выбирают книгу или серию.</target>
+      </trans-unit>
+      <trans-unit id="blk_e871a018a96f" approved="yes">
+        <source xml:lang="de">Sobald das Buch geöffnet ist, blendet die Oberfläche alles aus, was für die Rolle der angemeldeten Person in *diesem konkreten Buch* nicht benötigt wird:</source>
+        <target xml:lang="ru" state="translated">Как только книга открывается, интерфейс скрывает всё, что не требуется для роли авторизованного пользователя в *этой конкретной книге*:</target>
+      </trans-unit>
+      <trans-unit id="blk_0cd86fd86409:0" approved="yes">
+        <source xml:lang="de">- *Der Urheber* sieht die Rechte- und Rollenverwaltung direkt am Buch und entscheidet, wer mitarbeiten, übersetzen oder veröffentlichen darf.</source>
+        <target xml:lang="ru" state="translated">- *Создатель* видит панель управления правами и ролями непосредственно в книге и решает, кому разрешено участвовать в работе, заниматься переводом или публиковать материал.</target>
+      </trans-unit>
+      <trans-unit id="blk_0cd86fd86409:1" approved="yes">
+        <source xml:lang="de">- *Der Autor* sieht den Typst-Editor, die Live-PDF-Vorschau und die Synchronisation seiner lokalen Kopien.</source>
+        <target xml:lang="ru" state="translated">- *Автор* видит редактор Typst, предварительный просмотр PDF в режиме реального времени и синхронизацию своих локальных копий.</target>
+      </trans-unit>
+      <trans-unit id="blk_0cd86fd86409:2" approved="yes">
+        <source xml:lang="de">- *Der Übersetzer* sieht ausschliesslich die freigegebenen Kapitel in seiner Zielsprache sowie das gemeinsame Translation Memory der Buch-Serie.</source>
+        <target xml:lang="ru" state="translated">- *Переводчик* видит исключительно те главы, которые были одобрены для перевода на язык перевода, а также общую память переводов данной серии книг.</target>
+      </trans-unit>
+      <trans-unit id="blk_0cd86fd86409:3" approved="yes">
+        <source xml:lang="de">- *Der Lektor* sieht Text und Übersetzungen im Prüf- und Freigabemodus.</source>
+        <target xml:lang="ru" state="translated">- *Редактор* просматривает текст и переводы в режиме проверки и утверждения.</target>
+      </trans-unit>
+      <trans-unit id="blk_0cd86fd86409:4" approved="yes">
+        <source xml:lang="de">- *Der Verleger* steuert die Veröffentlichung, den Print-on-Demand-Druck und die Anbindung an ein oder mehrere Buchshop-Objekte.</source>
+        <target xml:lang="ru" state="translated">- *Издатель* управляет процессом публикации, печатью по требованию и подключением к одному или нескольким книжным магазинам.</target>
+      </trans-unit>
+      <trans-unit id="blk_998707733bad" approved="yes">
+        <source xml:lang="de">Wer mehrere Rollen gleichzeitig ausübt – etwa als Self-Publisher, der Urheber, Autor und Verleger in einer Person ist –, erhält nahtlos genau die vereinigten Werkzeuge dieser Rollen.</source>
+        <target xml:lang="ru" state="translated">Тот, кто одновременно выполняет несколько ролей — например, в качестве самоиздателя, который объединяет в себе функции Создателя, автора и издателя, — получает в своем распоряжении именно те инструменты, которые необходимы для выполнения всех этих ролей.</target>
+      </trans-unit>
+      <trans-unit id="blk_4decc28b7350" approved="yes">
+        <source xml:lang="de">Dezentrale Initiative im geschützten Raum</source>
+        <target xml:lang="ru" state="translated">Децентрализованная инициатива в контролируемой среде</target>
+      </trans-unit>
+      <trans-unit id="blk_1b7b3287352a" approved="yes">
+        <source xml:lang="de">Urheberrechtlich geschützte Werke dürfen nicht wie offener Quellcode unkontrolliert im Netz kopiert werden können – gleichzeitig sollen Autoren, Übersetzer und Lektoren eigeninitiativ und auch ohne ständige Internetverbindung arbeiten können.</source>
+        <target xml:lang="ru" state="translated">Произведения, защищённые авторским правом, не должны копироваться в сети без контроля, как открытый исходный код; в то же время авторы, переводчики и редакторы должны иметь возможность работать по собственной инициативе и даже без постоянного подключения к Интернету.</target>
+      </trans-unit>
+      <trans-unit id="blk_333ebfcabf02:0" approved="yes">
+        <source xml:lang="de">Book-Flow löst diesen scheinbaren Widerspruch durch *geschützte, rollengetrennte Werk-Bündel*: - Jede Rolle bearbeitet ihren eigenen Zuständigkeitsbereich (Originaltext vs. Zielsprachen vs. Lektorats-Status), sodass Änderungen beim Synchronisieren kollisionsfrei zusammenfliessen.</source>
+        <target xml:lang="ru" state="translated">Book-Flow устраняет это кажущееся противоречие с помощью *защищённых наборов документов с разделением ролей*: — каждая роль обрабатывает свою собственную сферу ответственности (исходный текст, языки перевода, статус редактирования), благодаря чему изменения при синхронизации объединяются без конфликтов.</target>
+      </trans-unit>
+      <trans-unit id="blk_333ebfcabf02:1" approved="yes">
+        <source xml:lang="de">- Beiträge sind ihrem Verfasser eindeutig zugeordnet, während das Werk nach aussen hin unter der Kontrolle seines Urhebers bleibt.</source>
+        <target xml:lang="ru" state="translated">- Материалы однозначно привязаны к их авторам, при этом произведение внешне остается под контролем его Создателя.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

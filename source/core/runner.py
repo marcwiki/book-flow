@@ -185,7 +185,7 @@ def run_pipeline(
                     t_dir / f"{stem}.xlf",
                 ):
                     if candidate.is_file():
-                        import_xliff_to_db(db_path, book_id, stem, source_lang, t_lang, candidate)
+                        import_xliff_to_db(db_path, book_id, stem, source_lang, t_lang, candidate, rules=rules or None)
                         break
 
         def get_trans(

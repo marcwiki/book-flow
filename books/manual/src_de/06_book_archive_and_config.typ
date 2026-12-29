@@ -1,5 +1,9 @@
 #import "/lib/mod.typ": *
 
+= Teil II: Technische Referenz & Server-Betrieb <sec_tech_reference>
+
+#dropcap-par[Die folgenden Kapitel richten sich an Systemadministratoren, Setzer und Entwickler, die Book-Flow auf einem eigenen Server betreiben, eigene Typst-Layouts gestalten oder die Kommandozeilen-Werkzeuge automatisieren möchten. <p_tech_ref_intro>]
+
 == Aufbau eines `.book`-Archivs & `config.yaml`
 
 #dropcap-par[Eine `.book`-Datei ist ein standardkonformes ZIP-Archiv, das Manuskripte, Vorlagen, Bilder, Übersetzungen, Lektoratskommentare und Governance-Metadaten in einer einzigen portablen Datei bündelt:]

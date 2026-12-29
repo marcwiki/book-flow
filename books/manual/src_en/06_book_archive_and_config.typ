@@ -4,6 +4,18 @@
 
 
 
+= Part II: Technical Reference & Server Operations <sec_tech_reference>
+
+
+
+
+
+#dropcap-par[The following chapters are intended for system administrators, typesetters, and developers who run Book-Flow on their own server, design their own Typst layouts, or want to automate the command-line tools. <p_tech_ref_intro>] <blk_649c6cdef70d>
+
+
+
+
+
 == Setting up a `.book` archive & `config.yaml` <blk_2fef9abd682a>
 
 

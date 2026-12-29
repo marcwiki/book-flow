@@ -348,18 +348,30 @@ def import_xliff_to_db(
     source_lang: str,
     target_lang: str,
     xliff_path: Path,
+    rules: list | None = None,
 ) -> int:
-    """Imports an XLIFF file translated in OmegaT back into SQLite-TM."""
+    """Imports an XLIFF file translated in OmegaT or Studio back into SQLite-TM."""
+    from source.core.segmentation import segment_text
+
     units = read_xliff_file(xliff_path)
     imported = 0
 
     with sqlite_transaction(db_path) as conn:
         conn.execute("PRAGMA foreign_keys=ON;")
+        seg_rows = conn.execute(
+            """
+            SELECT segment_key, source_text FROM book_segments
+            WHERE book_id = ? AND file_stem = ?
+            """,
+            (book_id, file_stem),
+        ).fetchall()
+        keys_set = {r["segment_key"] for r in seg_rows}
+        norm_src_to_key = {" ".join(r["source_text"].split()): r["segment_key"] for r in seg_rows}
+
         for unit in units:
             if not unit.target_text:
                 continue
 
-            # 1. Always transfer to the global TM
             upsert_tm_entry(
                 conn,
                 source_lang=source_lang,
@@ -369,16 +381,13 @@ def import_xliff_to_db(
                 origin="omegat_xliff",
             )
 
-            # 2. Only create a link in `book_translations` if `segment_key` exists in `book_segments`
-            exists = conn.execute(
-                """
-                SELECT 1 FROM book_segments
-                WHERE book_id = ? AND file_stem = ? AND segment_key = ?
-                """,
-                (book_id, file_stem, unit.segment_key),
-            ).fetchone()
-
-            if exists:
+            # 1. Direkter Treffer (segment_key oder normalisierter Quelltext)
+            matched_key = (
+                unit.segment_key
+                if unit.segment_key in keys_set
+                else norm_src_to_key.get(" ".join(unit.source_text.split()))
+            )
+            if matched_key:
                 conn.execute(
                     """
                     INSERT INTO book_translations
@@ -389,8 +398,39 @@ def import_xliff_to_db(
                         status = 'approved',
                         updated_at = excluded.updated_at
                     """,
-                    (book_id, file_stem, unit.segment_key, target_lang, unit.target_text, _utc_now()),
+                    (book_id, file_stem, matched_key, target_lang, unit.target_text, _utc_now()),
                 )
+                imported += 1
+                continue
+
+            # 2. Fallback für bestehende Absatz-Übersetzungen: per SRX-Regeln in Einzelsätze aufteilen
+            if rules:
+                src_sents = segment_text(unit.source_text, rules)
+                tgt_sents = segment_text(unit.target_text, rules)
+                if len(src_sents) > 1 and len(src_sents) == len(tgt_sents):
+                    for s_src, s_tgt in zip(src_sents, tgt_sents):
+                        upsert_tm_entry(
+                            conn,
+                            source_lang=source_lang,
+                            target_lang=target_lang,
+                            source_text=s_src,
+                            target_text=s_tgt,
+                            origin="omegat_xliff",
+                        )
+                        s_key = norm_src_to_key.get(" ".join(s_src.split()))
+                        if s_key:
+                            conn.execute(
+                                """
+                                INSERT INTO book_translations
+                                    (book_id, file_stem, segment_key, target_lang, target_text, status, updated_at)
+                                VALUES (?, ?, ?, ?, ?, 'approved', ?)
+                                ON CONFLICT(book_id, file_stem, segment_key, target_lang) DO UPDATE SET
+                                    target_text = excluded.target_text,
+                                    status = 'approved',
+                                    updated_at = excluded.updated_at
+                                """,
+                                (book_id, file_stem, s_key, target_lang, s_tgt, _utc_now()),
+                            )
             imported += 1
 
     return imported

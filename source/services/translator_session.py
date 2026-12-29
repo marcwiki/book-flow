@@ -156,6 +156,7 @@ class TranslatorSession:
         self._detect_languages()
         self._refresh_chapters()
 
+        rules = self._load_segmentation_rules()
         for stem in self.state.chapter_stems:
             typ_path = self.book.workspace_dir / "typst" / f"src_{self.source_lang}" / f"{stem}.typ"
             if typ_path.is_file():
@@ -166,7 +167,7 @@ class TranslatorSession:
                         book_id=self.book.book_id,
                         file_stem=stem,
                         source_lang=self.source_lang,
-                        segments=extract_translatable_segments(blocks),
+                        segments=extract_translatable_segments(blocks, rules=rules),
                     )
                 except TypstSubsetError as exc:
                     self.state.status_message = f"Syntax error in {typ_path.name}: {exc}"
