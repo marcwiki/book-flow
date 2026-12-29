@@ -44,7 +44,7 @@ jobs:
           pip install -e ".[dev]"
 
       - name: Build Manual (DE, EN, RU & Bilingual)
-        run: python -c "from pathlib import Path; from source.core.runner import run_pipeline; run_pipeline(Path('books/manual/config.yaml'), mode='build')"
+        run: python -c "from pathlib import Path; from source.core.runner import run_pipeline; run_pipeline(Path('books/manual/config.yaml'), mode='all')"
 
       - name: Prepare GitHub Pages site structure
         run: python source/scripts/build_pages.py

@@ -128,8 +128,7 @@ def run_pipeline(
         stem = Path(filename).stem
         segs = extract_translatable_segments(blocks, rules or None)
         file_segments[stem] = segs
-        if mode in ("extract", "all"):
-            sync_book_segments(db_path, book_id, stem, source_lang, segs)
+        sync_book_segments(db_path, book_id, stem, source_lang, segs)
 
     # 2. Optional XLIFF export for OmegaT (as long as Web Studio is not being used)
     if mode in ("extract", "all"):
