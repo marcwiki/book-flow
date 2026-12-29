@@ -34,3 +34,8 @@ data/*.db
 
 # NiceGUI runtime user/browser session storage
 .nicegui/
+
+# Generated target-language Typst directories (rebuilt on demand from src_<source_lang> + i18n/target_*)
+books/*/src_en/
+books/*/src_ru/
+
