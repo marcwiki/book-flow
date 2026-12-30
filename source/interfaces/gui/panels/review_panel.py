@@ -19,23 +19,30 @@ def build_review_panel(
     """Builds Panel 4 (Lector & Review Comments) and returns its refresh handle."""
     with ui.tab_panel(review_tab).classes("p-4 w-full flex flex-col gap-3"):
         # --- Top Control Bar: Scope, Target Language & Chapter ---
-        with ui.row().classes("w-full h-[-72vh] gap-4 items-stretch no-wrap"):
-            scope_sel = ui.select(
-                options={
-                    "source": t("review_scope_source"),
-                    "translation": t("review_scope_translation"),
-                },
-                value=review_session.state.scope,
-                on_change=lambda e: (
-                    review_session.set_scope(str(e.value)),
-                    refresh(),
-                ),
-            ).props("dense outlined").classes("w-64")
+        with ui.row().classes("w-full gap-4 items-center no-wrap"):
+            scope_sel = (
+                ui.select(
+                    options={
+                        "source": t("review_scope_source"),
+                        "translation": t("review_scope_translation"),
+                    },
+                    value=review_session.state.scope,
+                    on_change=lambda e: (
+                        review_session.set_scope(str(e.value)),
+                        refresh(),
+                    ),
+                )
+                .mark("review-scope-select")
+                .props("dense outlined")
+                .classes("w-64")
+            )
 
-            lang_inp = ui.input(
-                t("review_target_lang"),
-                value=review_session.state.target_lang,
-            ).props("dense outlined").classes("w-28")
+            lang_inp = (
+                ui.input(t("review_target_lang"), value=review_session.state.target_lang)
+                .mark("review-lang-input")
+                .props("dense outlined")
+                .classes("w-28")
+            )
 
             def _apply_lang() -> None:
                 clean = lang_inp.value.strip().lower()
@@ -66,10 +73,12 @@ def build_review_panel(
                 thread_col = ui.column().classes("w-full flex-1 overflow-y-auto gap-2 pr-1")
                 ui.separator().classes("my-2")
 
-                comment_inp = ui.textarea(placeholder=t("review_comment_ph")).props(
-                    "outlined rows=3"
-                ).classes("w-full text-sm")
-
+                comment_inp = (
+                    ui.textarea(placeholder=t("review_comment_ph"))
+                    .mark("review-comment-input")
+                    .props("outlined rows=3")
+                    .classes("w-full text-sm")
+                )
 
                 def _post_comment() -> None:
                     try:
@@ -81,11 +90,16 @@ def build_review_panel(
                     except Exception as exc:
                         ui.notify(str(exc), type="negative")
 
-                post_btn = ui.button(
-                    t("review_post_comment"),
-                    icon="add_comment",
-                    on_click=_post_comment,
-                ).props("unelevated color=primary size=sm").classes("self-end mt-1")
+                post_btn = (
+                    ui.button(
+                        t("review_post_comment"),
+                        icon="add_comment",
+                        on_click=_post_comment,
+                    )
+                    .mark("review-post-btn")
+                    .props("unelevated color=primary size=sm")
+                    .classes("self-end mt-1")
+                )
                 readonly_lbl = ui.label(t("review_read_only_hint")).classes("text-xs text-slate-400")
 
     def refresh() -> None:
@@ -160,7 +174,9 @@ def build_review_panel(
                             refresh()
                             on_status(review_session.state.status_message)
 
-                        ui.button(btn_lbl, on_click=_toggle_cmt).props("outline size=sm color=primary")
+                        ui.button(btn_lbl, on_click=_toggle_cmt).mark(
+                            "review-toggle-status-btn"
+                        ).props("outline size=sm color=primary")
 
                     ui.label(cmt.body).classes("text-sm text-slate-800 whitespace-pre-wrap mt-1")
 

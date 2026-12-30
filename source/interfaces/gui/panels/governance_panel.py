@@ -17,7 +17,7 @@ def build_governance_panel(
     on_status: Callable[[str], None],
 ) -> StudioPanelHandle:
     """Builds Panel 3 (Governance, Invites & Peer Sync) and returns its refresh handle."""
-    with ui.tab_panel(gov_tab).classes("p-4 h-full overflow-auto"):
+    with (ui.tab_panel(gov_tab).classes("p-4 h-full overflow-auto")):
         # --- Top half: Team Members, Roles & 1:1 Invitation Export ---
         with ui.row().classes("w-full gap-6 items-start"):
             with ui.card().classes("w-3/5 p-4"):
@@ -26,15 +26,21 @@ def build_governance_panel(
 
             with ui.card().classes("w-2/5 p-4 gap-2"):
                 ui.label(t("invite_edit_member")).classes("font-bold text-base")
-                g_actor = ui.input(t("actor_id_email"), placeholder="publisherx@uk.co").classes("w-full")
-                g_name = ui.input(t("display_name"), placeholder="Publisher X").classes("w-full")
-                g_roles = ui.select(
-                    options=list(VALID_ROLES),
-                    value=["translator"],
-                    multiple=True,
-                    label=t("roles"),
-                ).classes("w-full")
-                g_langs = ui.input(t("allowed_langs"), value="en").classes("w-full")
+                g_actor = ui.input(t("actor_id_email"), placeholder="publisherx@uk.co").mark("gov-actor-input").classes(
+                    "w-full")
+                g_name = ui.input(t("display_name"), placeholder="Publisher X").mark("gov-name-input").classes("w-full")
+                g_roles = (
+                    ui.select(
+                        options=list(VALID_ROLES),
+                        value=["translator"],
+                        multiple=True,
+                        label=t("roles"),
+                    )
+                    .mark("gov-roles-select")
+                    .classes("w-full")
+                )
+                g_langs = ui.input(t("allowed_langs"), value="en").mark("gov-langs-input").classes("w-full")
+
                 g_delegate = ui.checkbox(t("can_delegate"))
                 g_sync_ep = ui.input(
                     t("your_sync_endpoint"),
@@ -74,12 +80,12 @@ def build_governance_panel(
                         ui.notify(str(exc), type="negative")
 
                 with ui.row().classes("w-full gap-2 mt-2"):
-                    ui.button(t("save_role_only"), icon="person_add", on_click=_save_gov_member).props(
-                        "outline color=primary"
-                    )
-                    ui.button(t("invite_and_export"), icon="send", on_click=_invite_and_export).props(
-                        "unelevated color=emerald-7"
-                    )
+                    ui.button(t("save_role_only"), icon="person_add", on_click=_save_gov_member).mark(
+                        "gov-save-member-btn"
+                    ).props("outline color=primary")
+                    ui.button(t("invite_and_export"), icon="send", on_click=_invite_and_export).mark(
+                        "gov-invite-export-btn"
+                    ).props("unelevated color=emerald-7")
 
         ui.separator().classes("my-4")
 
@@ -91,14 +97,10 @@ def build_governance_panel(
 
             with ui.card().classes("w-2/5 p-4 gap-2"):
                 ui.label(t("connect_peer")).classes("font-bold text-base")
-                p_node_id = ui.input(
-                    t("peer_node_id"),
-                    placeholder="z. B. publisherx@uk.co",
-                ).classes("w-full")
-                p_endpoint = ui.input(
-                    t("endpoint_label"),
-                    placeholder=t("sync_endpoint_ph"),
-                ).classes("w-full")
+                p_node_id = ui.input(t("peer_node_id"), placeholder="z. B. publisherx@uk.co").mark(
+                    "gov-peer-id-input").classes("w-full")
+                p_endpoint = ui.input(t("endpoint_label"), placeholder=t("sync_endpoint_ph")).mark(
+                    "gov-peer-ep-input").classes("w-full")
 
                 def _save_peer() -> None:
                     try:
@@ -115,7 +117,7 @@ def build_governance_panel(
                     except Exception as exc:
                         ui.notify(str(exc), type="negative")
 
-                ui.button(t("save_peer"), icon="hub", on_click=_save_peer).props("color=primary")
+                ui.button(t("save_peer"), icon="hub", on_click=_save_peer).mark("gov-save-peer-btn").props("color=primary")
 
         ui.separator().classes("my-4")
 

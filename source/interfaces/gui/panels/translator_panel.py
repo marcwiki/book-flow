@@ -31,17 +31,27 @@ def build_translator_panel(
                         ).classes("font-bold text-sm text-slate-700")
 
                         with ui.row().classes("items-center gap-2"):
-                            lang_select = ui.select(
-                                options=translator_session.available_target_langs(),
-                                value=translator_session.target_lang,
-                                on_change=lambda e: _select_lang(str(e.value)),
-                            ).props("dense outlined").classes("w-24")
+                            lang_select = (
+                                ui.select(
+                                    options=translator_session.available_target_langs(),
+                                    value=translator_session.target_lang,
+                                    on_change=lambda e: _select_lang(str(e.value)),
+                                )
+                                .mark("cat-lang-select")
+                                .props("dense outlined")
+                                .classes("w-24")
+                            )
 
-                            chapter_select = ui.select(
-                                options=translator_session.state.chapter_stems or ["main"],
-                                value=translator_session.state.active_stem or "main",
-                                on_change=lambda e: _select_chapter(str(e.value)),
-                            ).props("dense outlined").classes("w-48")
+                            chapter_select = (
+                                ui.select(
+                                    options=translator_session.state.chapter_stems or ["main"],
+                                    value=translator_session.state.active_stem or "main",
+                                    on_change=lambda e: _select_chapter(str(e.value)),
+                                )
+                                .mark("cat-chapter-select")
+                                .props("dense outlined")
+                                .classes("w-48")
+                            )
 
                     with ui.scroll_area().classes("w-full flex-1 pr-1") as seg_scroll:
                         segments_col = ui.column().classes("w-full gap-1.5")
@@ -61,26 +71,30 @@ def build_translator_panel(
 
                     cat_source_label = (
                         ui.textarea(value="")
+                        .mark("cat-source-text")
                         .props("readonly filled autogrow")
                         .classes("w-full text-sm select-text")
                     )
 
                     ui.label(t("target_translation")).classes("font-bold text-xs uppercase text-slate-500")
-                    cat_editor = ui.textarea(
-                        placeholder=t("enter_translation_ph"),
-                    ).props("outlined rows=5").classes("w-full font-sans text-sm")
+                    cat_editor = (
+                        ui.textarea(placeholder=t("enter_translation_ph"))
+                        .mark("cat-target-editor")
+                        .props("outlined rows=5")
+                        .classes("w-full font-sans text-sm")
+                    )
 
                     with ui.row().classes("w-full justify-between items-center"):
                         ui.button(
                             t("save_segment"),
                             icon="check",
                             on_click=lambda: save(False),
-                        ).props("color=primary size=sm")
+                        ).mark("cat-save-btn").props("color=primary size=sm")
                         ui.button(
                             t("save_and_next"),
                             icon="arrow_forward",
                             on_click=lambda: _save_and_next(),
-                        ).props("outline color=primary size=sm")
+                        ).mark("cat-save-next-btn").props("outline color=primary size=sm")
 
                     ui.separator()
                     ui.label(t("tm_header")).classes("font-bold text-xs uppercase text-slate-500")

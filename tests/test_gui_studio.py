@@ -88,3 +88,111 @@ async def test_shop_ui_catalog_registration_and_purchase(tmp_path: Path) -> None
         # Open Auth dialog, register new customer, and verify catalog purchase flow
         user.find(marker="shop-open-auth-btn").click()
         await user.should_see(marker="shop-reg-email")
+
+@pytest.mark.asyncio
+async def test_translator_panel_saves_translation_and_advances(tmp_path: Path) -> None:
+    from source.interfaces.gui.panels.translator_panel import build_translator_panel
+    from source.services.translator_session import TranslatorSession
+
+    book_path = tmp_path / "gui_cat.book"
+    BookContainer.create_new_book(
+        "CAT Test Book",
+        out_path=book_path,
+        originator_name="Marc",
+        originator_email="marc@verlag.ch",
+        source_lang="de",
+    )
+    tm_db = tmp_path / "cat.tm.sqlite3"
+
+    with LivingBook(book_path, node_id="node_cat", actor_id="marc@verlag.ch") as lb:
+        session = TranslatorSession(lb, tm_db, source_lang="de", target_lang="en")
+        session.open_book(online=False)
+
+        async with user_simulation() as user:
+            @ui.page("/test-translator")
+            def test_cat_page() -> None:
+                with ui.tabs(value="cat") as tabs:
+                    cat_tab = ui.tab("cat", label="Translator")
+                with ui.tab_panels(tabs, value="cat"):
+                    build_translator_panel(cat_tab, session, on_status=lambda _msg: None)
+
+            await user.open("/test-translator")
+            await user.should_see(marker="cat-source-text")
+
+            editor = next(iter(user.find(marker="cat-target-editor").elements))
+            editor.set_value("Translated Heading")
+            user.find(marker="cat-save-btn").click()
+
+            await user.should_see("Translated Heading")
+            assert any(s.target_text == "Translated Heading" for s in session.state.segments)
+
+@pytest.mark.asyncio
+async def test_review_panel_posts_and_resolves_comment(tmp_path: Path) -> None:
+    from source.interfaces.gui.panels.review_panel import build_review_panel
+    from source.services.review_session import ReviewSession
+
+    book_path = tmp_path / "gui_review.book"
+    BookContainer.create_new_book(
+        "Review Test Book",
+        out_path=book_path,
+        originator_name="Marc",
+        originator_email="marc@verlag.ch",
+        source_lang="de",
+    )
+
+    with LivingBook(book_path, node_id="node_rev", actor_id="marc@verlag.ch") as lb:
+        session = ReviewSession(lb, target_lang="en")
+        session.open_book(online=False)
+
+        async with user_simulation() as user:
+            @ui.page("/test-review")
+            def test_review_page() -> None:
+                with ui.tabs(value="review") as tabs:
+                    rev_tab = ui.tab("review", label="Review")
+                with ui.tab_panels(tabs, value="review"):
+                    build_review_panel(rev_tab, session, on_status=lambda _msg: None)
+
+            await user.open("/test-review")
+            user.find(marker="review-comment-input").type("Bitte Formulierung straffen.")
+            user.find(marker="review-post-btn").click()
+
+            await user.should_see("Bitte Formulierung straffen.")
+            assert len(session.state.thread) == 1
+            assert session.state.thread[0].status == "open"
+
+            user.find(marker="review-toggle-status-btn").click()
+            assert session.state.thread[0].status == "resolved"
+
+@pytest.mark.asyncio
+async def test_governance_panel_adds_member_and_peer(tmp_path: Path) -> None:
+    from source.interfaces.gui.panels.governance_panel import build_governance_panel
+    from source.services.governance_session import GovernanceSession
+
+    book_path = tmp_path / "gui_gov.book"
+    BookContainer.create_new_book(
+        "Governance Test Book",
+        out_path=book_path,
+        originator_name="Marc",
+        originator_email="marc@verlag.ch",
+        source_lang="de",
+    )
+
+    with LivingBook(book_path, node_id="node_gov", actor_id="marc@verlag.ch") as lb:
+        session = GovernanceSession(lb)
+        session.open_book(online=False)
+
+        async with user_simulation() as user:
+            @ui.page("/test-gov")
+            def test_gov_page() -> None:
+                with ui.tabs(value="gov") as tabs:
+                    gov_tab = ui.tab("gov", label="Governance")
+                with ui.tab_panels(tabs, value="gov"):
+                    build_governance_panel(gov_tab, session, on_status=lambda _msg: None)
+
+            await user.open("/test-gov")
+            user.find(marker="gov-actor-input").type("anna@verlag.ch")
+            user.find(marker="gov-name-input").type("Anna Lector")
+            user.find(marker="gov-save-member-btn").click()
+
+            await user.should_see("Anna Lector <anna@verlag.ch>")
+            assert any(m.actor_id == "anna@verlag.ch" for m in lb.get_team_members())
