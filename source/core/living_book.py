@@ -15,11 +15,9 @@ Architecture:
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict
 from datetime import datetime, timezone
-import hashlib
 import json
-import re
 from pathlib import Path
 import shutil
 import tempfile
@@ -28,13 +26,7 @@ import zipfile
 
 from source.core.fulfillment import WatermarkInfo
 
-from source.core.builders.typst_builder import (
-    BuildJob,
-    build_pdf_format,
-    build_pod_format,
-    build_typst_sources_format,
-)
-
+from source.core.book.container import BookContainer
 from source.core.book.models import (
     DeltaChange,
     DeltaManifest,
@@ -42,41 +34,31 @@ from source.core.book.models import (
     RevocationRecord,
     TeamMember,
     WorkspaceFileRecord,
-    build_actor_watermark,
-    can_actor_produce_pod,
     can_actor_revoke,
     check_actor_permission,
     sha256_bytes as _sha256_bytes,
     utc_now as _utc_now,
     write_zip_atomic as _write_zip_atomic,
 )
-
 from source.core.book.transports import (
     HttpPeerTransport,
     PeerTransport,
     SharedFolderPeerTransport,
 )
 
-from source.core.book.container import BookContainer
-
-def _write_zip_atomic(source_dir: Path, target_zip: Path) -> None:
-    """Atomically writes all contents of `source_dir` into `target_zip`."""
-    target_zip.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=".tmp_book_", suffix=".zip", dir=str(target_zip.parent))
-    tmp_zip = Path(tmp_name)
-    try:
-        import os
-
-        os.close(fd)
-        with zipfile.ZipFile(tmp_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-            for file_path in sorted(source_dir.rglob("*")):
-                if file_path.is_file():
-                    rel = file_path.relative_to(source_dir).as_posix()
-                    zf.write(file_path, arcname=rel)
-        tmp_zip.replace(target_zip)
-    finally:
-        if tmp_zip.exists():
-            tmp_zip.unlink(missing_ok=True)
+__all__ = [
+    "BookContainer",
+    "DeltaChange",
+    "DeltaManifest",
+    "HttpPeerTransport",
+    "LivingBook",
+    "PeerSubscription",
+    "PeerTransport",
+    "RevocationRecord",
+    "SharedFolderPeerTransport",
+    "TeamMember",
+    "WorkspaceFileRecord",
+]
 
 class LivingBook:
     """
@@ -485,13 +467,6 @@ class LivingBook:
             transport.pull_and_dequeue(fellow_id, subscriber_id=self.node_id, dest_inbox_dir=self.inbox_dir)
         return self.consume_inbox()
 
-    def save_local(self) -> None:
-        """
-        Persists local workspace edits into the `.book` archive on disk WITHOUT
-        emitting peer deltas or advancing committed `manifest.json` file hashes.
-        """
-        self._persist_workspace_to_book_zip(_utc_now(), update_manifest_hashes=False)
-
     def _persist_workspace_to_book_zip(
         self,
         timestamp: str,
@@ -522,140 +497,17 @@ class LivingBook:
         watermark: WatermarkInfo | None = None,
         actor_id: str | None = None,
     ) -> Path:
-        """
-        Self-contained deliverable producer:
-        - Enforces that only `publisher` or `originator` roles can generate `pod` deliverables.
-        - Materializes translated Typst sources from bundled `i18n/target_<lang>/*.xlf` when needed.
-        - Automatically watermarks every team member build with their `actor_id` unless an
-          explicit buyer `WatermarkInfo` (e.g. from BookShop) is passed.
-        """
-        from source.core.gen_typst import render_typst_file
-        from source.core.i18n_xliff import read_xliff_file
-        from source.core.parser import parse_folder, resolve_block_translations
-        from source.core.segmentation import SegmentationRule
+        """Delegates self-contained deliverable generation to `source.core.deliverables`."""
+        from source.core.deliverables import render_book_deliverable
 
-        who = actor_id or self.actor_id
-        members = self.get_team_members()
-
-        if fmt == "pod" and not can_actor_produce_pod(members, who):
-            raise PermissionError(
-                f"Actor '{who}' is not permitted to generate Print-on-Demand ('pod') deliverables (publisher role required)."
-            )
-
-        effective_watermark = watermark or build_actor_watermark(members, who, self.book_id)
-
-        out_dir = Path(out_dir).resolve()
-        out_dir.mkdir(parents=True, exist_ok=True)
-
-        cfg_data: dict = {}
-        cfg_file = self.workspace_dir / "config.yaml"
-        if cfg_file.is_file():
-            import yaml
-            cfg_data = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
-
-        # 1. Locate source language directory
-        source_lang = str(
-            cfg_data.get("source_lang")
-            or (cfg_data.get("project") or {}).get("source_lang")
-            or ""
-        ).strip()
-        if not source_lang:
-            proj_src = str((cfg_data.get("project") or {}).get("source_dir", ""))
-            if proj_src.startswith("src_"):
-                source_lang = proj_src.removeprefix("src_")
-
-        src_dir = self.workspace_dir / "typst" / f"src_{source_lang}" if source_lang else None
-        if src_dir is None or not src_dir.is_dir():
-            candidates = [
-                d for d in sorted((self.workspace_dir / "typst").glob("src_*"))
-                if (d / "main.typ").is_file()
-            ]
-            if not candidates:
-                raise FileNotFoundError("No `typst/src_*` source directory with `main.typ` found in .book archive.")
-            src_dir = candidates[0]
-            source_lang = src_dir.name.removeprefix("src_")
-
-        parsed_files = parse_folder(src_dir)
-        seg_rules_raw = (cfg_data.get("segmentation") or {}).get(source_lang) or []
-        rules = [
-            SegmentationRule.from_dict(r)
-            for r in seg_rules_raw
-            if isinstance(r, dict) and "before" in r and "after" in r
-        ] or None
-
-        # 2. Load bundled XLIFF translations for `target_lang`
-        raw_trans_by_stem: dict[str, dict[str, str]] = {}
-        if target_lang != source_lang:
-            xlf_dir = self.workspace_dir / "i18n" / f"target_{target_lang}"
-            if xlf_dir.is_dir():
-                suffix = f"_{target_lang}"
-                for xlf_path in sorted(xlf_dir.glob("*.xlf")):
-                    stem = xlf_path.stem
-                    file_stem = stem[: -len(suffix)] if stem.endswith(suffix) else stem
-                    units = read_xliff_file(xlf_path)
-                    raw_trans_by_stem[file_stem] = {
-                        u.segment_key: u.target_text
-                        for u in units
-                        if u.target_text
-                    }
-
-        def get_trans(stem: str) -> dict[str, str]:
-            if target_lang == source_lang:
-                return {}
-            blocks = parsed_files.get(f"{stem}.typ", [])
-            raw_map = raw_trans_by_stem.get(stem, {})
-            if not raw_map:
-                return {}
-            return resolve_block_translations(blocks, raw_map, rules)
-
-        # 3. Materialize `typst/src_<target_lang>/` when building a translated edition
-        render_src_dir = src_dir
-        if target_lang != source_lang:
-            render_src_dir = self.workspace_dir / "typst" / f"src_{target_lang}"
-            render_src_dir.mkdir(parents=True, exist_ok=True)
-            for typ_file in sorted(src_dir.glob("*.typ")):
-                blocks = parsed_files.get(typ_file.name, [])
-                rendered = render_typst_file(
-                    filename=typ_file.name,
-                    blocks=blocks,
-                    translations=get_trans(typ_file.stem),
-                    source_lang=source_lang,
-                    target_lang=target_lang,
-                )
-                (render_src_dir / typ_file.name).write_text(rendered, encoding="utf-8")
-
-        included_files = sorted(p.name for p in render_src_dir.glob("*.typ"))
-        job = BuildJob(
-            base_dir=self.workspace_dir / "typst",
-            book_id=self.book_id,
-            book_prefix=self.book_id,
-            book_title=str(cfg_data.get("title") or self.manifest.get("title", self.book_id)),
-            source_lang=source_lang,
+        return render_book_deliverable(
+            self,
+            out_dir,
             target_lang=target_lang,
-            included_typ_files=included_files,
-            parsed_files=parsed_files,
-            get_trans=get_trans,
-            meta={},
-            toc_entries=[],
-            label_to_stem={},
-            master_css=self.workspace_dir / "typst" / "master.css",
-            watermark=effective_watermark,
-            typst_source_dir=render_src_dir,
+            fmt=fmt,
+            watermark=watermark,
+            actor_id=actor_id,
         )
-
-        if fmt == "pdf":
-            pdf_out = out_dir / f"{self.book_id}_{target_lang}.pdf"
-            build_pdf_format(pdf_out, job)
-            return pdf_out
-        if fmt == "pod":
-            pod_out = out_dir / f"{self.book_id}_{target_lang}_pod.pdf"
-            build_pod_format(pod_out, job)
-            return pod_out
-        if fmt == "typst":
-            typst_out = out_dir / f"{self.book_id}_{target_lang}_typst"
-            build_typst_sources_format(typst_out, job)
-            return typst_out
-        raise ValueError(f"Unsupported deliverable format: {fmt}")
 
     def get_revoked_records(self) -> list[RevocationRecord]:
         rev_file = self.workspace_dir / "governance" / "revoked.json"
