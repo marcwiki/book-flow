@@ -42,6 +42,7 @@ class BookFlowTranslatorTuiApp(App[None]):
     BINDINGS = [
         # Works everywhere (even while typing inside TextArea)
         Binding("ctrl+s", "save_segment", "Save", priority=True),
+        Binding("ctrl+enter", "save_and_next", "Save & Next", priority=True),
         Binding("ctrl+right", "next_segment", "Next Seg", priority=True),
         Binding("ctrl+left", "prev_segment", "Prev Seg", priority=True),
         Binding("escape", "command_mode", "Cmd Mode", priority=True),
@@ -49,6 +50,8 @@ class BookFlowTranslatorTuiApp(App[None]):
         # Works when not typing in TextArea (after pressing Esc)
         Binding("i", "edit_mode", "Edit"),
         Binding("enter", "edit_mode", "Edit"),
+        Binding("a", "save_and_next", "Save & Next"),
+        Binding("l", "cycle_target_lang", "Switch Lang"),
         Binding("n", "next_segment", "Next"),
         Binding("p", "prev_segment", "Prev"),
         Binding("]", "next_chapter", "Next Ch"),
@@ -122,11 +125,11 @@ class BookFlowTranslatorTuiApp(App[None]):
 
         matches = self.session.state.fuzzy_matches
         if not matches:
-            tm_box.update("TM Fuzzy Matches: (none >= 65%)")
+            tm_box.update("TM Fuzzy Matches: (none >= 75%)")
         else:
-            lines = ["TM Fuzzy Matches (F1–F3 to insert):"]
+            lines = ["TM Fuzzy Matches (press 1–3 in Cmd Mode to insert):"]
             for idx, m in enumerate(matches[:3], start=1):
-                lines.append(f"  [F{idx}] ({m.score:.0f}% | {m.origin}) {m.target_text}")
+                lines.append(f"  [{idx}] ({m.score:.0f}% | {m.origin}) {m.target_text}")
             tm_box.update("\n".join(lines))
 
     def _refresh_status(self) -> None:
@@ -216,6 +219,17 @@ class BookFlowTranslatorTuiApp(App[None]):
             self._refresh_status()
             return
         self.session.resolve_conflict(self.session.state.conflicts[0], accept_remote=True)
+        self._refresh_all()
+
+    def action_cycle_target_lang(self) -> None:
+        langs = self.session.available_target_langs()
+        if len(langs) <= 1:
+            self.session.state.status_message = f"Only one target language configured ({self.session.target_lang})."
+            self._refresh_status()
+            return
+        cur_idx = langs.index(self.session.target_lang) if self.session.target_lang in langs else -1
+        next_lang = langs[(cur_idx + 1) % len(langs)]
+        self.session.set_target_lang(next_lang)
         self._refresh_all()
 
 def launch_tui(

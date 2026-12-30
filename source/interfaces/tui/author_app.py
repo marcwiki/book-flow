@@ -6,7 +6,8 @@ from textual import events
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
-from textual.widgets import DataTable, Footer, Header, Label, Static, TextArea
+from textual.screen import ModalScreen
+from textual.widgets import Button, DataTable, Footer, Header, Input, Label, Static, TextArea
 from tree_sitter_language_pack import get_language
 
 from source.services.author_session import AuthorSession
@@ -22,6 +23,44 @@ TYPST_HIGHLIGHT_QUERY = """
 (ident) @variable
 ["#" "[" "]" "(" ")" "{" "}"] @punctuation.bracket
 """
+
+from textual.screen import ModalScreen
+from textual.widgets import Button, DataTable, Footer, Header, Input, Label, Static, TextArea
+
+
+class TextPromptModal(ModalScreen[str | None]):
+    """Compact modal input dialog for TUI file creation/renaming."""
+
+    CSS = """
+    TextPromptModal { align: center middle; }
+    #prompt-dialog { width: 54; height: auto; padding: 1 2; border: solid $primary; background: $surface; }
+    #prompt-buttons { margin-top: 1; height: auto; align: right middle; }
+    """
+
+    def __init__(self, prompt_label: str, placeholder: str = "") -> None:
+        super().__init__()
+        self.prompt_label = prompt_label
+        self.placeholder = placeholder
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="prompt-dialog"):
+            yield Label(self.prompt_label)
+            yield Input(placeholder=self.placeholder, id="prompt-input")
+            with Horizontal(id="prompt-buttons"):
+                yield Button("Cancel", id="btn-cancel")
+                yield Button("OK", variant="primary", id="btn-ok")
+
+    def on_mount(self) -> None:
+        self.query_one("#prompt-input", Input).focus()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "btn-ok":
+            self.dismiss(self.query_one("#prompt-input", Input).value.strip())
+        else:
+            self.dismiss(None)
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        self.dismiss(event.value.strip())
 
 class AuthorEditor(TextArea):
     """Full-chapter Typst editor with Tree-sitter syntax highlighting and Esc Command Mode."""
@@ -71,6 +110,8 @@ class BookFlowAuthorTuiApp(App[None]):
         Binding("s", "save_doc", "Save"),
         Binding("v", "preview_pdf", "PDF Preview"),
         Binding("y", "sync_book", "Commit & Sync"),
+        Binding("n", "new_file", "New File"),
+        Binding("d", "delete_file", "Delete File"),
     ]
 
     def __init__(self, session: AuthorSession) -> None:
@@ -106,11 +147,15 @@ class BookFlowAuthorTuiApp(App[None]):
 
         table = self.query_one("#files-table", DataTable)
         table.clear()
-        for idx, fname in enumerate(st.files):
-            table.add_row(str(idx + 1), fname, key=fname)
+        rel_paths: list[str] = []
+        for idx, item in enumerate(st.files):
+            rel = item.rel_path if hasattr(item, "rel_path") else str(item)
+            disp = item.display_name if hasattr(item, "display_name") else str(item)
+            rel_paths.append(rel)
+            table.add_row(str(idx + 1), disp, key=rel)
 
-        if st.active_file in st.files:
-            table.move_cursor(row=st.files.index(st.active_file))
+        if st.active_file in rel_paths:
+            table.move_cursor(row=rel_paths.index(st.active_file))
 
         editor = self.query_one("#author-editor", AuthorEditor)
         if editor.text != st.editor_text:
@@ -189,4 +234,31 @@ class BookFlowAuthorTuiApp(App[None]):
 
     def action_sync_book(self) -> None:
         self.session.commit_and_sync("Author TUI sync")
+        self._refresh_all()
+
+    def action_new_file(self) -> None:
+        def _on_created(filename: str | None) -> None:
+            if not filename:
+                return
+            try:
+                self.session.create_file(filename, category="chapter")
+            except Exception as exc:
+                self.session.state.status_message = f"Error: {exc}"
+            self._refresh_all()
+
+        self.push_screen(
+            TextPromptModal("New chapter filename (e.g. 02_chapter.typ):", "02_chapter.typ"),
+            _on_created,
+        )
+
+    def action_delete_file(self) -> None:
+        active = self.session.state.active_file
+        if not active or active.endswith("main.typ"):
+            self.session.state.status_message = "Cannot delete main.typ."
+            self._refresh_lint_and_status()
+            return
+        try:
+            self.session.delete_file(active)
+        except Exception as exc:
+            self.session.state.status_message = f"Error: {exc}"
         self._refresh_all()
