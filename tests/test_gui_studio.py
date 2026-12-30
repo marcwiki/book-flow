@@ -196,3 +196,99 @@ async def test_governance_panel_adds_member_and_peer(tmp_path: Path) -> None:
 
             await user.should_see("Anna Lector <anna@verlag.ch>")
             assert any(m.actor_id == "anna@verlag.ch" for m in lb.get_team_members())
+
+@pytest.mark.asyncio
+async def test_shop_full_checkout_and_watermarked_download(tmp_path: Path) -> None:
+    import shutil
+    from pypdf import PdfReader
+
+    books_dir = tmp_path / "books_catalog"
+    books_dir.mkdir()
+    book_path = books_dir / "alpine_guide.book"
+    BookContainer.create_new_book(
+        "Alpine Guide",
+        out_path=book_path,
+        originator_name="Marc",
+        originator_email="marc@verlag.ch",
+        source_lang="de",
+    )
+
+    shop_db = tmp_path / "shop.sqlite3"
+    deliverables_dir = tmp_path / "deliverables"
+    session = ShopSession(books_dir, shop_db, deliverables_dir)
+
+    async with user_simulation() as user:
+        @ui.page("/test-shop-e2e")
+        def test_shop_e2e_page() -> None:
+            build_shop_ui(session)
+
+        await user.open("/test-shop-e2e")
+
+        # 1. Open Auth dialog, register new customer via UI controls
+        user.find(marker="shop-open-auth-btn").click()
+        user.find(marker="shop-reg-name").type("Jane Reader")
+        user.find(marker="shop-reg-email").type("jane@reader.ch")
+        user.find(marker="shop-reg-password").type("secure-password-123")
+        user.find(marker="shop-reg-submit").click()
+
+        await user.should_see("Jane Reader (jane@reader.ch)")
+
+        # 2. Purchase book from catalog (`book_id` derived from title = `alpine_guide`)
+        user.find(marker="shop-buy-alpine_guide").click()
+        assert len(session.state.library) == 1
+        purchase = session.state.library[0]
+
+        # 3. Fulfill download & verify watermark inside PDF if typst is installed
+        if shutil.which("typst") is not None:
+            user.find(marker=f"shop-download-{purchase.order_id}").click()
+            pdf_file = session.fulfill_download(purchase.order_id)
+            assert pdf_file.is_file()
+            text = "\n".join(page.extract_text() or "" for page in PdfReader(pdf_file).pages)
+            assert "Jane Reader" in text
+            assert purchase.order_id in text
+
+@pytest.mark.asyncio
+async def test_translator_switches_target_lang_and_advances(tmp_path: Path) -> None:
+    from source.interfaces.gui.panels.translator_panel import build_translator_panel
+    from source.services.translator_session import TranslatorSession
+
+    book_path = tmp_path / "gui_multilang.book"
+    BookContainer.create_new_book(
+        "Multilang Manual",
+        out_path=book_path,
+        originator_name="Marc",
+        originator_email="marc@verlag.ch",
+        source_lang="de",
+    )
+    tm_db = tmp_path / "multilang.tm.sqlite3"
+
+    with LivingBook(book_path, node_id="node_ml", actor_id="marc@verlag.ch") as lb:
+        lb.startup(online=False)
+        lb.write_text("i18n/target_en/.keep", "", actor_id="marc@verlag.ch")
+        lb.write_text("i18n/target_ru/.keep", "", actor_id="marc@verlag.ch")
+        lb.commit("Add target languages")
+
+        session = TranslatorSession(lb, tm_db, source_lang="de", target_lang="en")
+        session.open_book(online=False)
+
+        async with user_simulation() as user:
+            @ui.page("/test-cat-ml")
+            def test_cat_ml_page() -> None:
+                with ui.tabs(value="cat") as tabs:
+                    cat_tab = ui.tab("cat", label="Translator")
+                with ui.tab_panels(tabs, value="cat"):
+                    build_translator_panel(cat_tab, session, on_status=lambda _msg: None)
+
+            await user.open("/test-cat-ml")
+
+            # Save EN segment & advance cursor
+            editor = next(iter(user.find(marker="cat-target-editor").elements))
+            editor.set_value("English Title")
+            user.find(marker="cat-save-next-btn").click()
+            assert session.state.segments[0].target_text == "English Title"
+
+            # Switch target language to RU and translate first segment
+            session.set_target_lang("ru")
+            editor.set_value("Русский заголовок")
+            user.find(marker="cat-save-btn").click()
+            assert session.state.segments[0].target_text == "Русский заголовок"
