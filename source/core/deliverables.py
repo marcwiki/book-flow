@@ -170,3 +170,76 @@ def render_book_deliverable(
         build_typst_sources_format(typst_out, job)
         return typst_out
     raise ValueError(f"Unsupported deliverable format: {fmt}")
+
+
+def render_book_bundle(
+    book: LivingBook,
+    out_dir: Path,
+    *,
+    watermark: WatermarkInfo | None = None,
+    actor_id: str | None = None,
+) -> list[Path]:
+    """
+    Renders all configured deliverables in `config.yaml` (all target languages,
+    bilingual editions, PDF, EPUB 3, HTML, Obsidian) directly from a `.book`
+    archive—excluding `pod` outputs.
+    """
+    import copy
+    import shutil
+    import tempfile
+    from source.core.runner import run_pipeline
+
+    who = actor_id or book.actor_id
+    members = book.get_team_members()
+    effective_watermark = watermark or build_actor_watermark(members, who, book.book_id)
+
+    out_dir = Path(out_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    cfg_file = book.workspace_dir / "config.yaml"
+    if not cfg_file.is_file():
+        raise FileNotFoundError("No `config.yaml` found inside `.book` archive.")
+
+    raw_cfg: dict = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
+    cfg = copy.deepcopy(raw_cfg)
+
+    with tempfile.TemporaryDirectory(prefix=f"bf_bundle_{book.book_id}_") as tmp_dir:
+        stage_dir = Path(tmp_dir)
+
+        # 1. Stage `typst/*` (`src_<lang>`, `images`, `master.css`, `lib`) at `stage_dir` root
+        typst_root = book.workspace_dir / "typst"
+        if typst_root.is_dir():
+            for item in typst_root.iterdir():
+                dst = stage_dir / item.name
+                if item.is_dir():
+                    shutil.copytree(item, dst, dirs_exist_ok=True)
+                else:
+                    shutil.copy2(item, dst)
+
+        # 2. Stage `i18n/`
+        i18n_root = book.workspace_dir / "i18n"
+        if i18n_root.is_dir():
+            shutil.copytree(i18n_root, stage_dir / "i18n", dirs_exist_ok=True)
+
+        # 3. Strip `pod` formats/outputs and redirect all outputs directly to `out_dir`
+        prefix = str((cfg.get("project") or {}).get("output_prefix") or book.book_id)
+        if "outputs" in cfg and isinstance(cfg["outputs"], dict):
+            new_outputs: dict[str, str] = {}
+            for key, val in cfg["outputs"].items():
+                if "pod" in str(key).lower():
+                    continue
+                new_outputs[key] = str(out_dir / Path(str(val)).name)
+            cfg["outputs"] = new_outputs
+        else:
+            cfg["outputs"] = {"dir": str(out_dir)}
+
+        for tgt in cfg.get("targets", []):
+            if isinstance(tgt, dict) and isinstance(tgt.get("formats"), list):
+                tgt["formats"] = [f for f in tgt["formats"] if str(f).lower() != "pod"]
+
+        staged_cfg = stage_dir / "config.yaml"
+        staged_cfg.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
+
+        run_pipeline(staged_cfg, mode="all", watermark=effective_watermark)
+
+    return sorted(out_dir.glob(f"{prefix}*"))

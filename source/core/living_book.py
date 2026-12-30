@@ -148,6 +148,24 @@ class LivingBook:
 
         return self.consume_inbox()
 
+    def produce_all_deliverables(
+        self,
+        out_dir: Path,
+        *,
+        watermark: WatermarkInfo | None = None,
+        actor_id: str | None = None,
+    ) -> list[Path]:
+        """Renders all configured formats & languages in `config.yaml` (excluding `pod`)."""
+        from source.core.deliverables import render_book_bundle
+
+        return render_book_bundle(
+            self,
+            out_dir,
+            watermark=watermark,
+            actor_id=actor_id,
+        )
+
+
     def _load_zip_into_workspace(self) -> None:
         if not self.book_path.is_file():
             raise FileNotFoundError(f".book archive not found: {self.book_path}")

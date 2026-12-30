@@ -243,17 +243,24 @@ def _cmd_render(args: argparse.Namespace, _settings: Settings) -> int:
     with LivingBook(book_path, node_id=_default_node_id(), actor_id=actor_id) as lb:
         lb.startup(online=False)
         try:
-            artifact = lb.produce_deliverable(
-                Path(args.out_dir),
-                target_lang=args.lang,
-                fmt=args.format,
-                watermark=wm,
-            )
-            print(f"[RENDER] Produced deliverable: {artifact}")
+            if args.format == "all":
+                artifacts = lb.produce_all_deliverables(Path(args.out_dir), watermark=wm)
+                print(f"[RENDER] Produced {len(artifacts)} deliverable(s) in '{Path(args.out_dir).resolve()}':")
+                for art in artifacts:
+                    print(f"  - {art.name}")
+            else:
+                artifact = lb.produce_deliverable(
+                    Path(args.out_dir),
+                    target_lang=args.lang,
+                    fmt=args.format,
+                    watermark=wm,
+                )
+                print(f"[RENDER] Produced deliverable: {artifact}")
         except PermissionError as exc:
             print(f"[DENIED] {exc}", file=sys.stderr)
             return 1
     return 0
+
 
 
 def _cmd_author(args: argparse.Namespace, _settings: Settings) -> int:
@@ -527,7 +534,7 @@ def _build_parser() -> argparse.ArgumentParser:
     render_p.add_argument("book_file", help="Path to the `.book` file")
     render_p.add_argument("--out-dir", default="out", help="Output directory (default: out)")
     render_p.add_argument("--lang", default="de", help="Target language code (default: de)")
-    render_p.add_argument("--format", choices=["pdf", "pod", "typst"], default="pdf", help="Output format")
+    render_p.add_argument("--format", choices=["pdf", "pod", "typst", "all"], default="pdf", help="Output format")
     render_p.add_argument("--watermark", default=None, help="Optional watermark 'Buyer Name|ORDER-ID'")
     render_p.add_argument("--actor", default=None, help="Actor ID rendering the deliverable (auto-detected if omitted)")
 
