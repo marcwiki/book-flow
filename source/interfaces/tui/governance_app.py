@@ -38,6 +38,7 @@ class BookFlowGovernanceTuiApp(App[None]):
         Binding("ctrl+q", "quit", t("bind_quit"), priority=True),
         Binding("n", "new_member", t("bind_new_member")),
         Binding("e", "edit_selected", t("bind_edit")),
+        Binding("i", "invite_export", t("invite_and_export")),
         Binding("d", "delete_selected", t("bind_del_member")),
         Binding("p", "new_peer", t("bind_new_peer")),
         Binding("x", "delete_peer", t("bind_del_peer")),
@@ -195,6 +196,37 @@ class BookFlowGovernanceTuiApp(App[None]):
         self.query_one("#chk-delegate", Checkbox).value = False
         self.query_one("#inp-actor", Input).focus()
 
+    def action_invite_export(self) -> None:
+        try:
+            exported = self.session.invite_member_and_export(
+                actor_id=self.query_one("#inp-actor", Input).value,
+                display_name=self.query_one("#inp-name", Input).value,
+                roles=self.query_one("#inp-roles", Input).value.split(","),
+                allowed_langs=self.query_one("#inp-langs", Input).value.split(","),
+                can_delegate=self.query_one("#chk-delegate", Checkbox).value,
+                inviter_endpoint=self.query_one("#inp-peer-endpoint", Input).value,
+            )
+            self._refresh_all()
+            self.query_one("#status-bar", Static).update(f"Exported invite copy -> {exported}")
+        except Exception as exc:
+            self.session.state.status_message = f"Fehler: {exc}"
+            self._refresh_status()
+
+    def action_delete_selected(self) -> None:
+        m = self.session.selected_member
+        if not m:
+            return
+        try:
+            self.session.revoke_member(
+                m.actor_id,
+                reason="Offboarded via Governance TUI",
+                commit_and_sync=True,
+            )
+            self._refresh_all()
+        except Exception as exc:
+            self.session.state.status_message = f"Fehler: {exc}"
+            self._refresh_status()
+
     def action_edit_selected(self) -> None:
         self._load_selected_member_into_form()
         self.query_one("#inp-roles", Input).focus()
@@ -210,17 +242,6 @@ class BookFlowGovernanceTuiApp(App[None]):
             )
             self._refresh_all()
             self.query_one("#members-table", DataTable).focus()
-        except Exception as exc:
-            self.session.state.status_message = f"Fehler: {exc}"
-            self._refresh_status()
-
-    def action_delete_selected(self) -> None:
-        m = self.session.selected_member
-        if not m:
-            return
-        try:
-            self.session.remove_member(m.actor_id)
-            self._refresh_all()
         except Exception as exc:
             self.session.state.status_message = f"Fehler: {exc}"
             self._refresh_status()

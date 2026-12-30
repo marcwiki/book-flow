@@ -30,6 +30,9 @@ class BookFlowReviewTuiApp(App[None]):
         Binding("ctrl+r", "toggle_resolve", t("review_resolve"), priority=True),
         Binding("ctrl+t", "toggle_scope", "Scope", priority=True),
         Binding("n", "next_chapter", "Next Chapter"),
+        Binding("p", "prev_chapter", "Prev Chapter"),
+        Binding("]", "next_chapter", "Next Chapter", show=False),
+        Binding("[", "prev_chapter", "Prev Chapter", show=False),
         Binding("y", "sync_book", t("commit_sync")),
         Binding("ctrl+q", "quit", t("bind_quit"), priority=True),
     ]
@@ -176,6 +179,14 @@ class BookFlowReviewTuiApp(App[None]):
             return
         idx = st.chapters.index(st.active_stem) if st.active_stem in st.chapters else -1
         self.session.select_chapter(st.chapters[(idx + 1) % len(st.chapters)])
+        self._refresh_all()
+
+    def action_prev_chapter(self) -> None:
+        st = self.session.state
+        if not st.chapters:
+            return
+        idx = st.chapters.index(st.active_stem) if st.active_stem in st.chapters else 0
+        self.session.select_chapter(st.chapters[(idx - 1) % len(st.chapters)])
         self._refresh_all()
 
     def action_sync_book(self) -> None:
