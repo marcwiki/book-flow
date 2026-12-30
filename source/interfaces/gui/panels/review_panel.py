@@ -17,9 +17,9 @@ def build_review_panel(
     on_status: Callable[[str], None],
 ) -> StudioPanelHandle:
     """Builds Panel 4 (Lector & Review Comments) and returns its refresh handle."""
-    with ui.tab_panel(review_tab).classes("p-4 w-full flex flex-col gap-3"):
+    with ui.tab_panel(review_tab).classes("p-3 w-full h-full flex flex-col gap-3 overflow-y-auto"):
         # --- Top Control Bar: Scope, Target Language & Chapter ---
-        with ui.row().classes("w-full gap-4 items-center no-wrap"):
+        with ui.row().classes("w-full gap-4 items-center flex-wrap shrink-0"):
             scope_sel = (
                 ui.select(
                     options={
@@ -63,15 +63,16 @@ def build_review_panel(
             ).props("dense outlined").classes("w-56")
 
         # --- Main Split: Paragraphs/Segments (Left) vs. Comment Thread (Right) ---
-        with ui.row().classes("w-full gap-4 items-stretch no-wrap").style("height: 72vh;"):
-            with ui.card().classes("flex-1 h-full p-3 overflow-hidden").style("display: flex; flex-direction: column;"):
-                ui.label(t("review_blocks_header")).classes("font-bold text-xs uppercase text-slate-500 mb-2")
-                items_col = ui.column().classes("w-full flex-1 overflow-y-auto gap-2 pr-1")
+        with ui.row().classes("w-full flex-1 min-h-[320px] gap-4 items-stretch no-wrap"):
+            with ui.card().classes("flex-1 h-full min-h-0 p-3 flex flex-col"):
+                ui.label(t("review_blocks_header")).classes(
+                    "font-bold text-xs uppercase text-slate-500 mb-2 shrink-0")
+                items_col = ui.column().classes("w-full flex-1 min-h-0 overflow-y-auto gap-2 pr-1")
 
-            with ui.card().classes("w-96 h-full p-3 overflow-hidden").style("display: flex; flex-direction: column;"):
-                thread_title = ui.label("").classes("font-bold text-xs uppercase text-slate-500 mb-2")
-                thread_col = ui.column().classes("w-full flex-1 overflow-y-auto gap-2 pr-1")
-                ui.separator().classes("my-2")
+            with ui.card().classes("w-96 h-full min-h-0 p-3 flex flex-col"):
+                thread_title = ui.label("").classes("font-bold text-xs uppercase text-slate-500 mb-2 shrink-0")
+                thread_col = ui.column().classes("w-full flex-1 min-h-0 overflow-y-auto gap-2 pr-1")
+                ui.separator().classes("my-2 shrink-0")
 
                 comment_inp = (
                     ui.textarea(placeholder=t("review_comment_ph"))

@@ -111,6 +111,38 @@ def build_studio_ui(
                 on_change=lambda e: _switch_ui_lang(str(e.value)),
             ).props("dense dark outlined").classes("w-20 text-xs")
 
+        with ui.button("Aa", icon="palette").mark("studio-appearance-btn").props(
+                "outline color=white size=sm"
+        ):
+            with ui.menu().classes("p-4 w-72 gap-3"):
+                ui.label("Farbschema").classes("text-xs font-bold uppercase text-slate-500")
+                ui.toggle(
+                    {"light": "Hell", "sepia": "Sepia", "dark": "Dunkel"},
+                    value="light",
+                    on_change=lambda e: ui.run_javascript(
+                        f"window.applyEditorAppearance({{theme: '{e.value}'}})"
+                    ),
+                ).mark("studio-theme-toggle").props("dense spread")
+
+                ui.label("Schriftart").classes("text-xs font-bold uppercase text-slate-500 mt-2")
+                ui.select(
+                    {"mono": "Monospace (Code)", "serif": "Serif (Buchdruck)", "sans": "Sans-Serif"},
+                    value="mono",
+                    on_change=lambda e: ui.run_javascript(
+                        f"window.applyEditorAppearance({{font: '{e.value}'}})"
+                    ),
+                ).props("dense outlined").classes("w-full")
+
+                ui.label("Schriftgrösse (px)").classes("text-xs font-bold uppercase text-slate-500 mt-2")
+                ui.slider(
+                    min=12,
+                    max=22,
+                    step=1,
+                    value=14,
+                    on_change=lambda e: ui.run_javascript(
+                        f"window.applyEditorAppearance({{size: {int(e.value)}}})"
+                    ),
+                ).props("label-always")
 
         with ui.row().classes("items-center gap-2"):
             status_badge = ui.label(author_session.state.status_message).classes("text-xs text-slate-300 mr-2")

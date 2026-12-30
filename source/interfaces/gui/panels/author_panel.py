@@ -162,32 +162,7 @@ def _build_editor_toolbar(
     on_jump_pdf: Callable[[], None],
     on_save: Callable[[bool], None],
 ) -> ui.label:
-    """Builds the appearance menu and action bar above the CodeMirror editor."""
-    with ui.button("Aa Darstellung", icon="palette").props("outline size=sm color=dark"):
-        with ui.menu().classes("p-4 w-72 gap-3"):
-            ui.label("Farbschema").classes("text-xs font-bold uppercase text-slate-500")
-            ui.toggle(
-                {"light": "Hell", "sepia": "Sepia", "dark": "Dunkel"},
-                value="light",
-                on_change=lambda e: ui.run_javascript(f"window.applyEditorAppearance({{theme: '{e.value}'}})"),
-            ).props("dense spread")
-
-            ui.label("Schriftart").classes("text-xs font-bold uppercase text-slate-500 mt-2")
-            ui.select(
-                {"mono": "Monospace (Code)", "serif": "Serif (Buchdruck)", "sans": "Sans-Serif"},
-                value="mono",
-                on_change=lambda e: ui.run_javascript(f"window.applyEditorAppearance({{font: '{e.value}'}})"),
-            ).props("dense outlined").classes("w-full")
-
-            ui.label("Schriftgrösse (px)").classes("text-xs font-bold uppercase text-slate-500 mt-2")
-            ui.slider(
-                min=12,
-                max=22,
-                step=1,
-                value=14,
-                on_change=lambda e: ui.run_javascript(f"window.applyEditorAppearance({{size: {int(e.value)}}})"),
-            ).props("label-always")
-
+    """Builds the action bar above the CodeMirror editor."""
     with ui.row().classes("w-full items-center justify-between"):
         author_file_label = ui.label("").mark("author-file-label").classes("font-mono font-semibold text-sm")
         with ui.row().classes("items-center gap-2"):
