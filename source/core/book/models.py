@@ -1,153 +1,32 @@
-"""Domain dataclasses, atomic ZIP utilities, and RBAC permission check for `.book`."""
+"""Book-domain models, RBAC permission checks, and watermarks for `.book`."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-import hashlib
-import os
 from pathlib import Path
-import tempfile
 
-from source.core.fulfillment import WatermarkInfo
+from source.core.book.policy import BookPermissionPolicy,can_actor_revoke,check_actor_permission
+
+from source.core.container.models import (
+    Actor,
+    DeltaChange,
+    DeltaManifest,
+    PeerSubscription,
+    WorkspaceFileRecord,
+    sha256_bytes,
+    utc_now,
+)
 from source.core.container.storage import ArchiveCodec
+from source.core.fulfillment import WatermarkInfo
 
-def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+from source.core.container.policy import RevocationRecord
 
+TeamMember = Actor
 
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
 
 def write_zip_atomic(source_dir: Path, target_zip: Path) -> None:
     """Atomically writes all contents of `source_dir` into `target_zip`."""
     ArchiveCodec().pack_directory(source_dir, target_zip)
-
-@dataclass
-class WorkspaceFileRecord:
-    path: str
-    sha256: str
-    state: str = "loaded"  # 'loaded' | 'updated' | 'remote_updated'
-    loaded_at: str = ""
-    updated_at: str = ""
-    updated_by: str = ""
-
-
-@dataclass
-class TeamMember:
-    actor_id: str
-    display_name: str
-    roles: list[str]  # 'originator', 'author', 'translator', 'editor', 'publisher'
-    allowed_langs: list[str] = field(default_factory=lambda: ["*"])
-    can_delegate: bool = False
-
-
-@dataclass
-class PeerSubscription:
-    subscriber_id: str
-    endpoint: str = ""  # Optional HTTP URL or shared directory path
-    registered_at: str = ""
-
-
-@dataclass
-class DeltaChange:
-    op: str  # 'upsert' | 'delete'
-    path: str
-    sha256: str = ""
-    updated_at: str = ""
-    updated_by: str = ""
-
-
-@dataclass
-class DeltaManifest:
-    delta_id: str
-    book_id: str
-    series_id: str
-    author: str
-    source_node_id: str
-    timestamp: str
-    message: str
-    base_hashes: dict[str, str]
-    changes: list[DeltaChange]
-
-@dataclass
-class RevocationRecord:
-    actor_id: str
-    revoked_at: str
-    revoked_by: str
-    previous_roles: list[str] = field(default_factory=list)
-    reason: str = ""
-
-def can_actor_revoke(members: list[TeamMember], revoker_id: str, target_id: str) -> None:
-    """
-    Validates whether `revoker_id` is authorized to offboard `target_id`.
-    Raises `PermissionError` or `ValueError` if disallowed:
-    - An `originator` cannot be revoked (root owner protection).
-    - An `originator` can revoke any other team member (`author`, `publisher`, `translator`, `editor`, `reviewer`).
-    - A delegating `publisher` (`can_delegate=True`) can only revoke non-root contributors
-      (`translator`, `editor`, `reviewer`) within their own `allowed_langs`.
-    """
-    by_id = {m.actor_id: m for m in members}
-    revoker = by_id.get(revoker_id)
-    if not revoker:
-        raise PermissionError(f"Actor '{revoker_id}' is not a team member.")
-
-    target = by_id.get(target_id)
-    if not target:
-        raise ValueError(f"Member '{target_id}' is not in the team.")
-
-    if "originator" in target.roles:
-        raise PermissionError("An 'originator' cannot be revoked from their own book.")
-
-    if "originator" in revoker.roles:
-        return
-
-    if not revoker.can_delegate:
-        raise PermissionError(f"Actor '{revoker_id}' lacks delegation/revocation rights (`can_delegate`).")
-
-    protected_roles = {"originator", "author", "publisher"}
-    if any(r in protected_roles for r in target.roles):
-        raise PermissionError(
-            f"Only an 'originator' can revoke members with roles {sorted(protected_roles)}."
-        )
-
-    if "*" not in revoker.allowed_langs:
-        forbidden = [lang for lang in target.allowed_langs if lang not in revoker.allowed_langs]
-        if forbidden:
-            raise PermissionError(
-                f"You can only revoke contributors within your allowed languages {revoker.allowed_langs}."
-            )
-
-def check_actor_permission(members: list[TeamMember], actor_id: str, rel_path: str) -> bool:
-    """Evaluates whether `actor_id` has governance rights to modify `rel_path`."""
-    member = next((m for m in members if m.actor_id == actor_id), None)
-    if not member:
-        return False
-    if rel_path == "review/comments.json":
-        return True
-    if "originator" in member.roles:
-        return True
-    if any(r in member.roles for r in ("translator", "translation_editor")):
-        for lang in member.allowed_langs:
-            if lang == "*" or rel_path.startswith(f"i18n/target_{lang}/"):
-                return True
-    if rel_path.startswith("governance/"):
-        return member.can_delegate
-    if rel_path.startswith("typst/"):
-        return "author" in member.roles
-    if rel_path.startswith("i18n/"):
-        if not any(r in member.roles for r in ("translator", "translation_editor")):
-            return False
-        if "*" in member.allowed_langs:
-            return True
-        parts = rel_path.split("/")
-        if len(parts) >= 2 and parts[1].removeprefix("target_") in member.allowed_langs:
-            return True
-        return False
-    if rel_path == "config.yaml":
-        return any(r in member.roles for r in ("originator", "publisher"))
-    return False
-
 
 def can_actor_produce_pod(members: list[TeamMember], actor_id: str) -> bool:
     """Only `originator` or `publisher` roles may generate Print-on-Demand (`pod`) deliverables."""
