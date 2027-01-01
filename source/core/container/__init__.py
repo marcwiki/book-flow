@@ -27,9 +27,12 @@ from source.core.container.transports import (
 )
 from source.core.container.runtime import ContainerRuntime
 
+from source.core.container.packer import ContainerPacker
+
 __all__ = [
     "Actor",
     "ArchiveCodec",
+    "ContainerPacker",
     "ContainerStorage",
     "ContainerRuntime",
     "DeltaChange",

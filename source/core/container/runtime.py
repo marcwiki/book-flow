@@ -73,7 +73,7 @@ class ContainerRuntime:
         2. If online, pull & dequeue deltas from registered fellow outboxes into `inbox/`.
         3. Consume all queued `inbox/` deltas and update the `.book` ZIP if changes arrived.
         """
-        self._load_zip_into_workspace()
+        self._load_archive_into_workspace()
 
         if online:
             for fellow_id, transport in self._peers:
@@ -123,7 +123,7 @@ class ContainerRuntime:
         delta_id = f"{int(datetime.now(timezone.utc).timestamp() * 1000)}_{self.node_id}_{uuid.uuid4().hex[:8]}"
         delta_manifest = DeltaManifest(
             delta_id=delta_id,
-            container_id=self.book_id,
+            container_id=self.container_id,
             series_id=self.series_id,
             author=self.actor_id,
             source_node_id=self.node_id,
@@ -135,7 +135,7 @@ class ContainerRuntime:
 
         with tempfile.TemporaryDirectory(prefix="bf_delta_") as tmp_dir:
             d_stage = Path(tmp_dir)
-            dm_payload = {**asdict(delta_manifest), "book_id": self.book_id}
+            dm_payload = {**asdict(delta_manifest), "container_id": self.container_id}
             (d_stage / "delta_manifest.json").write_text(
                 json.dumps(dm_payload, indent=2), encoding="utf-8"
             )
@@ -145,7 +145,7 @@ class ContainerRuntime:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(self.workspace_dir / rec.path, dst)
 
-            if self.book_path.is_file():
+            if self.archive_path.is_file():
               revoked_ids = {r.actor_id for r in self.get_revoked_records()}
               merged_subs = {
                   s["subscriber_id"]: s
@@ -155,7 +155,7 @@ class ContainerRuntime:
               }
               entries = self._storage.read_entries(
                   ["manifest.json"],
-                  context={"book_id": self.book_id, "node_id": self.node_id},
+                  context={"container_id": self.container_id, "node_id": self.node_id},
               )
               if "manifest.json" in entries:
                 disk_manifest = json.loads(
@@ -187,7 +187,7 @@ class ContainerRuntime:
                     d_stage,
                     out_zip,
                     context={
-                        "book_id": self.book_id,
+                        "container_id": self.container_id,
                         "sender_node_id": self.node_id,
                         "recipient_node_id": sub_id,
                     },
@@ -202,7 +202,7 @@ class ContainerRuntime:
                     d_stage,
                     out_zip,
                     context={
-                        "book_id": self.book_id,
+                        "container_id": self.container_id,
                         "sender_node_id": self.node_id,
                     },
                 )
@@ -211,7 +211,7 @@ class ContainerRuntime:
             for rec in changed_records:
                 rec.state = "loaded"
             self.deleted_paths.clear()
-            self._persist_workspace_to_book_zip(now)
+            self._persist_workspace_to_archive(now)
             return enqueued_sample
 
     def consume_inbox(self) -> list[str]:
@@ -231,7 +231,7 @@ class ContainerRuntime:
                 self.codec.unpack_to_directory(
                     pkt,
                     in_stage,
-                    context={"book_id": self.book_id, "node_id": self.node_id},
+                    context={"container_id": self.container_id, "node_id": self.node_id},
                 )
 
                 dm_path = in_stage / "delta_manifest.json"
@@ -298,7 +298,7 @@ class ContainerRuntime:
             shutil.move(str(pkt), str(self.archive_dir / pkt.name))
 
         if applied_ids:
-            self._persist_workspace_to_book_zip(now)
+            self._persist_workspace_to_archive(now)
 
         return applied_ids
 
@@ -372,7 +372,7 @@ class ContainerRuntime:
         Persists local workspace edits into the `.book` archive on disk WITHOUT
         emitting peer deltas or advancing committed `manifest.json` file hashes.
         """
-        self._persist_workspace_to_book_zip(_utc_now(), update_manifest_hashes=False)
+        self._persist_workspace_to_archive(_utc_now(), update_manifest_hashes=False)
 
     def get_actors(self) -> list[Actor]:
         team_file = self.workspace_dir / "governance" / "team.json"
@@ -383,7 +383,7 @@ class ContainerRuntime:
 
     def can_actor_modify(self, actor_id: str, rel_path: str) -> bool:
         """Verifies whether `actor_id` has governance rights to modify `rel_path`."""
-        return self.policy.can_modify(self.get_team_members(), actor_id, rel_path)
+        return self.policy.can_modify(self.get_actors(), actor_id, rel_path)
 
     def grant_actor(self, member: Actor, by_actor_id: str | None = None) -> None:
         """Updates `governance/team.json` and marks it `updated` for the next commit."""
@@ -391,7 +391,7 @@ class ContainerRuntime:
         if not self.can_actor_modify(who, "governance/team.json"):
             raise PermissionError(f"Actor '{who}' cannot modify book team permissions.")
 
-        members = [m for m in self.get_team_members() if m.actor_id != member.actor_id]
+        members = [m for m in self.get_actors() if m.actor_id != member.actor_id]
         members.append(member)
         payload = json.dumps({"members": [asdict(m) for m in members]}, indent=2)
         self.write_text("governance/team.json", payload, actor_id=who)

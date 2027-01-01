@@ -9,6 +9,9 @@ import re
 import shutil
 import tempfile
 
+from source.core.container.packer import ContainerPacker
+from source.core.container.storage import ArchiveCodec
+
 from source.core.book.models import TeamMember, sha256_bytes, utc_now, write_zip_atomic
 
 
@@ -23,11 +26,11 @@ class BookContainer:
         typst_lib_dir: Path | None = None,
         series_id: str = "",
         team: list[TeamMember] | None = None,
+        codec: ArchiveCodec | None = None,
     ) -> Path:
         book_dir = Path(book_dir).resolve()
         out_book_path = Path(out_book_path).resolve()
         book_id = book_dir.name
-        now = utc_now()
 
         with tempfile.TemporaryDirectory(prefix="bf_pack_") as tmp_dir:
             stage = Path(tmp_dir)
@@ -59,8 +62,9 @@ class BookContainer:
             existing_gov = book_dir / "governance"
             if team is None and existing_gov.is_dir() and (existing_gov / "team.json").is_file():
                 shutil.copytree(existing_gov, stage / "governance", dirs_exist_ok=True)
+                resolved_team = None
             else:
-                team_members = team or [
+                resolved_team = team or [
                     TeamMember(
                         actor_id="originator@local",
                         display_name="Originator",
@@ -69,34 +73,15 @@ class BookContainer:
                         can_delegate=True,
                     )
                 ]
-                (stage / "governance" / "team.json").write_text(
-                    json.dumps({"members": [asdict(m) for m in team_members]}, indent=2),
-                    encoding="utf-8",
-                )
 
-            file_hashes: dict[str, dict[str, str]] = {}
-            for fp in sorted(stage.rglob("*")):
-                if fp.is_file():
-                    rel = fp.relative_to(stage).as_posix()
-                    file_hashes[rel] = {
-                        "sha256": sha256_bytes(fp.read_bytes()),
-                        "updated_at": now,
-                        "updated_by": "pack",
-                    }
+            return ContainerPacker(codec=codec).pack_staged_directory(
+                stage,
+                out_book_path,
+                container_id=book_id,
+                series_id=series_id,
+                actors=resolved_team,
+            )
 
-            manifest = {
-                "format_version": 1,
-                "book_id": book_id,
-                "series_id": series_id or book_id,
-                "updated_at": now,
-                "subscribers": [],
-                "files": file_hashes,
-            }
-            (stage / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-
-            write_zip_atomic(stage, out_book_path)
-
-        return out_book_path
 
     @classmethod
     def create_new_book(

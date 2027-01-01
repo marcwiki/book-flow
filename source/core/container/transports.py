@@ -15,10 +15,10 @@ from source.core.book.models import PeerSubscription, utc_now
 class PeerTransport:
     """Abstract transport interface for pulling/dequeuing from a fellow peer's outbox."""
 
-    def register_consumer(self, book_id: str, subscriber_id: str, endpoint: str = "") -> None:
+    def register_consumer(self, container_id: str, subscriber_id: str, endpoint: str = "") -> None:
         raise NotImplementedError
 
-    def pull_and_dequeue(self, book_id: str, subscriber_id: str, dest_inbox_dir: Path) -> list[Path]:
+    def pull_and_dequeue(self, container_id: str, subscriber_id: str, dest_inbox_dir: Path) -> list[Path]:
         raise NotImplementedError
 
 
@@ -29,23 +29,30 @@ class SharedFolderPeerTransport(PeerTransport):
     """
 
   def __init__(
-      self, peer_root: Path, *, codec: ArchiveCodec | None = None
+          self,
+          peer_root: Path,
+          *,
+          codec: ArchiveCodec | None = None,
+          archive_ext: str = ".book",
   ) -> None:
-    self.peer_root = Path(peer_root)
-    self.codec = codec or ArchiveCodec()
+      self.peer_root = Path(peer_root)
+      self.codec = codec or ArchiveCodec()
+      self.archive_ext = (
+          archive_ext if archive_ext.startswith(".") else f".{archive_ext}"
+      )
 
   def register_consumer(
-      self, book_id: str, subscriber_id: str, endpoint: str = ""
+      self, container_id: str, subscriber_id: str, endpoint: str = ""
   ) -> None:
-    peer_book_path = self.peer_root / f"{book_id}.book"
-    if not peer_book_path.is_file():
-      raise FileNotFoundError(f"Fellow book not found at {peer_book_path}")
+    peer_archive_path = self.peer_root / f"{container_id}{self.archive_ext}"
+    if not peer_archive_path.is_file():
+      raise FileNotFoundError(f"Fellow book not found at {peer_archive_path}")
 
-    storage = ContainerStorage(peer_book_path, codec=self.codec)
+    storage = ContainerStorage(peer_archive_path, codec=self.codec)
     with tempfile.TemporaryDirectory(prefix="bf_reg_") as tmp_dir:
       tmp_path = Path(tmp_dir)
       storage.extract_to_dir(
-          tmp_path, context={"book_id": book_id, "node_id": subscriber_id}
+          tmp_path, context={"container_id": container_id, "node_id": subscriber_id}
       )
 
       manifest_path = tmp_path / "manifest.json"
@@ -65,11 +72,11 @@ class SharedFolderPeerTransport(PeerTransport):
             json.dumps(manifest, indent=2), encoding="utf-8"
         )
         storage.save_from_dir(
-            tmp_path, context={"book_id": book_id, "node_id": subscriber_id}
+            tmp_path, context={"container_id": container_id, "node_id": subscriber_id}
         )
 
     outbox_lane = (
-        self.peer_root / f"{book_id}.queue" / "outbox" / subscriber_id
+        self.peer_root / f"{container_id}.queue" / "outbox" / subscriber_id
     )
     outbox_lane.mkdir(parents=True, exist_ok=True)
 
