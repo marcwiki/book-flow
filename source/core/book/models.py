@@ -8,8 +8,9 @@ import hashlib
 import os
 from pathlib import Path
 import tempfile
-import zipfile
+
 from source.core.fulfillment import WatermarkInfo
+from source.core.container.storage import ArchiveCodec
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -18,24 +19,9 @@ def utc_now() -> str:
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
-
 def write_zip_atomic(source_dir: Path, target_zip: Path) -> None:
     """Atomically writes all contents of `source_dir` into `target_zip`."""
-    target_zip.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=".tmp_book_", suffix=".zip", dir=str(target_zip.parent))
-    tmp_zip = Path(tmp_name)
-    try:
-        os.close(fd)
-        with zipfile.ZipFile(tmp_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-            for file_path in sorted(source_dir.rglob("*")):
-                if file_path.is_file():
-                    rel = file_path.relative_to(source_dir).as_posix()
-                    zf.write(file_path, arcname=rel)
-        tmp_zip.replace(target_zip)
-    finally:
-        if tmp_zip.exists():
-            tmp_zip.unlink(missing_ok=True)
-
+    ArchiveCodec().pack_directory(source_dir, target_zip)
 
 @dataclass
 class WorkspaceFileRecord:

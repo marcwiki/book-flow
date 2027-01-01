@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-import yaml
 import json
 import re
 import subprocess
 
+from source.core.book_config import BookConfig
 from source.core.living_book import LivingBook
 from source.core.parser import parse_document
 from source.core.publishing import HeadingBlock, TypstSubsetError
@@ -91,23 +91,21 @@ class AuthorSession:
         return self.state
 
     def _detect_source_lang(self) -> None:
-        if self._requested_lang:
-            self.lang = self._requested_lang
-            self.state.lang = self.lang
-            return
-
-        cfg_file = self.book.workspace_dir / "config.yaml"
-        if cfg_file.is_file():
-            cfg = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
-            if cfg.get("source_lang"):
-                self.lang = str(cfg["source_lang"])
-                self.state.lang = self.lang
-                return
-
-        src_dirs = sorted((self.book.workspace_dir / "typst").glob("src_*"))
-        if src_dirs:
-            self.lang = src_dirs[0].name.removeprefix("src_")
+      if self._requested_lang:
+        self.lang = self._requested_lang
         self.state.lang = self.lang
+        return
+
+      cfg = BookConfig.from_book(self.book)
+      if cfg is not None:
+        self.lang = cfg.source_lang
+        self.state.lang = self.lang
+        return
+
+      src_dirs = sorted((self.book.workspace_dir / "typst").glob("src_*"))
+      if src_dirs:
+        self.lang = src_dirs[0].name.removeprefix("src_")
+      self.state.lang = self.lang
 
     @property
     def _src_rel_dir(self) -> str:

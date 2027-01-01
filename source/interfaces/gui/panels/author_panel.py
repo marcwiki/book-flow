@@ -273,14 +273,19 @@ def build_author_panel(
 
     ui.keyboard(on_key=_handle_key, ignore=[])
 
+    _last_pdf_page: int | None = None
+
     def _update_pdf_iframe(pdf_path: Path, *, page: int | None = None) -> None:
-        nonlocal _mounted_preview_dir, _last_pdf_path
+        nonlocal _mounted_preview_dir, _last_pdf_path, _last_pdf_page
         _last_pdf_path = pdf_path
+        if page is not None:
+            _last_pdf_page = page
+        target_page = page if page is not None else _last_pdf_page
         parent_str = str(pdf_path.parent)
         if _mounted_preview_dir != parent_str:
             app.add_static_files("/preview_build", parent_str)
             _mounted_preview_dir = parent_str
-        frag = f"#page={page}" if page else ""
+        frag = f"#page={target_page}" if target_page else ""
         pdf_frame.props(f'src="/preview_build/{pdf_path.name}?t={int(time.time() * 1000)}{frag}"')
 
     async def jump_to_pdf_page() -> None:
@@ -300,6 +305,14 @@ def build_author_panel(
         except Exception as exc:
             ui.notify(str(exc), type="negative")
 
+    async def _sync_iframe_to_cursor(pdf_path: Path) -> None:
+        try:
+            line_no = await ui.run_javascript("window.getTypstCursorLine ? window.getTypstCursorLine() : 1")
+            page = author_session.resolve_page_for_line(int(line_no or 1))
+        except Exception:
+            page = None
+        _update_pdf_iframe(pdf_path, page=page)
+
     def save(auto_preview: bool = True) -> None:
         try:
             content = author_editor.value if author_editor is not None else author_session.state.editor_text
@@ -311,13 +324,16 @@ def build_author_panel(
                 return
             if auto_preview:
                 pdf_path = author_session.build_and_preview_pdf(open_viewer=False)
-                _update_pdf_iframe(pdf_path)
+                ui.timer(0.05, lambda p=pdf_path: _sync_iframe_to_cursor(p), once=True)
             on_status(author_session.state.status_message)
             ui.notify(author_session.state.status_message, type="positive")
         except Exception as exc:
             ui.notify(str(exc), type="negative")
 
+
     def _select_file(rel_path: str) -> None:
+        if author_editor is not None and author_editor.value != author_session.state.editor_text:
+            author_session.save_document(author_editor.value, auto_preview=False)
         author_session.select_file(rel_path)
         refresh()
         on_status(author_session.state.status_message)

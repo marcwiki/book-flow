@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 import uuid
 import xml.etree.ElementTree as ET
-import yaml
 
+from source.core.book_config import BookConfig
 from source.core.book.models import ReviewComment, can_actor_comment, utc_now
 from source.core.living_book import LivingBook
 from source.core.parser import (
@@ -121,14 +121,9 @@ class ReviewSession:
         return self.refresh()
 
     def _detect_source_lang(self) -> str:
-        cfg_path = self.book.workspace_dir / "config.yaml"
-        if cfg_path.is_file():
-            cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
-            if cfg.get("source_lang"):
-                return str(cfg["source_lang"])
-            src_dir_cfg = str((cfg.get("project") or {}).get("source_dir", ""))
-            if src_dir_cfg.startswith("src_"):
-                return src_dir_cfg.removeprefix("src_")
+        cfg = BookConfig.from_book(self.book)
+        if cfg is not None:
+            return cfg.source_lang
         src_dirs = sorted((self.book.workspace_dir / "typst").glob("src_*"))
         if src_dirs:
             return src_dirs[0].name.removeprefix("src_")
@@ -169,18 +164,12 @@ class ReviewSession:
         self.book.save_local()
 
     def _load_seg_rules(self) -> list[SegmentationRule] | None:
-        cfg_path = self.book.workspace_dir / "config.yaml"
-        if not cfg_path.is_file():
-            return None
-        cfg = yaml.safe_load(self.book.read_text("config.yaml")) or {}
-        raw_rules = (cfg.get("segmentation") or {}).get(self.state.source_lang)
-        if not isinstance(raw_rules, list) or not raw_rules:
-            return None
-        return [
-            SegmentationRule.from_dict(r)
-            for r in raw_rules
-            if isinstance(r, dict) and "before" in r and "after" in r
-        ]
+        cfg = BookConfig.from_book(self.book)
+        return (
+            cfg.core_segmentation_rules(self.state.source_lang)
+            if cfg is not None
+            else None
+        )
 
     def set_scope(self, scope: str, *, target_lang: str | None = None) -> ReviewState:
         if scope not in ("source", "translation"):

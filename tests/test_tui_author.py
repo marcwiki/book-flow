@@ -17,7 +17,9 @@ def _create_author_book(tmp_path: Path) -> Path:
     (book_src / "src_de").mkdir(parents=True)
     (book_src / "images").mkdir(parents=True)
 
-    (book_src / "config.yaml").write_text("source_lang: de\n", encoding="utf-8")
+    (book_src / "config.yaml").write_text(
+        "project:\n  source_lang: de\n", encoding="utf-8"
+    )
     (book_src / "images" / "diagram.png").write_bytes(b"\x89PNG\r\n\x1a\n")
 
     (book_src / "src_de" / "main.typ").write_text(

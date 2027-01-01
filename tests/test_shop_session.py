@@ -18,6 +18,8 @@ def _pack_shop_book(tmp_path: Path, book_name: str = "alpen_handbuch") -> Path:
     )
 
     (book_src / "config.yaml").write_text(
+        'project:\n'
+        '  source_lang: "de"\n'
         'title: "Alpen-Handbuch"\n'
         'subtitle: "Souveränes Publizieren"\n'
         'author: "Marc G."\n'

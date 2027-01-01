@@ -149,9 +149,15 @@ class BookContainer:
                 f'book_id: "{resolved_book_id}"\n'
                 f'title: "{safe_title}"\n'
                 f'author: "{safe_author}"\n'
-                f'source_lang: "{source_lang}"\n'
                 "price_cents: 2900\n"
-                'currency: "CHF"\n',
+                'currency: "CHF"\n'
+                "project:\n"
+                f'  book_prefix: "{resolved_book_id}"\n'
+                f'  source_lang: "{source_lang}"\n'
+                f'  source_dir: "src_{source_lang}"\n'
+                '  i18n_source_dir: "i18n/source"\n'
+                "targets:\n"
+                f'  - lang: "{source_lang}"\n',
                 encoding="utf-8",
             )
 

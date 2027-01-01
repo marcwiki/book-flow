@@ -22,8 +22,8 @@ from pathlib import Path
 import shutil
 import tempfile
 import uuid
-import zipfile
 
+from source.core.container import ArchiveCodec, ContainerStorage
 from source.core.fulfillment import WatermarkInfo
 
 from source.core.book.container import BookContainer
@@ -38,7 +38,6 @@ from source.core.book.models import (
     check_actor_permission,
     sha256_bytes as _sha256_bytes,
     utc_now as _utc_now,
-    write_zip_atomic as _write_zip_atomic,
 )
 from source.core.book.transports import (
     HttpPeerTransport,
@@ -68,15 +67,18 @@ class LivingBook:
     """
 
     def __init__(
-        self,
-        book_path: Path,
-        *,
-        node_id: str,
-        actor_id: str,
-        queue_dir: Path | None = None,
-        workspace_dir: Path | None = None,
+            self,
+            book_path: Path,
+            *,
+            node_id: str,
+            actor_id: str,
+            queue_dir: Path | None = None,
+            workspace_dir: Path | None = None,
+            codec: ArchiveCodec | None = None,
     ) -> None:
         self.book_path = Path(book_path).resolve()
+        self.codec = codec or ArchiveCodec()
+        self._storage = ContainerStorage(self.book_path, codec=self.codec)
         self.node_id = node_id
         self.actor_id = actor_id
         self.queue_dir = (
@@ -176,8 +178,10 @@ class LivingBook:
             else:
                 item.unlink()
 
-        with zipfile.ZipFile(self.book_path, "r") as zf:
-            zf.extractall(self.workspace_dir)
+        self._storage.extract_to_dir(
+            self.workspace_dir,
+            context={"book_id": self.book_path.stem, "node_id": self.node_id},
+        )
 
         manifest_path = self.workspace_dir / "manifest.json"
         self.manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -345,41 +349,67 @@ class LivingBook:
                 shutil.copy2(self.workspace_dir / rec.path, dst)
 
             if self.book_path.is_file():
-                revoked_ids = {r.actor_id for r in self.get_revoked_records()}
-                merged_subs = {
-                    s["subscriber_id"]: s
-                    for s in self.manifest.get("subscribers", [])
-                    if s.get("subscriber_id") and s["subscriber_id"] not in revoked_ids
-                }
-                with zipfile.ZipFile(self.book_path, "r") as zf:
-                    if "manifest.json" in zf.namelist():
-                        disk_manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
-                        for s in disk_manifest.get("subscribers", []):
-                            sub_id = s.get("subscriber_id")
-                            if sub_id and sub_id not in revoked_ids and sub_id not in merged_subs:
-                                merged_subs[sub_id] = s
-                self.manifest["subscribers"] = list(merged_subs.values())
+              revoked_ids = {r.actor_id for r in self.get_revoked_records()}
+              merged_subs = {
+                  s["subscriber_id"]: s
+                  for s in self.manifest.get("subscribers", [])
+                  if s.get("subscriber_id")
+                  and s["subscriber_id"] not in revoked_ids
+              }
+              entries = self._storage.read_entries(
+                  ["manifest.json"],
+                  context={"book_id": self.book_id, "node_id": self.node_id},
+              )
+              if "manifest.json" in entries:
+                disk_manifest = json.loads(
+                    entries["manifest.json"].decode("utf-8")
+                )
+                for s in disk_manifest.get("subscribers", []):
+                  sub_id = s.get("subscriber_id")
+                  if (
+                      sub_id
+                      and sub_id not in revoked_ids
+                      and sub_id not in merged_subs
+                  ):
+                    merged_subs[sub_id] = s
+              self.manifest["subscribers"] = list(merged_subs.values())
 
-                subscribers = [
-                    s["subscriber_id"]
-                    for s in self.manifest.get("subscribers", [])
-                    if s.get("subscriber_id") and s["subscriber_id"] != self.node_id
-                ]
+              subscribers = [
+                  s["subscriber_id"]
+                  for s in self.manifest.get("subscribers", [])
+                  if s.get("subscriber_id")
+                  and s["subscriber_id"] != self.node_id
+              ]
 
-                enqueued_sample: Path | None = None
-                for sub_id in subscribers:
-                    lane = self.outbox_dir / sub_id
-                    lane.mkdir(parents=True, exist_ok=True)
-                    out_zip = lane / f"delta_{delta_id}.zip"
-                    _write_zip_atomic(d_stage, out_zip)
-                    enqueued_sample = out_zip
+              enqueued_sample: Path | None = None
+              for sub_id in subscribers:
+                lane = self.outbox_dir / sub_id
+                lane.mkdir(parents=True, exist_ok=True)
+                out_zip = lane / f"delta_{delta_id}.zip"
+                self.codec.pack_directory(
+                    d_stage,
+                    out_zip,
+                    context={
+                        "book_id": self.book_id,
+                        "sender_node_id": self.node_id,
+                        "recipient_node_id": sub_id,
+                    },
+                )
+                enqueued_sample = out_zip
 
-                if not subscribers:
-                    lane = self.outbox_dir / "_default"
-                    lane.mkdir(parents=True, exist_ok=True)
-                    out_zip = lane / f"delta_{delta_id}.zip"
-                    _write_zip_atomic(d_stage, out_zip)
-                    enqueued_sample = out_zip
+              if not subscribers:
+                lane = self.outbox_dir / "_default"
+                lane.mkdir(parents=True, exist_ok=True)
+                out_zip = lane / f"delta_{delta_id}.zip"
+                self.codec.pack_directory(
+                    d_stage,
+                    out_zip,
+                    context={
+                        "book_id": self.book_id,
+                        "sender_node_id": self.node_id,
+                    },
+                )
+                enqueued_sample = out_zip
 
             for rec in changed_records:
                 rec.state = "loaded"
@@ -408,8 +438,11 @@ class LivingBook:
         for pkt in packets:
             with tempfile.TemporaryDirectory(prefix="bf_in_") as tmp_dir:
                 in_stage = Path(tmp_dir)
-                with zipfile.ZipFile(pkt, "r") as zf:
-                    zf.extractall(in_stage)
+                self.codec.unpack_to_directory(
+                    pkt,
+                    in_stage,
+                    context={"book_id": self.book_id, "node_id": self.node_id},
+                )
 
                 dm_path = in_stage / "delta_manifest.json"
                 if not dm_path.is_file():
@@ -504,7 +537,10 @@ class LivingBook:
         (self.workspace_dir / "manifest.json").write_text(
             json.dumps(self.manifest, indent=2), encoding="utf-8"
         )
-        _write_zip_atomic(self.workspace_dir, self.book_path)
+        self._storage.save_from_dir(
+            self.workspace_dir,
+            context={"book_id": self.book_id, "node_id": self.node_id},
+        )
 
     def produce_deliverable(
         self,

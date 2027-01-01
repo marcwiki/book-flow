@@ -6,13 +6,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from source.core.publishing import TypstSubsetError
 
+from source.core.book_config import BookConfig
+
 from source.core.living_book import LivingBook, WorkspaceFileRecord
 from source.core.parser import extract_translatable_segments, parse_document, resolve_block_translations
 from source.core.segmentation import SegmentationRule
 from source.core.gen_typst import render_typst_file
-from source.services.db import sqlite_transaction
+from source.services.db import sqlite_connection, sqlite_transaction
 from source.services.preview_viewer import open_or_refresh_pdf
-import yaml
 from source.services.tm_repository import (
     TmMatch,
     export_chapter_to_xliff,
@@ -87,45 +88,41 @@ class TranslatorSession:
             target_lang=self.target_lang,
         )
 
+    def _load_book_config(self) -> BookConfig | None:
+      return BookConfig.from_book(self.book)
+
     def _detect_languages(self) -> None:
-        """Auto-detects source_lang and target_lang from config.yaml and `.book` folders."""
-        cfg_data: dict = {}
-        cfg_file = self.book.workspace_dir / "config.yaml"
-        if cfg_file.is_file():
-            cfg_data = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
+      """Auto-detects source_lang and target_lang via BookConfig (`project` & `targets`) and `.book` folders."""
+      cfg = self._load_book_config()
 
-        # 1. Resolve source_lang
-        if self._requested_source_lang:
-            self.source_lang = self._requested_source_lang
-        elif cfg_data.get("source_lang"):
-            self.source_lang = str(cfg_data["source_lang"])
+      # 1. Resolve source_lang
+      if self._requested_source_lang:
+        self.source_lang = self._requested_source_lang
+      elif cfg is not None:
+        self.source_lang = cfg.source_lang
+      else:
+        src_dirs = sorted((self.book.workspace_dir / "typst").glob("src_*"))
+        if src_dirs:
+          self.source_lang = src_dirs[0].name.removeprefix("src_")
+
+      # 2. Resolve target_lang
+      if self._requested_target_lang:
+        self.target_lang = self._requested_target_lang
+      elif cfg is not None and cfg.target_langs:
+        self.target_lang = cfg.target_langs[0]
+      else:
+        xlf_dirs = sorted(
+            d.name.removeprefix("target_")
+            for d in (self.book.workspace_dir / "i18n").glob("target_*")
+            if d.is_dir() and d.name.removeprefix("target_") != self.source_lang
+        )
+        if xlf_dirs:
+          self.target_lang = xlf_dirs[0]
         else:
-            src_dirs = sorted((self.book.workspace_dir / "typst").glob("src_*"))
-            if src_dirs:
-                self.source_lang = src_dirs[0].name.removeprefix("src_")
+          self.target_lang = "en" if self.source_lang == "de" else "de"
 
-        # 2. Resolve target_lang
-        if self._requested_target_lang:
-            self.target_lang = self._requested_target_lang
-        else:
-            cfg_targets = [
-                str(lang) for lang in cfg_data.get("target_langs", []) if lang != self.source_lang
-            ]
-            if cfg_targets:
-                self.target_lang = cfg_targets[0]
-            else:
-                xlf_dirs = sorted(
-                    d.name.removeprefix("target_")
-                    for d in (self.book.workspace_dir / "i18n").glob("target_*")
-                    if d.is_dir() and d.name.removeprefix("target_") != self.source_lang
-                )
-                if xlf_dirs:
-                    self.target_lang = xlf_dirs[0]
-                else:
-                    self.target_lang = "en" if self.source_lang == "de" else "de"
-
-        self.state.source_lang = self.source_lang
-        self.state.target_lang = self.target_lang
+      self.state.source_lang = self.source_lang
+      self.state.target_lang = self.target_lang
 
     def _seed_bundled_xliffs(self) -> int:
         """Imports bundled `i18n/target_<target_lang>/*.xlf` units into SQLite TM on startup."""
@@ -200,20 +197,12 @@ class TranslatorSession:
         ]
 
     def _load_segmentation_rules(self) -> list[SegmentationRule] | None:
-        cfg_path = self.book.workspace_dir / "config.yaml"
-        if not cfg_path.is_file():
-            return None
-        cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
-        seg_map = cfg.get("segmentation") or {}
-        raw_rules = seg_map.get(self.source_lang)
-        if not isinstance(raw_rules, list) or not raw_rules:
-            return None
-        return [
-            SegmentationRule.from_dict(r)
-            for r in raw_rules
-            if isinstance(r, dict) and "before" in r and "after" in r
-        ]
-
+      cfg = self._load_book_config()
+      return (
+          cfg.core_segmentation_rules(self.source_lang)
+          if cfg is not None
+          else None
+      )
 
     def select_chapter(self, file_stem: str) -> TranslatorState:
         """Parses the chosen `.typ` chapter, syncs segments to SQLite, and loads translations."""
@@ -261,6 +250,31 @@ class TranslatorSession:
         ]
         self.select_segment(0)
         return self.state
+
+    def get_chapter_progress(self) -> dict[str, tuple[int, int]]:
+        """Returns `{file_stem: (translated_count, total_count)}` for all chapters in `target_lang`."""
+        progress: dict[str, tuple[int, int]] = {}
+        with sqlite_connection(self.tm_db_path) as conn:
+            rows = conn.execute(
+                """
+                SELECT s.file_stem,
+                       COUNT(s.segment_key) AS total_cnt,
+                       SUM(CASE WHEN t.target_text IS NOT NULL AND TRIM(t.target_text) != '' THEN 1 ELSE 0 END) AS trans_cnt
+                FROM book_segments s
+                LEFT JOIN book_translations t
+                  ON t.book_id = s.book_id
+                 AND t.file_stem = s.file_stem
+                 AND t.segment_key = s.segment_key
+                 AND t.target_lang = ?
+                WHERE s.book_id = ? AND s.source_lang = ?
+                GROUP BY s.file_stem
+                """,
+                (self.target_lang, self.book.book_id, self.source_lang),
+            ).fetchall()
+        for r in rows:
+            progress[str(r["file_stem"])] = (int(r["trans_cnt"] or 0), int(r["total_cnt"] or 0))
+        return progress
+
 
     def select_segment(self, index: int) -> TranslatorState:
         """Moves cursor to `index` and queries `token_sort_ratio` fuzzy matches from SQLite TM."""
@@ -494,32 +508,25 @@ class TranslatorSession:
             self._write_target_typst_to_workspace(typ_file.stem)
 
     def available_target_langs(self) -> list[str]:
-        """Returns all configured target languages from `config.yaml` (`targets`) and `i18n/target_*`."""
-        langs: list[str] = []
-        cfg_file = self.book.workspace_dir / "config.yaml"
-        if cfg_file.is_file():
-            cfg = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
-            for tgt in cfg.get("targets", []):
-                if isinstance(tgt, dict):
-                    lang = str(tgt.get("lang", "")).strip()
-                    if lang and lang != self.source_lang and lang not in langs:
-                        langs.append(lang)
-            for lang in cfg.get("target_langs", []):
-                clean = str(lang).strip()
-                if clean and clean != self.source_lang and clean not in langs:
-                    langs.append(clean)
+      """Returns all configured target languages from BookConfig (`targets`) and `i18n/target_*`."""
+      langs: list[str] = []
+      cfg = self._load_book_config()
+      if cfg is not None:
+        for lang in cfg.target_langs:
+          if lang != self.source_lang and lang not in langs:
+            langs.append(lang)
 
-        i18n_dir = self.book.workspace_dir / "i18n"
-        if i18n_dir.is_dir():
-            for d in sorted(i18n_dir.glob("target_*")):
-                if d.is_dir():
-                    lang = d.name.removeprefix("target_")
-                    if lang and lang != self.source_lang and lang not in langs:
-                        langs.append(lang)
+      i18n_dir = self.book.workspace_dir / "i18n"
+      if i18n_dir.is_dir():
+        for d in sorted(i18n_dir.glob("target_*")):
+          if d.is_dir():
+            lang = d.name.removeprefix("target_")
+            if lang and lang != self.source_lang and lang not in langs:
+              langs.append(lang)
 
-        if self.target_lang and self.target_lang not in langs:
-            langs.append(self.target_lang)
-        return langs or ["en"]
+      if self.target_lang and self.target_lang not in langs:
+        langs.append(self.target_lang)
+      return langs or ["en"]
 
     def set_target_lang(self, target_lang: str) -> TranslatorState:
         """Switches the active target language (`en`, `ru`, ...) and reloads the current chapter."""
@@ -533,3 +540,42 @@ class TranslatorSession:
         self.select_chapter(stem)
         self.state.status_message = f"Target language: [{clean}]"
         return self.state
+
+    def search_across_chapters(self, query: str) -> list[tuple[str, int, str]]:
+        """Searches `query` (case-insensitive) in source & target across all chapters.
+        Returns `[(file_stem, segment_index_in_chapter, preview_text), ...]`.
+        """
+        needle = query.strip().lower()
+        if not needle:
+            return []
+
+        hits: list[tuple[str, int, str]] = []
+        with sqlite_connection(self.tm_db_path) as conn:
+            rows = conn.execute(
+                """
+                SELECT s.file_stem, s.seq_order, s.segment_key, s.source_text, COALESCE(t.target_text, '') AS target_text
+                FROM book_segments s
+                LEFT JOIN book_translations t
+                  ON t.book_id = s.book_id
+                 AND t.file_stem = s.file_stem
+                 AND t.segment_key = s.segment_key
+                 AND t.target_lang = ?
+                WHERE s.book_id = ? AND s.source_lang = ?
+                ORDER BY s.file_stem, s.seq_order
+                """,
+                (self.target_lang, self.book.book_id, self.source_lang),
+            ).fetchall()
+
+        per_stem_idx: dict[str, int] = {}
+        for r in rows:
+            stem = str(r["file_stem"])
+            idx = per_stem_idx.get(stem, 0)
+            per_stem_idx[stem] = idx + 1
+
+            src = str(r["source_text"] or "")
+            tgt = str(r["target_text"] or "")
+            key = str(r["segment_key"] or "")
+            if needle in src.lower() or needle in tgt.lower() or needle in key.lower():
+                preview = tgt if needle in tgt.lower() else src
+                hits.append((stem, idx, preview[:80]))
+        return hits

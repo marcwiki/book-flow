@@ -10,10 +10,10 @@ import secrets
 from pathlib import Path
 import sqlite3
 import uuid
-import zipfile
 import json
-import yaml
 
+from source.core.container.storage import ContainerStorage
+from source.core.book_config import BookConfig
 from source.core.fulfillment import WatermarkInfo
 from source.core.living_book import LivingBook
 from source.services.db import sqlite_connection, sqlite_transaction
@@ -192,54 +192,65 @@ class ShopSession:
         return items
 
     def _inspect_book_archive(self, book_path: Path) -> BookCatalogItem | None:
-        try:
-            with zipfile.ZipFile(book_path, "r") as zf:
-                names = set(zf.namelist())
-                manifest = (
-                    json.loads(zf.read("manifest.json").decode("utf-8"))
-                    if "manifest.json" in names
-                    else {}
-                )
-                cfg = (
-                    yaml.safe_load(zf.read("config.yaml").decode("utf-8")) or {}
-                    if "config.yaml" in names
-                    else {}
-                )
+      try:
+        storage = ContainerStorage(book_path)
+        entries = storage.read_entries(context={"book_id": book_path.stem})
+        names = set(entries.keys())
 
-                langs: set[str] = set()
-                for n in names:
-                    if n.startswith("typst/src_") and "/" in n[10:]:
-                        lang_code = n.split("/")[1].removeprefix("src_")
-                        if lang_code:
-                            langs.add(lang_code)
-                    elif n.startswith("i18n/target_") and "/" in n[12:]:
-                        lang_code = n.split("/")[1].removeprefix("target_")
-                        if lang_code:
-                            langs.add(lang_code)
+        manifest = (
+            json.loads(entries["manifest.json"].decode("utf-8"))
+            if "manifest.json" in names
+            else {}
+        )
+        cfg = (
+            BookConfig.from_yaml_text(entries["config.yaml"].decode("utf-8"))
+            if "config.yaml" in names
+            else None
+        )
 
-                book_id = str(manifest.get("book_id", book_path.stem))
-                title = str(cfg.get("title") or manifest.get("title") or book_id.replace("_", " ").title())
-                subtitle = str(cfg.get("subtitle", ""))
-                author = str(cfg.get("author", "Book-Flow Autor"))
-                description = str(cfg.get("description", "Premium Edition in `.book` format."))
-                price_cents = int(cfg.get("price_cents", 2900))
-                currency = str(cfg.get("currency", self.default_currency))
-                price_display = f"{currency} {price_cents / 100:.2f}"
+        langs: set[str] = set()
+        for n in names:
+          if n.startswith("typst/src_") and "/" in n[10:]:
+            lang_code = n.split("/")[1].removeprefix("src_")
+            if lang_code:
+              langs.add(lang_code)
+          elif n.startswith("i18n/target_") and "/" in n[12:]:
+            lang_code = n.split("/")[1].removeprefix("target_")
+            if lang_code:
+              langs.add(lang_code)
 
-                return BookCatalogItem(
-                    book_id=book_id,
-                    book_path=book_path,
-                    title=title,
-                    subtitle=subtitle,
-                    author=author,
-                    description=description,
-                    price_display=price_display,
-                    currency=currency,
-                    price_cents=price_cents,
-                    available_langs=sorted(langs) or ["de"],
-                )
-        except Exception:
-            return None
+        book_id = str(manifest.get("book_id", book_path.stem))
+        title = str(
+            (cfg.title if cfg else None)
+            or manifest.get("title")
+            or book_id.replace("_", " ").title()
+        )
+        subtitle = cfg.subtitle if cfg else ""
+        author = str((cfg.author if cfg else None) or "Book-Flow Autor")
+        description = str(
+            (cfg.description if cfg else None)
+            or "Premium Edition in `.book` format."
+        )
+        price_cents = cfg.price_cents if cfg else 2900
+        currency = str(
+            (cfg.currency if cfg else None) or self.default_currency
+        )
+        price_display = f"{currency} {price_cents / 100:.2f}"
+
+        return BookCatalogItem(
+            book_id=book_id,
+            book_path=book_path,
+            title=title,
+            subtitle=subtitle,
+            author=author,
+            description=description,
+            price_display=price_display,
+            currency=currency,
+            price_cents=price_cents,
+            available_langs=sorted(langs) or ["de"],
+        )
+      except Exception:
+        return None
 
     def refresh_library(self) -> list[LibraryPurchase]:
         with sqlite_connection(self.shop_db_path) as conn:

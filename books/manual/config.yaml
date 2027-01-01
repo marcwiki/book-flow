@@ -4,7 +4,6 @@ project:
   i18n_source_dir: "i18n/source"
 
 segmentation:
-segmentation:
   de:
     # 1. Mehrteilige & gängige deutsche Abkürzungen (inkl. nach Klammer wie "(z. B.")
     - before: '(?:^|\s|\()(?:z|d|u|o|v|s|e|i)\.'
@@ -15,13 +14,13 @@ segmentation:
       after: '\s+'
       break: false
 
-    # 2. Initialen (z. B. "J. W. Goethe" oder "K. N. Arepjew")
-    - before: '(?:^|\s)[A-ZÄÖÜ]\.'
+    # 2. Initialen (z. B. "J. W. Goethe" oder "*I. V. Arepjev*")
+    - before: '(?:^|[\s*_«„(\[])[A-ZÄÖÜ]\.'
       after: '\s+[A-ZÄÖÜ]'
       break: false
 
-    # 3. Doppelte Initialen ohne Leerzeichen (z. B. "J.W. Goethe")
-    - before: '(?:^|\s)[A-ZÄÖÜ]\.[A-ZÄÖÜ]\.'
+    # 3. Doppelte Initialen ohne Leerzeichen (z. B. "J.W. Goethe" oder "*I.V. Arepjev*")
+    - before: '(?:^|[\s*_«„(\[])[A-ZÄÖÜ]\.[A-ZÄÖÜ]\.'
       after: '\s+'
       break: false
 
@@ -29,6 +28,17 @@ segmentation:
     - before: '[.!?…]+["»”)]*'
       after: '\s+(?=[A-ZÄÖÜ0-9«„“—–-])'
       break: true
+
+  ru:
+    # Einzelinitialen (z. B. "*И. В. Арепьев*" oder "И. В. Арепьев")
+    - before: '(?:^|[\s*_«„(\[])[А-ЯЁ]\.'
+      after: '\s+[А-ЯЁ]'
+      break: false
+
+    # Doppelte Initialen ohne Leerzeichen (z. B. "*И.В. Арепьев*" oder "И.В. Арепьев")
+    - before: '(?:^|[\s*_«„(\[])[А-ЯЁ]\.[А-ЯЁ]\.'
+      after: '\s+'
+      break: false
 
 pod:
   trim_width_mm: 148.0

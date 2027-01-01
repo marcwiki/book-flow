@@ -7,14 +7,15 @@ import json
 from pathlib import Path
 import re
 import tempfile
-import zipfile
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from source.core.book.models import PeerSubscription, utc_now
 from source.core.config import Settings, get_settings
-from source.core.living_book import PeerSubscription, _utc_now, _write_zip_atomic
+from source.core.container.storage import ContainerStorage
+
 
 router = APIRouter(prefix="/api/peers", tags=["peers"])
 
@@ -61,34 +62,44 @@ def register_peer_consumer(
     body: PeerRegisterRequest,
     settings: Settings = Depends(get_settings),
 ) -> dict[str, str]:
-    """Registers a consumer `subscriber_id` for future outbox delta fan-out."""
-    subscriber_id = _validate_token(body.subscriber_id, "subscriber_id")
-    book_zip, queue_dir = _resolve_peer_book(settings, book_id)
+  """Registers a consumer `subscriber_id` for future outbox delta fan-out."""
+  subscriber_id = _validate_token(body.subscriber_id, "subscriber_id")
+  book_zip, queue_dir = _resolve_peer_book(settings, book_id)
 
-    with tempfile.TemporaryDirectory(prefix="bf_http_reg_") as tmp_dir:
-        tmp_path = Path(tmp_dir)
-        with zipfile.ZipFile(book_zip, "r") as zf:
-            zf.extractall(tmp_path)
+  storage = ContainerStorage(book_zip)
+  with tempfile.TemporaryDirectory(prefix="bf_http_reg_") as tmp_dir:
+    tmp_path = Path(tmp_dir)
+    storage.extract_to_dir(
+        tmp_path, context={"book_id": book_id, "node_id": subscriber_id}
+    )
 
-        manifest_path = tmp_path / "manifest.json"
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        subs: list[dict] = manifest.setdefault("subscribers", [])
-        if not any(s.get("subscriber_id") == subscriber_id for s in subs):
-            subs.append(
-                asdict(
-                    PeerSubscription(
-                        subscriber_id=subscriber_id,
-                        endpoint=body.endpoint.strip(),
-                        registered_at=_utc_now(),
-                    )
-                )
-            )
-            manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-            _write_zip_atomic(tmp_path, book_zip)
+    manifest_path = tmp_path / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    subs: list[dict] = manifest.setdefault("subscribers", [])
+    if not any(s.get("subscriber_id") == subscriber_id for s in subs):
+      subs.append(
+          asdict(
+              PeerSubscription(
+                  subscriber_id=subscriber_id,
+                  endpoint=body.endpoint.strip(),
+                  registered_at=utc_now(),
+              )
+          )
+      )
+      manifest_path.write_text(
+          json.dumps(manifest, indent=2), encoding="utf-8"
+      )
+      storage.save_from_dir(
+          tmp_path, context={"book_id": book_id, "node_id": subscriber_id}
+      )
 
-    outbox_lane = queue_dir / "outbox" / subscriber_id
-    outbox_lane.mkdir(parents=True, exist_ok=True)
-    return {"status": "registered", "book_id": book_id, "subscriber_id": subscriber_id}
+  outbox_lane = queue_dir / "outbox" / subscriber_id
+  outbox_lane.mkdir(parents=True, exist_ok=True)
+  return {
+      "status": "registered",
+      "book_id": book_id,
+      "subscriber_id": subscriber_id,
+  }
 
 
 @router.get("/{book_id}/outbox/{subscriber_id}")

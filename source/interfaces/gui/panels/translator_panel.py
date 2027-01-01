@@ -17,6 +17,22 @@ def build_translator_panel(
 ) -> StudioPanelHandle:
 
     """Builds Panel 2 (CAT Translator Studio) and returns its refresh/save handle."""
+
+    def _chapter_options() -> dict[str, str]:
+        stems = translator_session.state.chapter_stems or ["main"]
+        progress = translator_session.get_chapter_progress()
+        options: dict[str, str] = {}
+        for stem in stems:
+            done, total = progress.get(stem, (0, 0))
+            if total > 0:
+                pct = int(round((done / total) * 100))
+                rem = max(0, total - done)
+                badge = "100% ✓" if rem == 0 else f"{pct}% ({rem} offen)"
+                options[stem] = f"{stem} — {badge}"
+            else:
+                options[stem] = stem
+        return options
+
     with ui.tab_panel(translator_tab).classes("p-0 h-full"):
         with ui.splitter(value=52).classes("w-full h-full border rounded") as cat_split:
             with cat_split.before:
@@ -44,7 +60,7 @@ def build_translator_panel(
 
                             chapter_select = (
                                 ui.select(
-                                    options=translator_session.state.chapter_stems or ["main"],
+                                    options=_chapter_options(),
                                     value=translator_session.state.active_stem or "main",
                                     on_change=lambda e: _select_chapter(str(e.value)),
                                 )
@@ -52,6 +68,22 @@ def build_translator_panel(
                                 .props("dense outlined")
                                 .classes("w-48")
                             )
+
+                    with ui.row().classes("w-full items-center gap-1.5"):
+                        search_input = (
+                            ui.input(placeholder="Suchen (Quelle & Ziel)...")
+                            .mark("cat-search-input")
+                            .props("dense outlined clearable")
+                            .classes("flex-1 text-xs")
+                        )
+                        search_count_lbl = ui.label("").classes("text-xs text-slate-500 font-mono")
+                        ui.button(
+                            icon="travel_explore",
+                            on_click=lambda: _jump_next_book_hit(),
+                        ).props("flat dense size=sm color=primary").tooltip("Nächster Treffer im ganzen Buch")
+
+                    search_input.on_value_change(lambda _: refresh())
+
 
                     with ui.scroll_area().classes("w-full flex-1 pr-1") as seg_scroll:
                         segments_col = ui.column().classes("w-full gap-1.5")
@@ -84,6 +116,22 @@ def build_translator_panel(
                         .classes("w-full font-sans text-sm")
                     )
 
+                    auto_save_timer = ui.timer(
+                        1.5,
+                        lambda: _auto_save_if_dirty(),
+                        active=False,
+                        once=True,
+                    )
+
+                    def _on_editor_change() -> None:
+                        cur = translator_session.current_segment
+                        if cur is None:
+                            return
+                        if (cat_editor.value or "").strip() != (cur.target_text or "").strip():
+                            auto_save_timer.activate()
+
+                    cat_editor.on_value_change(lambda _: _on_editor_change())
+
                     with ui.row().classes("w-full justify-between items-center"):
                         ui.button(
                             t("save_segment"),
@@ -100,23 +148,67 @@ def build_translator_panel(
                     ui.label(t("tm_header")).classes("font-bold text-xs uppercase text-slate-500")
                     tm_matches_col = ui.column().classes("w-full gap-1.5 overflow-y-auto")
 
+    def _auto_save_if_dirty() -> None:
+        auto_save_timer.deactivate()
+        cur = translator_session.current_segment
+        if cur is None:
+            return
+        current_val = (cat_editor.value or "").strip()
+        if current_val != (cur.target_text or "").strip():
+            try:
+                translator_session.save_segment_translation(current_val, auto_preview=False)
+                on_status(f"Auto-saved [{cur.segment_key}]")
+            except PermissionError:
+                pass
+
     def _select_lang(lang: str) -> None:
         if lang == translator_session.target_lang:
             return
+        _auto_save_if_dirty()
         translator_session.set_target_lang(lang)
         refresh()
         on_status(translator_session.state.status_message)
 
     def _select_chapter(chapter_stem: str) -> None:
+        if chapter_stem == translator_session.state.active_stem:
+            return
+        _auto_save_if_dirty()
         translator_session.select_chapter(chapter_stem)
         refresh()
         on_status(translator_session.state.status_message)
 
     def _select_segment(index: int) -> None:
+        if index == translator_session.state.selected_index:
+            return
+        _auto_save_if_dirty()
         translator_session.select_segment(index)
         refresh()
 
+    def _jump_next_book_hit() -> None:
+        q = (search_input.value or "").strip()
+        if not q:
+            return
+        hits = translator_session.search_across_chapters(q)
+        if not hits:
+            ui.notify(f"no hit for '{q}' in book.", type="warning")
+            return
+        cur_stem = translator_session.state.active_stem
+        cur_idx = translator_session.state.selected_index
+        # Look for next hit (Wrap-around)
+        next_hit = next(
+            ((s, i) for s, i, _ in hits if (s > cur_stem) or (s == cur_stem and i > cur_idx)),
+            (hits[0][0], hits[0][1]),
+        )
+        _auto_save_if_dirty()
+        if next_hit[0] != cur_stem:
+            translator_session.select_chapter(next_hit[0])
+        translator_session.select_segment(next_hit[1])
+        refresh()
+        on_status(f"Treffer in {next_hit[0]} (#{next_hit[1] + 1}) — {len(hits)} gesamt")
+
+
     def save(auto_preview: bool = False) -> None:
+        auto_save_timer.deactivate()
         try:
             translator_session.save_segment_translation(cat_editor.value, auto_preview=auto_preview)
             refresh()
@@ -138,20 +230,32 @@ def build_translator_panel(
         if langs and lang_select.value != translator_session.target_lang:
             lang_select.set_options(langs, value=translator_session.target_lang)
         if st.chapter_stems:
-            chapter_select.set_options(st.chapter_stems, value=st.active_stem)
+            chapter_select.set_options(_chapter_options(), value=st.active_stem)
 
         cur = translator_session.current_segment
         cat_source_label.set_value(cur.source_text if cur else "(no segment)")
         cat_editor.set_value(cur.target_text if cur else "")
 
+        query = (search_input.value or "").strip().lower()
+        visible_items = [
+            (idx, seg)
+            for idx, seg in enumerate(st.segments)
+            if not query
+               or query in seg.source_text.lower()
+               or query in seg.target_text.lower()
+               or query in seg.segment_key.lower()
+        ]
+        search_count_lbl.set_text(f"{len(visible_items)}/{len(st.segments)}" if query else "")
+
         segments_col.clear()
         with segments_col:
-            for idx, seg in enumerate(st.segments):
+            for idx, seg in visible_items:
                 is_sel = idx == st.selected_index
-                bg = "bg-blue-50 border-blue-400" if is_sel else "bg-white border-slate-200"
+                bg = "bg-blue-50 border-blue-400 selected-seg-card" if is_sel else "bg-white border-slate-200"
                 with ui.card().classes(f"w-full p-2.5 border cursor-pointer {bg}").on(
-                    "click", lambda i=idx: _select_segment(i)
+                        "click", lambda i=idx: _select_segment(i)
                 ):
+
                     with ui.row().classes("w-full items-center justify-between text-xs"):
                         ui.label(seg.segment_key).classes("font-mono font-semibold text-slate-600")
                         ui.badge(
@@ -177,16 +281,13 @@ def build_translator_panel(
                     ui.label(match.target_text).classes("text-xs text-slate-800 mt-1")
 
         if st.segments:
-            weights = [
-                1.0 + len(s.source_text) / 90.0 + (1.0 + len(s.target_text) / 90.0 if s.target_text else 0.0)
-                for s in st.segments
-            ]
-            total_w = sum(weights)
-            center_w = sum(weights[: st.selected_index]) + weights[st.selected_index] * 0.5
-            viewport_w = 7.0  # entspricht ca. 3–4 sichtbaren Karten im Fenster
-            scrollable_w = max(1.0, total_w - viewport_w)
-            ratio = max(0.0, min(1.0, (center_w - viewport_w * 0.5) / scrollable_w))
-            seg_scroll.scroll_to(percent=ratio)
+            ui.timer(
+                0.05,
+                lambda: ui.run_javascript(
+                    "document.querySelector('.selected-seg-card')?.scrollIntoView({block: 'nearest', behavior: 'smooth'});"
+                ),
+                once=True,
+            )
 
     refresh()
     return StudioPanelHandle(refresh=refresh, save=save)

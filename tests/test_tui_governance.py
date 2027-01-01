@@ -134,9 +134,16 @@ def test_governance_tui_edits_and_validates_config_yaml_for_publisher_only(tmp_p
                 assert "YAML Error:" in str(m_app.query_one("#status-bar", Static).render())
 
                 # Valid YAML updates config.yaml inside `.book`
-                cfg_area.load_text('title: "Config TUI Book"\nprice_cents: 4500\ncurrency: "CHF"\n')
+                cfg_area.load_text(
+                    "project:\n"
+                    '  source_lang: "de"\n'
+                    'title: "Config TUI Book"\n'
+                    "price_cents: 4500\n"
+                    'currency: "CHF"\n'
+                )
                 await pilot.press("ctrl+w")
                 await pilot.pause()
                 assert "price_cents: 4500" in m_lb.read_text("config.yaml")
+
 
     asyncio.run(_run_pilots())

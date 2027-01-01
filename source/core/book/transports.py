@@ -7,9 +7,9 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
-import zipfile
+from source.core.container.storage import ArchiveCodec, ContainerStorage
 
-from source.core.book.models import PeerSubscription, utc_now, write_zip_atomic
+from source.core.book.models import PeerSubscription, utc_now
 
 
 class PeerTransport:
@@ -23,44 +23,58 @@ class PeerTransport:
 
 
 class SharedFolderPeerTransport(PeerTransport):
-    """
+  """
     Zero-config transport over a shared folder, LAN share, or local test directory.
     Expects peer root containing `<book_id>.book` and `<book_id>.queue/outbox/<subscriber_id>/`.
     """
 
-    def __init__(self, peer_root: Path) -> None:
-        self.peer_root = Path(peer_root)
+  def __init__(
+      self, peer_root: Path, *, codec: ArchiveCodec | None = None
+  ) -> None:
+    self.peer_root = Path(peer_root)
+    self.codec = codec or ArchiveCodec()
 
-    def register_consumer(self, book_id: str, subscriber_id: str, endpoint: str = "") -> None:
-        peer_book_path = self.peer_root / f"{book_id}.book"
-        if not peer_book_path.is_file():
-            raise FileNotFoundError(f"Fellow book not found at {peer_book_path}")
+  def register_consumer(
+      self, book_id: str, subscriber_id: str, endpoint: str = ""
+  ) -> None:
+    peer_book_path = self.peer_root / f"{book_id}.book"
+    if not peer_book_path.is_file():
+      raise FileNotFoundError(f"Fellow book not found at {peer_book_path}")
 
-        with tempfile.TemporaryDirectory(prefix="bf_reg_") as tmp_dir:
-            tmp_path = Path(tmp_dir)
-            with zipfile.ZipFile(peer_book_path, "r") as zf:
-                zf.extractall(tmp_path)
+    storage = ContainerStorage(peer_book_path, codec=self.codec)
+    with tempfile.TemporaryDirectory(prefix="bf_reg_") as tmp_dir:
+      tmp_path = Path(tmp_dir)
+      storage.extract_to_dir(
+          tmp_path, context={"book_id": book_id, "node_id": subscriber_id}
+      )
 
-            manifest_path = tmp_path / "manifest.json"
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            subs: list[dict] = manifest.setdefault("subscribers", [])
-            if not any(s.get("subscriber_id") == subscriber_id for s in subs):
-                subs.append(
-                    asdict(
-                        PeerSubscription(
-                            subscriber_id=subscriber_id,
-                            endpoint=endpoint,
-                            registered_at=utc_now(),
-                        )
-                    )
+      manifest_path = tmp_path / "manifest.json"
+      manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+      subs: list[dict] = manifest.setdefault("subscribers", [])
+      if not any(s.get("subscriber_id") == subscriber_id for s in subs):
+        subs.append(
+            asdict(
+                PeerSubscription(
+                    subscriber_id=subscriber_id,
+                    endpoint=endpoint,
+                    registered_at=utc_now(),
                 )
-                manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-                write_zip_atomic(tmp_path, peer_book_path)
+            )
+        )
+        manifest_path.write_text(
+            json.dumps(manifest, indent=2), encoding="utf-8"
+        )
+        storage.save_from_dir(
+            tmp_path, context={"book_id": book_id, "node_id": subscriber_id}
+        )
 
-        outbox_lane = self.peer_root / f"{book_id}.queue" / "outbox" / subscriber_id
-        outbox_lane.mkdir(parents=True, exist_ok=True)
+    outbox_lane = (
+        self.peer_root / f"{book_id}.queue" / "outbox" / subscriber_id
+    )
+    outbox_lane.mkdir(parents=True, exist_ok=True)
 
-    def pull_and_dequeue(self, book_id: str, subscriber_id: str, dest_inbox_dir: Path) -> list[Path]:
+
+  def pull_and_dequeue(self, book_id: str, subscriber_id: str, dest_inbox_dir: Path) -> list[Path]:
         outbox_lane = self.peer_root / f"{book_id}.queue" / "outbox" / subscriber_id
         if not outbox_lane.is_dir():
             return []

@@ -5,8 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import yaml
-
+from source.core.book_config import BookConfig
 from source.core.book.models import build_actor_watermark, can_actor_produce_pod
 from source.core.builders.typst_builder import (
     BuildJob,
@@ -24,29 +23,23 @@ if TYPE_CHECKING:
     from source.core.living_book import LivingBook
 
 
-def _detect_source_dir(typst_root: Path, cfg_data: dict) -> tuple[Path, str]:
-    source_lang = str(
-        cfg_data.get("source_lang")
-        or (cfg_data.get("project") or {}).get("source_lang")
-        or ""
-    ).strip()
-    if not source_lang:
-        proj_src = str((cfg_data.get("project") or {}).get("source_dir", ""))
-        if proj_src.startswith("src_"):
-            source_lang = proj_src.removeprefix("src_")
+def _detect_source_dir(
+    typst_root: Path, cfg: BookConfig | None
+) -> tuple[Path, str]:
+  if cfg is not None:
+    src_dir = typst_root / cfg.project.source_dir
+    if src_dir.is_dir():
+      return src_dir, cfg.source_lang
 
-    src_dir = typst_root / f"src_{source_lang}" if source_lang else None
-    if src_dir is not None and src_dir.is_dir():
-        return src_dir, source_lang
-
-    candidates = [
-        d for d in sorted(typst_root.glob("src_*"))
-        if (d / "main.typ").is_file()
-    ]
-    if not candidates:
-        raise FileNotFoundError("No `typst/src_*` source directory with `main.typ` found in .book archive.")
-    return candidates[0], candidates[0].name.removeprefix("src_")
-
+  candidates = [
+      d for d in sorted(typst_root.glob("src_*")) if (d / "main.typ").is_file()
+  ]
+  if not candidates:
+    raise FileNotFoundError(
+        "No `typst/src_*` source directory with `main.typ` found in .book"
+        " archive."
+    )
+  return candidates[0], candidates[0].name.removeprefix("src_")
 
 def _load_xliff_translations(i18n_root: Path, target_lang: str) -> dict[str, dict[str, str]]:
     raw_by_stem: dict[str, dict[str, str]] = {}
@@ -94,19 +87,13 @@ def render_book_deliverable(
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    cfg_file = book.workspace_dir / "config.yaml"
-    cfg_data: dict = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {} if cfg_file.is_file() else {}
+    cfg = BookConfig.from_book(book)
 
     typst_root = book.workspace_dir / "typst"
-    src_dir, source_lang = _detect_source_dir(typst_root, cfg_data)
+    src_dir, source_lang = _detect_source_dir(typst_root, cfg)
     parsed_files = parse_folder(src_dir)
 
-    seg_rules_raw = (cfg_data.get("segmentation") or {}).get(source_lang) or []
-    rules = [
-        SegmentationRule.from_dict(r)
-        for r in seg_rules_raw
-        if isinstance(r, dict) and "before" in r and "after" in r
-    ] or None
+    rules = cfg.core_segmentation_rules(source_lang) if cfg is not None else None
 
     raw_trans_by_stem = (
         _load_xliff_translations(book.workspace_dir / "i18n", target_lang)
@@ -143,7 +130,10 @@ def render_book_deliverable(
         base_dir=typst_root,
         book_id=book.book_id,
         book_prefix=book.book_id,
-        book_title=str(cfg_data.get("title") or book.manifest.get("title", book.book_id)),
+        book_title=str(
+            (cfg.title if cfg else None)
+            or book.manifest.get("title", book.book_id)
+        ),
         source_lang=source_lang,
         target_lang=target_lang,
         included_typ_files=included_files,
@@ -200,8 +190,11 @@ def render_book_bundle(
     if not cfg_file.is_file():
         raise FileNotFoundError("No `config.yaml` found inside `.book` archive.")
 
-    raw_cfg: dict = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
-    cfg = copy.deepcopy(raw_cfg)
+    cfg = BookConfig.from_book(book)
+    if cfg is None:
+      raise FileNotFoundError("No `config.yaml` found inside `.book` archive.")
+
+    staged_cfg_model = cfg.model_copy(deep=True)
 
     with tempfile.TemporaryDirectory(prefix=f"bf_bundle_{book.book_id}_") as tmp_dir:
         stage_dir = Path(tmp_dir)
@@ -222,23 +215,38 @@ def render_book_bundle(
             shutil.copytree(i18n_root, stage_dir / "i18n", dirs_exist_ok=True)
 
         # 3. Strip `pod` formats/outputs and redirect all outputs directly to `out_dir`
-        prefix = str((cfg.get("project") or {}).get("output_prefix") or book.book_id)
-        if "outputs" in cfg and isinstance(cfg["outputs"], dict):
-            new_outputs: dict[str, str] = {}
-            for key, val in cfg["outputs"].items():
-                if "pod" in str(key).lower():
-                    continue
-                new_outputs[key] = str(out_dir / Path(str(val)).name)
-            cfg["outputs"] = new_outputs
+        prefix = str(
+            (staged_cfg_model.project.model_extra or {}).get("output_prefix")
+            or book.book_id
+        )
+        if staged_cfg_model.outputs:
+          staged_cfg_model.outputs = {
+              key: str(out_dir / Path(str(val)).name)
+              for key, val in staged_cfg_model.outputs.items()
+              if "pod" not in str(key).lower()
+          }
         else:
-            cfg["outputs"] = {"dir": str(out_dir)}
+          staged_cfg_model.outputs = {"dir": str(out_dir)}
 
-        for tgt in cfg.get("targets", []):
-            if isinstance(tgt, dict) and isinstance(tgt.get("formats"), list):
-                tgt["formats"] = [f for f in tgt["formats"] if str(f).lower() != "pod"]
+        for tgt in staged_cfg_model.targets:
+          tgt.outputs = {
+              k: str(out_dir / Path(v).name)
+              for k, v in tgt.outputs.items()
+              if "pod" not in k.lower()
+          }
+          if tgt.model_extra and isinstance(
+              tgt.model_extra.get("formats"), list
+          ):
+            tgt.model_extra["formats"] = [
+                f
+                for f in tgt.model_extra["formats"]
+                if str(f).lower() != "pod"
+            ]
 
         staged_cfg = stage_dir / "config.yaml"
-        staged_cfg.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        staged_cfg.write_text(
+            staged_cfg_model.to_yaml_text(), encoding="utf-8"
+        )
 
         run_pipeline(staged_cfg, mode="all", watermark=effective_watermark)
 

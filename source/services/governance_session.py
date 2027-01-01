@@ -7,10 +7,9 @@ from datetime import datetime, timezone
 import json
 import shutil
 import tempfile
-import zipfile
-import yaml
 from pathlib import Path
-
+from source.core.container.storage import ContainerStorage
+from source.core.book_config import BookConfig
 from source.core.living_book import (
     HttpPeerTransport,
     LivingBook,
@@ -353,37 +352,49 @@ class GovernanceSession:
         safe_recipient = clean_actor.replace("@", "_at_").replace(".", "_")
         invite_book_path = target_folder / f"{self.book.book_id}_for_{safe_recipient}.book"
 
+        src_storage = ContainerStorage(
+            self.book.book_path, codec=self.book.codec
+        )
+        dst_storage = ContainerStorage(invite_book_path, codec=self.book.codec)
+
         with tempfile.TemporaryDirectory(prefix="bookflow_invite_") as tmp:
-            stage = Path(tmp) / "pkg"
-            with zipfile.ZipFile(self.book.book_path, "r") as zf:
-                zf.extractall(stage)
+          stage = Path(tmp) / "pkg"
+          src_storage.extract_to_dir(
+              stage,
+              context={"book_id": self.book.book_id, "node_id": clean_actor},
+          )
 
-            # Leere alte lokale Queues des Senders im Export-Paket
-            for q_sub in ("inbox", "outbox"):
-                q_dir = stage / ".queue" / q_sub
-                if q_dir.exists():
-                    shutil.rmtree(q_dir)
-                q_dir.mkdir(parents=True, exist_ok=True)
+          # Leere alte lokale Queues des Senders im Export-Paket
+          for q_sub in ("inbox", "outbox"):
+            q_dir = stage / ".queue" / q_sub
+            if q_dir.exists():
+              shutil.rmtree(q_dir)
+            q_dir.mkdir(parents=True, exist_ok=True)
 
-            # Preconfigure the manifest for the recipient (1:1 Identity + Inviter as Peer)
-            manifest_file = stage / "manifest.json"
-            manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
-            manifest["node_id"] = clean_actor
-            manifest["default_actor_id"] = clean_actor
-            manifest["invited_by"] = self.book.actor_id
-            manifest["subscribers"] = [
-                {
-                    "subscriber_id": self.book.actor_id,
-                    "endpoint": inviter_endpoint.strip(),
-                    "registered_at": datetime.now(timezone.utc).isoformat(),
-                }
-            ]
-            manifest_file.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+          # Preconfigure the manifest for the recipient (1:1 Identity + Inviter as Peer)
+          manifest_file = stage / "manifest.json"
+          manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+          manifest["node_id"] = clean_actor
+          manifest["default_actor_id"] = clean_actor
+          manifest["invited_by"] = self.book.actor_id
+          manifest["subscribers"] = [
+              {
+                  "subscriber_id": self.book.actor_id,
+                  "endpoint": inviter_endpoint.strip(),
+                  "registered_at": datetime.now(timezone.utc).isoformat(),
+              }
+          ]
+          manifest_file.write_text(
+              json.dumps(manifest, indent=2), encoding="utf-8"
+          )
 
-            with zipfile.ZipFile(invite_book_path, "w", compression=zipfile.ZIP_DEFLATED) as zout:
-                for fpath in sorted(stage.rglob("*")):
-                    if fpath.is_file():
-                        zout.write(fpath, fpath.relative_to(stage).as_posix())
+          dst_storage.save_from_dir(
+              stage,
+              context={
+                  "book_id": self.book.book_id,
+                  "recipient_node_id": clean_actor,
+              },
+          )
 
         self.refresh()
         self.state.status_message = f"Invitation created: {invite_book_path.name}"
@@ -424,14 +435,14 @@ class GovernanceSession:
         return self.book.read_text("config.yaml")
 
     def save_config_yaml(self, content: str) -> GovernanceState:
-        if not self.can_edit_config():
-            raise PermissionError(
-                f"Actor '{self.book.actor_id}' is not permitted to modify 'config.yaml'."
-            )
-        parsed = yaml.safe_load(content)
-        if parsed is not None and not isinstance(parsed, dict):
-            raise ValueError("config.yaml must be a YAML mapping (key: value).")
-        self.book.write_text("config.yaml", content, actor_id=self.book.actor_id)
-        self.book.save_local()
-        self.state.status_message = "Saved config.yaml"
-        return self.refresh()
+      if not self.can_edit_config():
+        raise PermissionError(
+            f"Actor '{self.book.actor_id}' is not permitted to modify"
+            " 'config.yaml'."
+        )
+      # Validiert Syntax UND BookConfig-Pflichtstruktur (project.source_lang etc.)
+      BookConfig.from_yaml_text(content)
+      self.book.write_text("config.yaml", content, actor_id=self.book.actor_id)
+      self.book.save_local()
+      self.state.status_message = "Saved config.yaml"
+      return self.refresh()
