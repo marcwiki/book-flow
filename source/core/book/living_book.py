@@ -18,37 +18,12 @@ from pathlib import Path
 
 from source.core.container import ArchiveCodec, ContainerRuntime
 from source.core.fulfillment import WatermarkInfo
-
-from source.core.book.container import BookContainer
-from source.core.book.models import (
-    DeltaChange,
-    DeltaManifest,
-    PeerSubscription,
-    RevocationRecord,
-    TeamMember,
-    WorkspaceFileRecord,
-)
+from source.core.container.models import Actor
 from source.core.book.policy import BookPermissionPolicy
 from source.core.container.policy import PermissionPolicy
 
-from source.core.book.transports import (
-    HttpPeerTransport,
-    PeerTransport,
-    SharedFolderPeerTransport,
-)
-
 __all__ = [
-    "BookContainer",
-    "DeltaChange",
-    "DeltaManifest",
-    "HttpPeerTransport",
     "LivingBook",
-    "PeerSubscription",
-    "PeerTransport",
-    "RevocationRecord",
-    "SharedFolderPeerTransport",
-    "TeamMember",
-    "WorkspaceFileRecord",
 ]
 
 class LivingBook(ContainerRuntime):
@@ -83,18 +58,15 @@ class LivingBook(ContainerRuntime):
     def book_id(self) -> str:
         return self.container_id
 
-    def get_team_members(self) -> list[TeamMember]:
-        return self.get_actors()
-
-    def grant_role(self, member: TeamMember, by_actor_id: str | None = None) -> None:
+    def grant_role(self, member: Actor, by_actor_id: str | None = None) -> None:
         self.grant_actor(member, by_actor_id=by_actor_id)
 
     def produce_deliverable(self, out_dir: Path, *, target_lang: str = "de", fmt: str = "pdf", watermark: WatermarkInfo | None = None, actor_id: str | None = None) -> Path:
-        from source.core.deliverables import render_book_deliverable
+        from source.core.book.deliverables import render_book_deliverable
         return render_book_deliverable(self, out_dir, target_lang=target_lang, fmt=fmt, watermark=watermark, actor_id=actor_id)
 
     def produce_all_deliverables(self, out_dir: Path, *, watermark: WatermarkInfo | None = None, actor_id: str | None = None) -> list[Path]:
-        from source.core.deliverables import render_book_bundle
+        from source.core.book.deliverables import render_book_bundle
         return render_book_bundle(self, out_dir, watermark=watermark, actor_id=actor_id)
 
     def _load_zip_into_workspace(self) -> None:

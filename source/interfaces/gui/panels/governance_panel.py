@@ -6,8 +6,8 @@ from collections.abc import Callable
 from nicegui import ui
 
 from source.interfaces.gui.panels import StudioPanelHandle
-from source.services.governance_session import GovernanceSession, VALID_ROLES
 from source.interfaces.ui_i18n import t
+from source.services.governance_session import GovernanceSession, VALID_ROLES
 
 
 def build_governance_panel(

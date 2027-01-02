@@ -7,13 +7,11 @@ import shutil
 
 import pytest
 
+from source.core.book.container import BookContainer
+from source.core.container.transports import SharedFolderPeerTransport
 from source.core.fulfillment import WatermarkInfo
-from source.core.living_book import (
-    BookContainer,
-    LivingBook,
-    SharedFolderPeerTransport,
-    TeamMember,
-)
+from source.core.container.models import Actor
+from source.core.book.living_book import LivingBook
 
 def _create_sample_book_dir(root: Path, book_id: str = "demo_book") -> Path:
     bdir = root / book_id
@@ -44,8 +42,8 @@ def test_pack_and_workspace_state_tracking(tmp_path: Path) -> None:
     book_zip = tmp_path / "demo_book.book"
 
     team = [
-        TeamMember(actor_id="marc@local", display_name="Marc", roles=["originator", "author"], can_delegate=True),
-        TeamMember(actor_id="elena@local", display_name="Elena", roles=["translator"], allowed_langs=["en"]),
+        Actor(actor_id="marc@local", display_name="Marc", roles=["originator", "author"], can_delegate=True),
+        Actor(actor_id="elena@local", display_name="Elena", roles=["translator"], allowed_langs=["en"]),
     ]
     BookContainer.pack_from_directory(book_dir, book_zip, series_id="demo_series", team=team)
     assert book_zip.is_file()
@@ -75,8 +73,8 @@ def test_peer_registration_and_bidirectional_queue_sync(tmp_path: Path) -> None:
 
     src_dir = _create_sample_book_dir(tmp_path, "shared_book")
     team = [
-        TeamMember(actor_id="marc@local", display_name="Marc", roles=["originator", "author"], can_delegate=True),
-        TeamMember(actor_id="elena@local", display_name="Elena", roles=["translator"], allowed_langs=["en"]),
+        Actor(actor_id="marc@local", display_name="Marc", roles=["originator", "author"], can_delegate=True),
+        Actor(actor_id="elena@local", display_name="Elena", roles=["translator"], allowed_langs=["en"]),
     ]
     author_book = author_dir / "shared_book.book"
     BookContainer.pack_from_directory(src_dir, author_book, team=team)
@@ -134,9 +132,9 @@ def test_governance_enforcement_and_conflict_preservation(tmp_path: Path) -> Non
 
     src_dir = _create_sample_book_dir(tmp_path, "gov_book")
     team = [
-        TeamMember(actor_id="marc@local", display_name="Marc", roles=["originator", "author"], can_delegate=True),
-        TeamMember(actor_id="coauthor@local", display_name="Co", roles=["author"]),
-        TeamMember(actor_id="elena@local", display_name="Elena", roles=["translator"], allowed_langs=["en"]),
+        Actor(actor_id="marc@local", display_name="Marc", roles=["originator", "author"], can_delegate=True),
+        Actor(actor_id="coauthor@local", display_name="Co", roles=["author"]),
+        Actor(actor_id="elena@local", display_name="Elena", roles=["translator"], allowed_langs=["en"]),
     ]
     book_a = node_a / "gov_book.book"
     BookContainer.pack_from_directory(src_dir, book_a, team=team)
@@ -182,8 +180,7 @@ def test_book_produces_watermarked_deliverable(tmp_path: Path) -> None:
 def test_pod_restricted_to_publisher_and_member_builds_carry_actor_watermark(tmp_path: Path) -> None:
     from pypdf import PdfReader
     from source.core.book.container import BookContainer
-    from source.core.book.models import TeamMember
-    from source.core.living_book import LivingBook
+    from source.core.book.living_book import LivingBook
 
     book_path = tmp_path / "watermarked_roles.book"
     BookContainer.create_new_book(
@@ -197,7 +194,7 @@ def test_pod_restricted_to_publisher_and_member_builds_carry_actor_watermark(tmp
     with LivingBook(book_path, node_id="marc@verlag.ch", actor_id="marc@verlag.ch") as lb:
         lb.startup(online=False)
         lb.grant_role(
-            TeamMember(
+            Actor(
                 actor_id="translator@uk.co",
                 display_name="Translator Y",
                 roles=["translator"],
@@ -219,7 +216,7 @@ def test_pod_restricted_to_publisher_and_member_builds_carry_actor_watermark(tmp
 
 def test_author_session_uploads_binary_image_and_syncs_delta(tmp_path: Path) -> None:
     from source.core.book.container import BookContainer
-    from source.core.living_book import LivingBook
+    from source.core.book.living_book import LivingBook
     from source.services.author_session import AuthorSession
 
     book_path = tmp_path / "img_book.book"

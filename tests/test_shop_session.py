@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 import pytest
 
-from source.core.living_book import BookContainer, LivingBook
+from source.core.book.container import BookContainer
+from source.core.book.living_book import LivingBook
 from source.services.shop_session import ShopSession
 
 def _pack_shop_book(tmp_path: Path, book_name: str = "alpen_handbuch") -> Path:

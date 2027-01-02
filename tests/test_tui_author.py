@@ -7,7 +7,8 @@ from pathlib import Path
 
 from textual.widgets import DataTable, Static
 
-from source.core.living_book import BookContainer, LivingBook
+from source.core.book.container import BookContainer
+from source.core.book.living_book import LivingBook
 from source.interfaces.tui.author_app import AuthorEditor, BookFlowAuthorTuiApp
 from source.services.author_session import AuthorSession
 

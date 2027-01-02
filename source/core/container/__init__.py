@@ -19,6 +19,7 @@ from source.core.container.storage import (
     ContainerStorage,
     EnvelopeProtocol,
     PlainEnvelope,
+    resolve_default_actor_id,
 )
 from source.core.container.transports import (
     PeerTransport,
@@ -47,6 +48,7 @@ __all__ = [
     "RevocationRecord",
     "SharedFolderPeerTransport",
     "WorkspaceFileRecord",
+    "resolve_default_actor_id",
     "sha256_bytes",
     "utc_now",
 ]

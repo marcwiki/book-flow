@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
-import json
 from pathlib import Path
 import re
 import shutil
@@ -11,8 +9,7 @@ import tempfile
 
 from source.core.container.packer import ContainerPacker
 from source.core.container.storage import ArchiveCodec
-
-from source.core.book.models import TeamMember, sha256_bytes, utc_now, write_zip_atomic
+from source.core.container.models import Actor
 
 
 class BookContainer:
@@ -25,7 +22,7 @@ class BookContainer:
         *,
         typst_lib_dir: Path | None = None,
         series_id: str = "",
-        team: list[TeamMember] | None = None,
+        team: list[Actor] | None = None,
         codec: ArchiveCodec | None = None,
     ) -> Path:
         book_dir = Path(book_dir).resolve()
@@ -65,7 +62,7 @@ class BookContainer:
                 resolved_team = None
             else:
                 resolved_team = team or [
-                    TeamMember(
+                    Actor(
                         actor_id="originator@local",
                         display_name="Originator",
                         roles=["originator", "author", "source_editor", "translator", "translation_editor", "publisher"],
@@ -159,7 +156,7 @@ class BookContainer:
             )
 
             team = [
-                TeamMember(
+                Actor(
                     actor_id=clean_email,
                     display_name=originator_name.strip() or clean_email.split("@")[0],
                     roles=resolved_roles,

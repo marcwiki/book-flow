@@ -10,7 +10,6 @@ from textual.widgets import DataTable, Footer, Header, Input, Label, Static, Tex
 from source.interfaces.ui_i18n import t
 from source.services.review_session import ReviewSession
 
-
 class BookFlowReviewTuiApp(App[None]):
     """Keyboard-driven Textual TUI for normalized source & translation review."""
 

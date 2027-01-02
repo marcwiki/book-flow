@@ -8,9 +8,10 @@ from pathlib import Path
 import uuid
 import xml.etree.ElementTree as ET
 
-from source.core.book_config import BookConfig
-from source.core.book.models import ReviewComment, can_actor_comment, utc_now
-from source.core.living_book import LivingBook
+from source.core.book.book_config import BookConfig
+from source.core.container.models import utc_now
+from source.core.book.models import ReviewComment, can_actor_comment
+from source.core.book.living_book import LivingBook
 from source.core.parser import (
     CallBlock,
     HeadingBlock,
@@ -111,7 +112,7 @@ class ReviewSession:
 
     def open_book(self, *, online: bool = True) -> ReviewState:
         self.book.startup(online=online)
-        members = self.book.get_team_members()
+        members = self.book.get_actors()
         me = next((m for m in members if m.actor_id == self.book.actor_id), None)
         roles = set(me.roles) if me else set()
         if "translation_editor" in roles and not ({"originator", "author", "source_editor"} & roles):
@@ -120,98 +121,11 @@ class ReviewSession:
                 self.state.target_lang = me.allowed_langs[0]
         return self.refresh()
 
-    def _detect_source_lang(self) -> str:
-        cfg = BookConfig.from_book(self.book)
-        if cfg is not None:
-            return cfg.source_lang
-        src_dirs = sorted((self.book.workspace_dir / "typst").glob("src_*"))
-        if src_dirs:
-            return src_dirs[0].name.removeprefix("src_")
-        return self.state.source_lang
-
-    def _apply_role_constraints(self, roles: set[str], allowed_langs: list[str]) -> list[str]:
-        can_src = bool({"originator", "author", "source_editor"} & roles)
-        can_tgt = bool({"originator", "translator", "translation_editor"} & roles)
-
-        permitted: list[str] = []
-        if can_src:
-            permitted.append("source")
-        if can_tgt:
-            permitted.append("translation")
-        if not permitted:
-            permitted = ["source"]
-
-        if self.state.scope not in permitted:
-            self.state.scope = permitted[0]
-
-        if self.state.scope == "translation" and allowed_langs and "*" not in allowed_langs:
-            if self.state.target_lang not in allowed_langs:
-                self.state.target_lang = allowed_langs[0]
-
-        return permitted
-
-
-    def _load_comments(self) -> list[ReviewComment]:
-        path = self.book.workspace_dir / self.COMMENTS_REL_PATH
-        if not path.is_file():
-            return []
-        data = json.loads(self.book.read_text(self.COMMENTS_REL_PATH))
-        return [ReviewComment(**c) for c in data.get("comments", [])]
-
-    def _save_comments(self, comments: list[ReviewComment]) -> None:
-        payload = json.dumps({"comments": [asdict(c) for c in comments]}, indent=2)
-        self.book.write_text(self.COMMENTS_REL_PATH, payload, actor_id=self.book.actor_id)
-        self.book.save_local()
-
-    def _load_seg_rules(self) -> list[SegmentationRule] | None:
-        cfg = BookConfig.from_book(self.book)
-        return (
-            cfg.core_segmentation_rules(self.state.source_lang)
-            if cfg is not None
-            else None
-        )
-
-    def set_scope(self, scope: str, *, target_lang: str | None = None) -> ReviewState:
-        if scope not in ("source", "translation"):
-            raise ValueError(f"Unsupported review scope: {scope}")
-        members = self.book.get_team_members()
-        me = next((m for m in members if m.actor_id == self.book.actor_id), None)
-        roles = set(me.roles) if me else set()
-        allowed_langs = list(me.allowed_langs) if me else []
-        permitted = self._apply_role_constraints(roles, allowed_langs)
-        if scope not in permitted:
-            raise PermissionError(f"Actor '{self.book.actor_id}' is not permitted for scope '{scope}'.")
-        if (
-            scope == "translation"
-            and target_lang
-            and "originator" not in roles
-            and "*" not in allowed_langs
-            and target_lang not in allowed_langs
-        ):
-            raise PermissionError(
-                f"Actor '{self.book.actor_id}' is not permitted for target language '{target_lang}'."
-            )
-        self.state.scope = scope
-        if target_lang:
-            self.state.target_lang = target_lang
-        return self.refresh()
-
-
-    def select_chapter(self, file_stem: str) -> ReviewState:
-        self.state.active_stem = file_stem
-        self.state.selected_anchor = ""
-        return self.refresh()
-
-    def select_anchor(self, anchor: str) -> ReviewState:
-        self.state.selected_anchor = anchor
-        self._rebuild_thread()
-        return self.state
-
     def refresh(self) -> ReviewState:
         self.state.actor_id = self.book.actor_id
         self.state.source_lang = self._detect_source_lang()
         self._raw_comments = self._load_comments()
-        members = self.book.get_team_members()
+        members = self.book.get_actors()
         me = next((m for m in members if m.actor_id == self.book.actor_id), None)
         roles = set(me.roles) if me else set()
         allowed_langs = list(me.allowed_langs) if me else []
@@ -301,8 +215,96 @@ class ReviewSession:
         self._rebuild_thread()
         return self.state
 
+    def _detect_source_lang(self) -> str:
+        cfg = BookConfig.from_book(self.book)
+        if cfg is not None:
+            return cfg.source_lang
+        src_dirs = sorted((self.book.workspace_dir / "typst").glob("src_*"))
+        if src_dirs:
+            return src_dirs[0].name.removeprefix("src_")
+        return self.state.source_lang
+
+    def _apply_role_constraints(self, roles: set[str], allowed_langs: list[str]) -> list[str]:
+        can_src = bool({"originator", "author", "source_editor"} & roles)
+        can_tgt = bool({"originator", "translator", "translation_editor"} & roles)
+
+        permitted: list[str] = []
+        if can_src:
+            permitted.append("source")
+        if can_tgt:
+            permitted.append("translation")
+        if not permitted:
+            permitted = ["source"]
+
+        if self.state.scope not in permitted:
+            self.state.scope = permitted[0]
+
+        if self.state.scope == "translation" and allowed_langs and "*" not in allowed_langs:
+            if self.state.target_lang not in allowed_langs:
+                self.state.target_lang = allowed_langs[0]
+
+        return permitted
+
+
+    def _load_comments(self) -> list[ReviewComment]:
+        path = self.book.workspace_dir / self.COMMENTS_REL_PATH
+        if not path.is_file():
+            return []
+        data = json.loads(self.book.read_text(self.COMMENTS_REL_PATH))
+        return [ReviewComment(**c) for c in data.get("comments", [])]
+
+    def _save_comments(self, comments: list[ReviewComment]) -> None:
+        payload = json.dumps({"comments": [asdict(c) for c in comments]}, indent=2)
+        self.book.write_text(self.COMMENTS_REL_PATH, payload, actor_id=self.book.actor_id)
+        self.book.save_local()
+
+    def _load_seg_rules(self) -> list[SegmentationRule] | None:
+        cfg = BookConfig.from_book(self.book)
+        return (
+            cfg.core_segmentation_rules(self.state.source_lang)
+            if cfg is not None
+            else None
+        )
+
+    def set_scope(self, scope: str, *, target_lang: str | None = None) -> ReviewState:
+        if scope not in ("source", "translation"):
+            raise ValueError(f"Unsupported review scope: {scope}")
+        members = self.book.get_actors()
+        me = next((m for m in members if m.actor_id == self.book.actor_id), None)
+        roles = set(me.roles) if me else set()
+        allowed_langs = list(me.allowed_langs) if me else []
+        permitted = self._apply_role_constraints(roles, allowed_langs)
+        if scope not in permitted:
+            raise PermissionError(f"Actor '{self.book.actor_id}' is not permitted for scope '{scope}'.")
+        if (
+            scope == "translation"
+            and target_lang
+            and "originator" not in roles
+            and "*" not in allowed_langs
+            and target_lang not in allowed_langs
+        ):
+            raise PermissionError(
+                f"Actor '{self.book.actor_id}' is not permitted for target language '{target_lang}'."
+            )
+        self.state.scope = scope
+        if target_lang:
+            self.state.target_lang = target_lang
+        return self.refresh()
+
+
+    def select_chapter(self, file_stem: str) -> ReviewState:
+        self.state.active_stem = file_stem
+        self.state.selected_anchor = ""
+        return self.refresh()
+
+    def select_anchor(self, anchor: str) -> ReviewState:
+        self.state.selected_anchor = anchor
+        self._rebuild_thread()
+        return self.state
+
+
     def _rebuild_thread(self) -> None:
-        members_by_id = {m.actor_id: m.display_name for m in self.book.get_team_members()}
+        members_by_id = {m.actor_id: m.display_name for m in self.book.get_actors()}
         active_lang = self.state.source_lang if self.state.scope == "source" else self.state.target_lang
         self.state.thread = [
             ResolvedCommentView(
@@ -332,7 +334,7 @@ class ReviewSession:
 
         active_lang = self.state.source_lang if self.state.scope == "source" else self.state.target_lang
         can_actor_comment(
-            self.book.get_team_members(),
+            self.book.get_actors(),
             self.book.actor_id,
             scope=self.state.scope,
             lang=active_lang,

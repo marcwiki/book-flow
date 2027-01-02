@@ -420,7 +420,7 @@ class ContainerRuntime:
         """
         who = by_actor_id or self.actor_id
         clean_target = target_actor_id.strip()
-        members = self.get_team_members()
+        members = self.get_actors()
         self.policy.validate_revocation(members, who, clean_target)
 
 

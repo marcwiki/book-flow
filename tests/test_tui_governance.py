@@ -7,11 +7,11 @@ from pathlib import Path
 
 from textual.widgets import Checkbox, DataTable, Input, Static, TextArea
 
-from source.core.living_book import LivingBook
+from source.core.book.living_book import LivingBook
 from source.interfaces.tui.governance_app import BookFlowGovernanceTuiApp
 from source.services.governance_session import GovernanceSession
 from source.core.book.container import BookContainer
-from source.core.book.models import TeamMember
+from source.core.container.models import Actor
 
 
 
@@ -55,7 +55,7 @@ def test_governance_tui_manages_members_and_symmetric_peers(tmp_path: Path) -> N
                 await pilot.press("ctrl+s")
                 await pilot.pause()
                 assert m_table.row_count == 2
-                assert any(m.actor_id == "anna@verlag.ch" for m in book.get_team_members())
+                assert any(m.actor_id == "anna@verlag.ch" for m in book.get_actors())
 
                 # 3. Add a symmetric `.book` peer via `p` + `Ctrl+P`
                 await pilot.press("p")
@@ -98,7 +98,7 @@ def test_governance_tui_edits_and_validates_config_yaml_for_publisher_only(tmp_p
     with LivingBook(book_path, node_id="marc@verlag.ch", actor_id="marc@verlag.ch") as lb:
         lb.startup(online=False)
         lb.grant_role(
-            TeamMember(
+            Actor(
                 actor_id="trans@uk.co",
                 display_name="Clara Translator",
                 roles=["translator"],

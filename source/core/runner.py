@@ -5,10 +5,8 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 import re
-import yaml
 
 from .builders import FORMAT_BUILDERS
-from .builders.typst_builder import ensure_typst_installed as ensure_typst_installed
 from .fulfillment import WatermarkInfo
 from .gen_pod import PodDimensions
 from .i18n_props import load_target_translations as load_legacy_properties
@@ -27,7 +25,7 @@ from .publishing import (
 )
 from .segmentation import SegmentationRule
 from .toc import build_book_toc
-from source.core.book_config import BookConfig
+from source.core.book.book_config import BookConfig
 from source.services.migration_service import migrate_properties_book
 from source.services.tm_repository import (
     export_chapter_to_xliff,

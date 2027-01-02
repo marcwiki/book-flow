@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from source.core.book_config import BookConfig
+from source.core.book.book_config import BookConfig
 from source.core.book.models import build_actor_watermark, can_actor_produce_pod
 from source.core.builders.typst_builder import (
     BuildJob,
@@ -17,10 +17,9 @@ from source.core.fulfillment import WatermarkInfo
 from source.core.gen_typst import render_typst_file
 from source.core.i18n_xliff import read_xliff_file
 from source.core.parser import parse_folder, resolve_block_translations
-from source.core.segmentation import SegmentationRule
 
 if TYPE_CHECKING:
-    from source.core.living_book import LivingBook
+    from source.core.book.living_book import LivingBook
 
 
 def _detect_source_dir(
@@ -76,7 +75,7 @@ def render_book_deliverable(
     - Applies buyer `watermark` or automatic team member `actor_id` watermark.
     """
     who = actor_id or book.actor_id
-    members = book.get_team_members()
+    members = book.get_actors()
 
     if fmt == "pod" and not can_actor_produce_pod(members, who):
         raise PermissionError(
@@ -174,13 +173,12 @@ def render_book_bundle(
     bilingual editions, PDF, EPUB 3, HTML, Obsidian) directly from a `.book`
     archive—excluding `pod` outputs.
     """
-    import copy
     import shutil
     import tempfile
     from source.core.runner import run_pipeline
 
     who = actor_id or book.actor_id
-    members = book.get_team_members()
+    members = book.get_actors()
     effective_watermark = watermark or build_actor_watermark(members, who, book.book_id)
 
     out_dir = Path(out_dir).resolve()

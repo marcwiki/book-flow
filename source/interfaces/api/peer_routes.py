@@ -12,10 +12,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from source.core.book.models import PeerSubscription, utc_now
 from source.core.config import Settings, get_settings
+from source.core.container.models import PeerSubscription, utc_now
 from source.core.container.storage import ContainerStorage
-
 
 router = APIRouter(prefix="/api/peers", tags=["peers"])
 

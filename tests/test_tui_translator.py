@@ -7,7 +7,8 @@ from pathlib import Path
 
 from textual.widgets import DataTable, TextArea
 
-from source.core.living_book import BookContainer, LivingBook
+from source.core.book.container import BookContainer
+from source.core.book.living_book import LivingBook
 from source.interfaces.tui.translator_app import BookFlowTranslatorTuiApp
 from source.services.db import sqlite_transaction
 from source.services.translator_session import TranslatorSession

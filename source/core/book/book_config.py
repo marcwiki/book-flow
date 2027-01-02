@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 import yaml
 
 if TYPE_CHECKING:
-  from source.core.living_book import LivingBook
+  from source.core.book.living_book import LivingBook
   from source.core.segmentation import SegmentationRule as CoreSegmentationRule
 
 

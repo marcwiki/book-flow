@@ -4,20 +4,19 @@ from __future__ import annotations
 
 from pathlib import Path
 import pytest
-import zipfile
 
-from source.core.living_book import BookContainer, LivingBook, SharedFolderPeerTransport
-from source.interfaces.cli_book import _resolve_actor_id
+from source.core.book.container import BookContainer
+from source.core.container.storage import resolve_default_actor_id
+from source.core.container.transports import SharedFolderPeerTransport
+from source.core.book.living_book import LivingBook
 from source.services.governance_session import GovernanceSession
-from source.services.translator_session import TranslatorSession
-
 
 def test_full_creation_invitation_delegation_and_sync_lifecycle(tmp_path: Path) -> None:
-    # Gemeinsames Netzlaufwerk / Sync-Verzeichnis für den Delta-Austausch
+    # Shared network drive / sync directory for delta exchange
     sync_hub = tmp_path / "shared_sync_hub"
     sync_hub.mkdir()
 
-    # 1. Originator Marc gründet ein brandneues Buch `alpen_guide.book`
+    # 1. Originator Marc creates a brand-new book titled `alpen_guide.book`
     marc_book_path = sync_hub / "alpen_guide.book"
     BookContainer.create_new_book(
         "Alpen Guide",
@@ -27,9 +26,9 @@ def test_full_creation_invitation_delegation_and_sync_lifecycle(tmp_path: Path) 
         source_lang="de",
     )
 
-    assert _resolve_actor_id(marc_book_path) == "marc@verlag.ch"
+    assert resolve_default_actor_id(marc_book_path) == "marc@verlag.ch"
 
-    # Marc lädt Publisher X für Englisch mit Delegationsrecht ein & exportiert dessen `.book`
+    # Marc invites Publisher X for English with delegation rights and exports its `.book`
     with LivingBook(marc_book_path, node_id="marc@verlag.ch", actor_id="marc@verlag.ch") as marc_lb:
         marc_gov = GovernanceSession(marc_lb)
         marc_gov.open_book(online=False)
@@ -41,33 +40,33 @@ def test_full_creation_invitation_delegation_and_sync_lifecycle(tmp_path: Path) 
             roles=["publisher"],
             allowed_langs=["en"],
             can_delegate=True,
-            inviter_endpoint="",  # Bewusst leer, um First-Run-Wizard beim Empfänger zu testen
+            inviter_endpoint="",  # Intentionally left blank to test the First-Run Wizard on the recipient's end
             export_dir=tmp_path / "email_attachments",
         )
         assert exported_for_pub.is_file()
 
-    # 2. Publisher X erhält die Datei per E-Mail und legt sie in seinem lokalen Ordner ab
+    # 2. Publisher X receives the file via email and saves it to their local folder
     pub_dir = tmp_path / "uk_publisher_workspace"
     pub_dir.mkdir()
     pub_book_path = pub_dir / "alpen_guide.book"
     pub_book_path.write_bytes(exported_for_pub.read_bytes())
 
-    # CLI / Studio erkennt automatisch `publisherx@uk.co` als Kopie-Identität
-    assert _resolve_actor_id(pub_book_path) == "publisherx@uk.co"
+    # CLI / Studio automatically recognizes `publisherx@uk.co` as a duplicate identity
+    assert resolve_default_actor_id(pub_book_path) == "publisherx@uk.co"
 
     with LivingBook(pub_book_path, node_id="publisherx@uk.co", actor_id="publisherx@uk.co") as pub_lb:
         pub_gov = GovernanceSession(pub_lb)
         pub_gov.open_book(online=False)
 
-        # First-Run-Wizard schlägt an, weil `invited_by == "marc@verlag.ch"` noch keinen Endpoint hat
+        # The First-Run Wizard triggers because `invited_by == "marc@verlag.ch"` does not yet have an endpoint
         assert pub_gov.state.invited_by == "marc@verlag.ch"
         assert pub_gov.state.needs_sync_setup is True
 
-        # Publisher X gibt Marcs Sync-Ordner (`sync_hub`) ein -> Wizard schliesst ab & registriert Peer
+        # Publisher X enters Marc's sync folder (`sync_hub`) -> The wizard completes and registers the peer
         pub_gov.complete_first_run_sync(str(sync_hub), sync_immediately=True)
         assert pub_gov.state.needs_sync_setup is False
 
-        # Sicherheits-Check: Publisher X darf KEINE fremde Sprache (`fr`) delegieren
+        # Security Check: Publisher X must NOT delegate a foreign language (`fr`)
         with pytest.raises(PermissionError):
             pub_gov.invite_member_and_export(
                 actor_id="french@paris.fr",
@@ -77,7 +76,7 @@ def test_full_creation_invitation_delegation_and_sync_lifecycle(tmp_path: Path) 
                 can_delegate=False,
             )
 
-        # Publisher X delegiert Englisch (`en`) an Translator Y
+        # Publisher X assigns English (`en`) to Translator Y
         exported_for_trans = pub_gov.invite_member_and_export(
             actor_id="translator@uk.co",
             display_name="Translator Y",
@@ -89,13 +88,13 @@ def test_full_creation_invitation_delegation_and_sync_lifecycle(tmp_path: Path) 
         )
         assert exported_for_trans.is_file()
 
-    # 3. Translator Y öffnet seine Kopie -> Endpoint von Publisher X ist bereits vorkonfiguriert!
+    # 3. Translator Y opens its copy -> Publisher X's endpoint is already preconfigured!
     trans_dir = tmp_path / "translator_workspace"
     trans_dir.mkdir()
     trans_book_path = trans_dir / "alpen_guide.book"
     trans_book_path.write_bytes(exported_for_trans.read_bytes())
 
-    assert _resolve_actor_id(trans_book_path) == "translator@uk.co"
+    assert resolve_default_actor_id(trans_book_path) == "translator@uk.co"
 
     from source.services.translator_session import TranslatorSession
 
@@ -112,12 +111,12 @@ def test_full_creation_invitation_delegation_and_sync_lifecycle(tmp_path: Path) 
         trans_gov.open_book(online=True)
         assert trans_gov.state.needs_sync_setup is False
 
-        # Translator Y übersetzt ins Englische über TranslatorSession und committet
+        # Translator Y translates into English using TranslatorSession and commits the changes
         t_sess.select_chapter("01_chapter")
         t_sess.save_segment_translation("Alpine Guide")
         t_sess.commit_and_sync("Add English translation")
 
-    # 4. Publisher X synchronisiert und erhält die englische Übersetzung von Translator Y
+    # 4. Publisher X synchronizes and receives the English translation from Translator Y
     with LivingBook(pub_book_path, node_id="publisherx@uk.co", actor_id="publisherx@uk.co") as pub_lb:
         pub_lb.attach_peer("alpen_guide", SharedFolderPeerTransport(trans_dir), auto_register=False)
         applied = pub_lb.startup(online=True)
@@ -176,7 +175,7 @@ def test_offboarding_revokes_permissions_cuts_outbox_and_blocks_future_deltas(tm
 
         # Publisher X fires Translator Y -> succeeds, cuts outbox lane, logs audit trail
         pub_gov.revoke_member("translator@uk.co", reason="Contract ended", commit_and_sync=True)
-        assert all(m.actor_id != "translator@uk.co" for m in pub_lb.get_team_members())
+        assert all(m.actor_id != "translator@uk.co" for m in pub_lb.get_actors())
         assert all(s.get("subscriber_id") != "translator@uk.co" for s in pub_lb.manifest.get("subscribers", []))
         assert not (pub_lb.outbox_dir / "translator@uk.co").exists()
         assert any(r.actor_id == "translator@uk.co" and r.reason == "Contract ended" for r in pub_lb.get_revoked_records())

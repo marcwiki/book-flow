@@ -4,12 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-import json
 import re
-import subprocess
 
-from source.core.book_config import BookConfig
-from source.core.living_book import LivingBook
+from source.core.book.book_config import BookConfig
+from source.core.book.living_book import LivingBook
 from source.core.parser import parse_document
 from source.core.publishing import HeadingBlock, TypstSubsetError
 from source.services.preview_viewer import open_or_refresh_pdf
@@ -70,6 +68,10 @@ class AuthorSession:
             lang=self.lang,
         )
 
+    @property
+    def _src_rel_dir(self) -> str:
+        return f"typst/src_{self.lang}"
+
     def open_book(self, *, online: bool = True) -> AuthorState:
         """Loads `.book` into workspace, detects source language, and indexes Typst files & images."""
         applied = self.book.startup(online=online)
@@ -90,26 +92,17 @@ class AuthorSession:
         self.state.status_message = msg
         return self.state
 
-    def _detect_source_lang(self) -> None:
-      if self._requested_lang:
-        self.lang = self._requested_lang
-        self.state.lang = self.lang
-        return
+    def commit_and_sync(self, message: str = "Author update") -> AuthorState:
+        delta_path = self.book.commit(message=message)
+        applied = self.book.sync_now()
+        self._refresh_tree()
+        self._sync_workspace_flags()
+        self.state.status_message = (
+            f"Committed ({'enqueued' if delta_path else 'no local changes'}), "
+            f"synced {len(applied)} incoming delta(s)."
+        )
+        return self.state
 
-      cfg = BookConfig.from_book(self.book)
-      if cfg is not None:
-        self.lang = cfg.source_lang
-        self.state.lang = self.lang
-        return
-
-      src_dirs = sorted((self.book.workspace_dir / "typst").glob("src_*"))
-      if src_dirs:
-        self.lang = src_dirs[0].name.removeprefix("src_")
-      self.state.lang = self.lang
-
-    @property
-    def _src_rel_dir(self) -> str:
-        return f"typst/src_{self.lang}"
     def _refresh_tree(self) -> None:
         items: list[AuthorFileItem] = []
 
@@ -161,6 +154,23 @@ class AuthorSession:
             )
         else:
             self.state.images = []
+
+    def _detect_source_lang(self) -> None:
+      if self._requested_lang:
+        self.lang = self._requested_lang
+        self.state.lang = self.lang
+        return
+
+      cfg = BookConfig.from_book(self.book)
+      if cfg is not None:
+        self.lang = cfg.source_lang
+        self.state.lang = self.lang
+        return
+
+      src_dirs = sorted((self.book.workspace_dir / "typst").glob("src_*"))
+      if src_dirs:
+        self.lang = src_dirs[0].name.removeprefix("src_")
+      self.state.lang = self.lang
 
     def _sync_workspace_flags(self) -> None:
         self.state.conflicts = list(self.book.conflicts)
@@ -327,16 +337,6 @@ class AuthorSession:
         self.state.status_message = f"Created {clean_name}"
         return self.state
 
-    def commit_and_sync(self, message: str = "Author update") -> AuthorState:
-        delta_path = self.book.commit(message=message)
-        applied = self.book.sync_now()
-        self._refresh_tree()
-        self._sync_workspace_flags()
-        self.state.status_message = (
-            f"Committed ({'enqueued' if delta_path else 'no local changes'}), "
-            f"synced {len(applied)} incoming delta(s)."
-        )
-        return self.state
 
     def build_and_preview_pdf(self, *, open_viewer: bool = True) -> Path:
         """Compiles `typst/src_<lang>/main.typ` to PDF and refreshes SumatraPDF on Windows."""

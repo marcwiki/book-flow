@@ -10,10 +10,8 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.widgets import DataTable, Footer, Header, Label, Static, TextArea
 
-from source.core.living_book import LivingBook
+from source.core.book.living_book import LivingBook
 from source.services.translator_session import TranslatorSession
-
-from textual import events
 
 class StudioEditor(TextArea):
     """TextArea that yields `Escape` back to the app's Command Mode."""

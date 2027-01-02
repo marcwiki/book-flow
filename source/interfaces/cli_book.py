@@ -4,66 +4,23 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
-import json
-import os
 from pathlib import Path
 import re
 import shutil
 import socket
 import sys
-import zipfile
 
 from source.core.config import Settings, get_settings
 from source.core.fulfillment import WatermarkInfo
-from source.core.living_book import (
-    BookContainer,
-    HttpPeerTransport,
-    LivingBook,
-    SharedFolderPeerTransport,
-    TeamMember,
-)
+from source.core.container.models import Actor
+from source.core.container.transports import HttpPeerTransport, SharedFolderPeerTransport
+from source.core.book.container import BookContainer
+from source.core.book.living_book import LivingBook
 from source.interfaces.tui.author_app import BookFlowAuthorTuiApp
 from source.services.author_session import AuthorSession
 
-
 def _default_node_id() -> str:
     return f"node_{socket.gethostname().lower()}"
-
-
-def _resolve_actor_id(book_path: Path | None = None, explicit_actor: str | None = None) -> str:
-    """
-    Resolves the active `actor_id` in priority order:
-    1. Explicit `--actor` CLI flag
-    2. `BOOKFLOW_ACTOR` environment variable
-    3. Copy-specific `default_actor_id` in `manifest.json` (set for invited copies)
-    4. First `originator` in `governance/team.json` (for newly packed originator archives)
-    5. Fallback `"originator@bookflow.local"`
-    """
-    if explicit_actor:
-        return explicit_actor
-    env_actor = os.environ.get("BOOKFLOW_ACTOR", "").strip()
-    if env_actor:
-        return env_actor
-    if book_path and book_path.is_file():
-        try:
-            with zipfile.ZipFile(book_path, "r") as zf:
-                names = set(zf.namelist())
-                if "manifest.json" in names:
-                    manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
-                    if manifest.get("default_actor_id"):
-                        return str(manifest["default_actor_id"])
-                if "governance/team.json" in names:
-                    data = json.loads(zf.read("governance/team.json").decode("utf-8"))
-                    members = data.get("members", [])
-                    for m in members:
-                        if "originator" in m.get("roles", []) and m.get("actor_id"):
-                            return str(m["actor_id"])
-                    if members and members[0].get("actor_id"):
-                        return str(members[0]["actor_id"])
-        except Exception:
-            pass
-    return "originator@bookflow.local"
-
 
 def _require_book_file(raw_path: str) -> Path | None:
     book_path = Path(raw_path).resolve()
@@ -120,7 +77,7 @@ def _cmd_pack(args: argparse.Namespace, settings: Settings) -> int:
     team = None
     if not existing_team_file.is_file():
         team = [
-            TeamMember(
+            Actor(
                 actor_id=args.originator,
                 display_name=args.originator.split("@")[0].capitalize(),
                 roles=[
@@ -155,7 +112,7 @@ def _cmd_unpack(args: argparse.Namespace, _settings: Settings) -> int:
     actor_id = _resolve_actor_id(book_path, args.actor)
     with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:
         lb.startup(online=False)
-        members = lb.get_team_members()
+        members = lb.get_actors()
         me = next((m for m in members if m.actor_id == actor_id), None)
         roles = set(me.roles) if me else set()
         if not ({"originator", "publisher"} & roles):
@@ -207,7 +164,7 @@ def _cmd_status(args: argparse.Namespace, _settings: Settings) -> int:
         print(f"Files:       {len(lb.records)}")
         print(f"Subscribers: {[s.get('subscriber_id') for s in lb.manifest.get('subscribers', [])]}")
         print("Team:")
-        for m in lb.get_team_members():
+        for m in lb.get_actors():
             print(f"  - {m.display_name} <{m.actor_id}>: {', '.join(m.roles)} (langs={','.join(m.allowed_langs)})")
         inbox_count = len(list(lb.inbox_dir.glob("*.zip")))
         outbox_count = len(list(lb.outbox_dir.rglob("*.zip")))

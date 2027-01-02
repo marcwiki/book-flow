@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import io
 import os
+import json
 from pathlib import Path
 import tempfile
 from typing import Protocol
@@ -150,3 +151,42 @@ class ContainerStorage:
                 if wanted is None or name in wanted:
                     result[name] = zf.read(name)
         return result
+
+    def resolve_default_actor_id(
+        self,
+        *,
+        fallback: str = "originator@local",
+        context: dict[str, str] | None = None,
+    ) -> str:
+      """Resolves the copy's `default_actor_id` from `manifest.json` or the first `originator` in `governance/team.json`."""
+      if not self.archive_path.is_file():
+        return fallback
+      try:
+        entries = self.read_entries(
+            ["manifest.json", "governance/team.json"], context=context
+        )
+        if "manifest.json" in entries:
+          manifest = json.loads(entries["manifest.json"].decode("utf-8"))
+          if manifest.get("default_actor_id"):
+            return str(manifest["default_actor_id"])
+        if "governance/team.json" in entries:
+          data = json.loads(entries["governance/team.json"].decode("utf-8"))
+          members = data.get("members", [])
+          for m in members:
+            if "originator" in m.get("roles", []) and m.get("actor_id"):
+              return str(m["actor_id"])
+          if members and members[0].get("actor_id"):
+            return str(members[0]["actor_id"])
+      except Exception:
+        pass
+      return fallback
+
+def resolve_default_actor_id(
+    archive_path: Path,
+    *,
+    fallback: str = "originator@local",
+    context: dict[str, str] | None = None,
+) -> str:
+    return ContainerStorage(archive_path).resolve_default_actor_id(
+        fallback=fallback, context=context
+    )

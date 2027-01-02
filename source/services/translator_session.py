@@ -6,10 +6,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from source.core.publishing import TypstSubsetError
 
-from source.core.book_config import BookConfig
-
-from source.core.living_book import LivingBook, WorkspaceFileRecord
-from source.core.parser import extract_translatable_segments, parse_document, resolve_block_translations
+from source.core.book.book_config import BookConfig
+from source.core.book.living_book import LivingBook
+from source.core.parser import extract_translatable_segments, parse_document
 from source.core.segmentation import SegmentationRule
 from source.core.gen_typst import render_typst_file
 from source.services.db import sqlite_connection, sqlite_transaction

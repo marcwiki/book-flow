@@ -12,7 +12,6 @@ from source.core.container import (
     SharedFolderPeerTransport,
 )
 
-
 class XorTestEnvelope:
     """Simple reversible test envelope verifying Layer 3 `EnvelopeProtocol` integration."""
 

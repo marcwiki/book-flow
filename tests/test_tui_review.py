@@ -7,8 +7,8 @@ from pathlib import Path
 from textual.widgets import DataTable, Static, TextArea
 
 from source.core.book.container import BookContainer
-from source.core.book.models import TeamMember
-from source.core.living_book import LivingBook
+from source.core.container.models import Actor
+from source.core.book.living_book import LivingBook
 from source.interfaces.tui.review_app import BookFlowReviewTuiApp
 from source.services.review_session import ReviewSession
 from source.services.translator_session import TranslatorSession
@@ -27,7 +27,7 @@ def test_review_tui_enforces_role_scopes_and_posts_comments_and_approvals(tmp_pa
     with LivingBook(book_path, node_id="marc@verlag.ch", actor_id="marc@verlag.ch") as lb:
         lb.startup(online=False)
         lb.grant_role(
-            TeamMember(
+            Actor(
                 actor_id="src_lector@verlag.ch",
                 display_name="Anna Quell-Lektorin",
                 roles=["source_editor"],
@@ -35,7 +35,7 @@ def test_review_tui_enforces_role_scopes_and_posts_comments_and_approvals(tmp_pa
             )
         )
         lb.grant_role(
-            TeamMember(
+            Actor(
                 actor_id="en_lector@uk.co",
                 display_name="Ben EN-Lektor",
                 roles=["translation_editor"],
@@ -43,7 +43,7 @@ def test_review_tui_enforces_role_scopes_and_posts_comments_and_approvals(tmp_pa
             )
         )
         lb.grant_role(
-            TeamMember(
+            Actor(
                 actor_id="trans@uk.co",
                 display_name="Clara Translator",
                 roles=["translator"],

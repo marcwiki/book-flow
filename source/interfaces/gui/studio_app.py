@@ -8,18 +8,18 @@ import re
 
 from nicegui import app, ui
 
-from source.core.living_book import BookContainer, LivingBook
+from source.core.book.container import BookContainer
+from source.core.book.living_book import LivingBook
 from source.interfaces.gui.panels.author_panel import build_author_panel
 from source.interfaces.gui.panels.governance_panel import build_governance_panel
+from source.interfaces.gui.panels.review_panel import build_review_panel
 from source.interfaces.gui.panels.translator_panel import build_translator_panel
 from source.interfaces.gui.typst_highlight import register_typst_highlighter
 from source.services.author_session import AuthorSession
 from source.services.governance_session import GovernanceSession
 from source.services.translator_session import TranslatorSession
-from source.interfaces.gui.panels.review_panel import build_review_panel
 from source.services.review_session import ReviewSession
 from source.interfaces.ui_i18n import get_ui_lang, set_ui_lang, t
-
 
 def build_studio_ui(
     author_session: AuthorSession,

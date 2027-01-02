@@ -8,14 +8,13 @@ import hashlib
 import hmac
 import secrets
 from pathlib import Path
-import sqlite3
 import uuid
 import json
 
+from source.core.book.book_config import BookConfig
 from source.core.container.storage import ContainerStorage
-from source.core.book_config import BookConfig
 from source.core.fulfillment import WatermarkInfo
-from source.core.living_book import LivingBook
+from source.core.book.living_book import LivingBook
 from source.services.db import sqlite_connection, sqlite_transaction
 
 

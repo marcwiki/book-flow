@@ -8,7 +8,8 @@ from nicegui import ui
 from nicegui.testing import user_simulation
 import pytest
 
-from source.core.living_book import BookContainer, LivingBook
+from source.core.book.container import BookContainer
+from source.core.book.living_book import LivingBook
 from source.interfaces.gui.panels.author_panel import build_author_panel
 from source.interfaces.gui.shop_app import build_shop_ui
 from source.services.author_session import AuthorSession
@@ -195,7 +196,7 @@ async def test_governance_panel_adds_member_and_peer(tmp_path: Path) -> None:
             user.find(marker="gov-save-member-btn").click()
 
             await user.should_see("Anna Lector <anna@verlag.ch>")
-            assert any(m.actor_id == "anna@verlag.ch" for m in lb.get_team_members())
+            assert any(m.actor_id == "anna@verlag.ch" for m in lb.get_actors())
 
 @pytest.mark.asyncio
 async def test_shop_full_checkout_and_watermarked_download(tmp_path: Path) -> None:

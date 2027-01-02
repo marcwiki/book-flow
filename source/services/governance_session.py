@@ -8,17 +8,13 @@ import json
 import shutil
 import tempfile
 from pathlib import Path
-from source.core.container.storage import ContainerStorage
-from source.core.book_config import BookConfig
-from source.core.living_book import (
-    HttpPeerTransport,
-    LivingBook,
-    PeerSubscription,
-    SharedFolderPeerTransport,
-    TeamMember,
-)
 
-from source.core.book.models import RevocationRecord
+from source.core.book.book_config import BookConfig
+from source.core.container.policy import RevocationRecord
+from source.core.container.storage import ContainerStorage
+from source.core.container.transports import HttpPeerTransport, SharedFolderPeerTransport, PeerSubscription
+from source.core.container.models import Actor
+from source.core.book.living_book import LivingBook
 
 VALID_ROLES = (
     "originator",
@@ -35,7 +31,7 @@ class GovernanceState:
     actor_id: str
     node_id: str
     can_manage_team: bool = False
-    members: list[TeamMember] = field(default_factory=list)
+    members: list[Actor] = field(default_factory=list)
     peers: list[PeerSubscription] = field(default_factory=list)
     revoked: list[RevocationRecord] = field(default_factory=list)
     invited_by: str = ""
@@ -85,7 +81,7 @@ class GovernanceSession:
             self.book.attach_peer(self.book.book_id, transport, auto_register=auto_register)
 
     def refresh(self) -> GovernanceState:
-        self.state.members = self.book.get_team_members()
+        self.state.members = self.book.get_actors()
         self.state.can_manage_team = self.book.can_actor_modify(
             self.book.actor_id, "governance/team.json"
         )
@@ -153,7 +149,7 @@ class GovernanceSession:
 
 
     @property
-    def selected_member(self) -> TeamMember | None:
+    def selected_member(self) -> Actor | None:
         if not self.state.members:
             return None
         return self.state.members[self.state.selected_index]
@@ -182,7 +178,7 @@ class GovernanceSession:
             raise ValueError(f"At least one valid role is required: {VALID_ROLES}")
         clean_langs = [l.strip() for l in allowed_langs if l.strip()] or ["*"]
 
-        member = TeamMember(
+        member = Actor(
             actor_id=clean_actor,
             display_name=display_name.strip() or clean_actor.split("@")[0],
             roles=clean_roles,
@@ -207,7 +203,7 @@ class GovernanceSession:
             raise PermissionError(
                 f"Actor '{self.book.actor_id}' cannot change team permissions."
             )
-        current = self.book.get_team_members()
+        current = self.book.get_actors()
         remaining = [m for m in current if m.actor_id != target_actor_id]
         if not any("originator" in m.roles for m in remaining):
             raise ValueError("The last 'originator' cannot be removed.")
@@ -316,7 +312,7 @@ class GovernanceSession:
 
         # Delegation Check: The originator can do anything; delegates may only use their authorized languages
         inviter = next(
-            (m for m in self.book.get_team_members() if m.actor_id == self.book.actor_id),
+            (m for m in self.book.get_actors() if m.actor_id == self.book.actor_id),
             None,
         )
         is_originator = bool(inviter and "originator" in inviter.roles)

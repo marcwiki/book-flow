@@ -8,8 +8,7 @@ from pathlib import Path
 import shutil
 import tempfile
 from source.core.container.storage import ArchiveCodec, ContainerStorage
-
-from source.core.book.models import PeerSubscription, utc_now
+from source.core.container.models import PeerSubscription, utc_now
 
 
 class PeerTransport:

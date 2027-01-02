@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 from source.core.book.container import BookContainer
-from source.core.book.models import TeamMember
-from source.core.living_book import LivingBook
+from source.core.container.models import Actor
+from source.core.book.living_book import LivingBook
 from source.services.review_session import ReviewSession
 from source.services.translator_session import TranslatorSession
 
@@ -26,7 +26,7 @@ def test_source_and_translation_lectors_comment_approve_and_resolve(tmp_path: Pa
     with LivingBook(book_path, node_id="marc@verlag.ch", actor_id="marc@verlag.ch") as lb:
         lb.startup(online=False)
         lb.grant_role(
-            TeamMember(
+            Actor(
                 actor_id="src_lector@verlag.ch",
                 display_name="Anna Quell-Lektorin",
                 roles=["source_editor"],
@@ -34,7 +34,7 @@ def test_source_and_translation_lectors_comment_approve_and_resolve(tmp_path: Pa
             )
         )
         lb.grant_role(
-            TeamMember(
+            Actor(
                 actor_id="trans_lector@uk.co",
                 display_name="Ben EN-Lektor",
                 roles=["translation_editor"],
@@ -42,7 +42,7 @@ def test_source_and_translation_lectors_comment_approve_and_resolve(tmp_path: Pa
             )
         )
         lb.grant_role(
-            TeamMember(
+            Actor(
                 actor_id="translator@uk.co",
                 display_name="Clara Translator",
                 roles=["translator"],

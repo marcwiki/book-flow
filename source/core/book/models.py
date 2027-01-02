@@ -5,37 +5,23 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from source.core.book.policy import BookPermissionPolicy,can_actor_revoke,check_actor_permission
-
-from source.core.container.models import (
-    Actor,
-    DeltaChange,
-    DeltaManifest,
-    PeerSubscription,
-    WorkspaceFileRecord,
-    sha256_bytes,
-    utc_now,
-)
+from source.core.container.models import Actor
 from source.core.container.storage import ArchiveCodec
 from source.core.fulfillment import WatermarkInfo
-
-from source.core.container.policy import RevocationRecord
-
-TeamMember = Actor
 
 
 def write_zip_atomic(source_dir: Path, target_zip: Path) -> None:
     """Atomically writes all contents of `source_dir` into `target_zip`."""
     ArchiveCodec().pack_directory(source_dir, target_zip)
 
-def can_actor_produce_pod(members: list[TeamMember], actor_id: str) -> bool:
+def can_actor_produce_pod(members: list[Actor], actor_id: str) -> bool:
     """Only `originator` or `publisher` roles may generate Print-on-Demand (`pod`) deliverables."""
     member = next((m for m in members if m.actor_id == actor_id), None)
     if not member:
         return False
     return any(r in member.roles for r in ("originator", "publisher"))
 
-def build_actor_watermark(members: list[TeamMember], actor_id: str, book_id: str) -> WatermarkInfo:
+def build_actor_watermark(members: list[Actor], actor_id: str, book_id: str) -> WatermarkInfo:
     """Builds a mandatory internal provenance watermark identifying the team member rendering a build."""
     member = next((m for m in members if m.actor_id == actor_id), None)
     label = f"{member.display_name} <{actor_id}>" if member else actor_id
@@ -55,7 +41,7 @@ class ReviewComment:
     created_at: str = ""
 
 def can_actor_comment(
-    members: list[TeamMember],
+    members: list[Actor],
     actor_id: str,
     *,
     scope: str,
