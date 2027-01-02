@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 from source.core.book.book_config import BookConfig
 from source.core.container.models import utc_now
 from source.core.book.models import ReviewComment, can_actor_comment
+from source.services.book_session import BookDomainSession
 from source.core.book.living_book import LivingBook
 from source.core.parser import (
     CallBlock,
@@ -95,13 +96,13 @@ def _set_xliff_unit_state(xlf_path: Path, anchor: str, new_state: str) -> None:
             break
     tree.write(xlf_path, encoding="utf-8", xml_declaration=True)
 
-class ReviewSession:
+class ReviewSession(BookDomainSession[ReviewState]):
     """Normalized review & comment presenter for `source_editor` and `translation_editor`."""
 
     COMMENTS_REL_PATH = "review/comments.json"
 
     def __init__(self, book: LivingBook, *, source_lang: str = "de", target_lang: str = "en") -> None:
-        self.book = book
+        super().__init__(book)
         self.state = ReviewState(
             book_id=book.book_id,
             actor_id=book.actor_id,
@@ -110,8 +111,7 @@ class ReviewSession:
         )
         self._raw_comments: list[ReviewComment] = []
 
-    def open_book(self, *, online: bool = True) -> ReviewState:
-        self.book.startup(online=online)
+    def _on_opened(self, applied_deltas: list[str]) -> None:
         members = self.book.get_actors()
         me = next((m for m in members if m.actor_id == self.book.actor_id), None)
         roles = set(me.roles) if me else set()
@@ -119,7 +119,7 @@ class ReviewSession:
             self.state.scope = "translation"
             if me and me.allowed_langs and "*" not in me.allowed_langs:
                 self.state.target_lang = me.allowed_langs[0]
-        return self.refresh()
+        self.refresh()
 
     def refresh(self) -> ReviewState:
         self.state.actor_id = self.book.actor_id
@@ -216,13 +216,7 @@ class ReviewSession:
         return self.state
 
     def _detect_source_lang(self) -> str:
-        cfg = BookConfig.from_book(self.book)
-        if cfg is not None:
-            return cfg.source_lang
-        src_dirs = sorted((self.book.workspace_dir / "typst").glob("src_*"))
-        if src_dirs:
-            return src_dirs[0].name.removeprefix("src_")
-        return self.state.source_lang
+        return self.detect_source_lang(fallback=self.state.source_lang)
 
     def _apply_role_constraints(self, roles: set[str], allowed_langs: list[str]) -> list[str]:
         can_src = bool({"originator", "author", "source_editor"} & roles)
@@ -259,12 +253,8 @@ class ReviewSession:
         self.book.save_local()
 
     def _load_seg_rules(self) -> list[SegmentationRule] | None:
-        cfg = BookConfig.from_book(self.book)
-        return (
-            cfg.core_segmentation_rules(self.state.source_lang)
-            if cfg is not None
-            else None
-        )
+        cfg = self.load_book_config()
+        return cfg.core_segmentation_rules(self.state.source_lang) if cfg is not None else None
 
     def set_scope(self, scope: str, *, target_lang: str | None = None) -> ReviewState:
         if scope not in ("source", "translation"):
