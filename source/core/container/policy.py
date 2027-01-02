@@ -37,6 +37,8 @@ class PermissionPolicy(Protocol):
 class OpenPermissionPolicy:
     """Default permissive policy for non-book containers without custom path ACLs."""
 
+    valid_roles: tuple[str, ...] = ()
+
     def can_modify(self, actors: list[Actor], actor_id: str, rel_path: str) -> bool:
         return any(a.actor_id == actor_id for a in actors)
 

@@ -76,12 +76,12 @@ class CompositePermissionPolicy:
 
     @property
     def valid_roles(self) -> tuple[str, ...]:
-        roles = list(self.base_policy.valid_roles)
-        for p in self.plugin_policies:
-            for r in p.valid_roles:
-                if r not in roles:
-                    roles.append(r)
-        return tuple(roles)
+      roles = list(getattr(self.base_policy, "valid_roles", ()))
+      for p in self.plugin_policies:
+        for r in getattr(p, "valid_roles", ()):
+          if r not in roles:
+            roles.append(r)
+      return tuple(roles)
 
     def can_modify(self, actors: list[Actor], actor_id: str, rel_path: str) -> bool:
         if self.base_policy.can_modify(actors, actor_id, rel_path):

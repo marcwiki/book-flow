@@ -77,3 +77,31 @@ def test_domain_agnostic_container_pack_sync_and_custom_envelope(tmp_path: Path)
         applied = rt_b.sync_now()
         assert len(applied) == 1
         assert rt_b.read_text("data/spec.txt") == "v2\n"
+
+from source.core.container import (
+    CompositePermissionPolicy,
+    FeaturePlugin,
+    OpenPermissionPolicy,
+    PanelContribution,
+)
+
+
+def test_composite_policy_and_feature_plugin_isolation() -> None:
+  class NotesPolicy:
+    valid_roles = ("notetaker",)
+
+    def can_modify(self, actors: list[Actor], actor_id: str, rel_path: str) -> bool:
+      member = next((a for a in actors if a.actor_id == actor_id), None)
+      return bool(member and "notetaker" in member.roles and rel_path.startswith("notes/"))
+
+    def validate_revocation(self, actors: list[Actor], revoker_id: str, target_id: str) -> None:
+      pass
+
+  composite = CompositePermissionPolicy(OpenPermissionPolicy(), [NotesPolicy()])
+  assert "notetaker" in composite.valid_roles
+
+  alice = Actor(actor_id="alice@node", display_name="Alice", roles=["notetaker"])
+  assert composite.can_modify([alice], "alice@node", "notes/todo.md") is True
+
+  plugin = FeaturePlugin(plugin_id="demo.notes", policy=NotesPolicy())
+  assert plugin.plugin_id == "demo.notes"

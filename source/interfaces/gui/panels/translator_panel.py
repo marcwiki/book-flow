@@ -143,7 +143,11 @@ def build_translator_panel(
                             icon="arrow_forward",
                             on_click=lambda: _save_and_next(),
                         ).mark("cat-save-next-btn").props("outline color=primary size=sm")
-
+                    ui.button(
+                        t("preview_pdf"),
+                        icon="picture_as_pdf",
+                        on_click=lambda: save(True),
+                    ).mark("cat-preview-pdf-btn").props("outline color=secondary size=sm")
                     ui.separator()
                     ui.label(t("tm_header")).classes("font-bold text-xs uppercase text-slate-500")
                     tm_matches_col = ui.column().classes("w-full gap-1.5 overflow-y-auto")
