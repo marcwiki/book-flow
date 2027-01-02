@@ -35,20 +35,31 @@ from source.core.container.governance_session import (
     GovernanceState,
 )
 
+from source.core.container.plugin import (
+    CompositePermissionPolicy,
+    ContainerFactoryProtocol,
+    FeaturePlugin,
+    PanelContribution,
+)
+
 __all__ = [
     "Actor",
     "ArchiveCodec",
     "BaseContainerSession",
+    "CompositePermissionPolicy",
+    "ContainerFactoryProtocol",
     "ContainerPacker",
     "ContainerStorage",
     "ContainerRuntime",
     "DeltaChange",
     "DeltaManifest",
     "EnvelopeProtocol",
+    "FeaturePlugin",
     "GovernanceSession",
     "GovernanceState",
     "HttpPeerTransport",
     "OpenPermissionPolicy",
+    "PanelContribution",
     "PeerSubscription",
     "PeerTransport",
     "PermissionPolicy",
