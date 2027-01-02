@@ -53,3 +53,6 @@ bookflow-queue = "source.interfaces.cli_queue:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["source"]
+
+[project.entry-points."container_core.plugins"]
+publishing = "source.core.book.plugin:create_book_plugin_entrypoint"

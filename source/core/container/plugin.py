@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -11,6 +12,23 @@ from source.core.container.models import Actor
 from source.core.container.policy import PermissionPolicy
 from source.core.container.runtime import ContainerRuntime
 from source.core.container.session import BaseContainerSession
+
+from importlib.metadata import entry_points
+from pathlib import Path
+from typing import Any
+
+PLUGIN_ENTRY_POINT_GROUP = "container_core.plugins"
+
+def discover_installed_plugins(**runtime_kwargs: Any) -> list[FeaturePlugin]:
+    """Discovers and instantiates all `FeaturePlugin` packages registered via Python entry points."""
+    discovered: list[FeaturePlugin] = []
+    eps = entry_points(group=PLUGIN_ENTRY_POINT_GROUP)
+    for ep in eps:
+        factory = ep.load()
+        plugin = factory(**runtime_kwargs)
+        if isinstance(plugin, FeaturePlugin):
+            discovered.append(plugin)
+    return discovered
 
 class ContainerFactoryProtocol(Protocol):
     """Creates a brand-new domain container archive (e.g., `.book` or `.container`)."""

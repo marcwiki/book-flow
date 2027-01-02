@@ -10,7 +10,7 @@ import tempfile
 from typing import Any
 
 from nicegui import app, ui
-
+from source.core.container.plugin import discover_installed_plugins
 from source.core.book.living_book import LivingBook
 from source.core.book.plugin import build_book_plugin
 from source.core.container import (
@@ -390,7 +390,12 @@ def launch_container_studio(
         port: int = 8080,
 ) -> None:
     """Starts the generic NiceGUI Studio Shell for any container and list of `FeaturePlugin`s."""
-    active_plugins = list(plugins or [])
+    active_plugins = (
+        list(plugins)
+        if plugins is not None
+        else discover_installed_plugins(archive_path=archive_path)
+    )
+
     plugin_policies = [p.policy for p in active_plugins if p.policy is not None]
     composite_policy = (
         CompositePermissionPolicy(plugin_policies[0], plugin_policies[1:])

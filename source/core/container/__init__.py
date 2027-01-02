@@ -38,8 +38,10 @@ from source.core.container.governance_session import (
 from source.core.container.plugin import (
     CompositePermissionPolicy,
     ContainerFactoryProtocol,
+    discover_installed_plugins,
     FeaturePlugin,
     PanelContribution,
+    PLUGIN_ENTRY_POINT_GROUP,
 )
 
 from source.core.container.crypto_envelope import (
@@ -60,6 +62,7 @@ __all__ = [
     "CryptoEnvelope",
     "DeltaChange",
     "DeltaManifest",
+    "discover_installed_plugins",
     "EnvelopeProtocol",
     "FeaturePlugin",
     "GovernanceSession",
@@ -71,6 +74,7 @@ __all__ = [
     "PeerTransport",
     "PermissionPolicy",
     "PlainEnvelope",
+    "PLUGIN_ENTRY_POINT_GROUP",
     "RevocationRecord",
     "SharedFolderPeerTransport",
     "WorkspaceFileRecord",

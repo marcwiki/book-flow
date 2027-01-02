@@ -107,3 +107,18 @@ def build_book_plugin(
         container_factory=BookContainerFactory(),
         panels=(author_contrib, translator_contrib, review_contrib),
     )
+
+def create_book_plugin_entrypoint(**kwargs: Any) -> FeaturePlugin:
+    archive_path = kwargs.get("archive_path")
+    default_tm = (
+        Path(archive_path).resolve().parent / f"{Path(archive_path).stem}.tm.sqlite"
+        if archive_path
+        else Path.home() / ".bookflow" / "tm.sqlite"
+    )
+    tm_db_path = Path(kwargs.get("tm_db_path", default_tm))
+    tm_db_path.parent.mkdir(parents=True, exist_ok=True)
+    return build_book_plugin(
+        tm_db_path=tm_db_path,
+        source_lang=kwargs.get("source_lang"),
+        target_lang=kwargs.get("target_lang"),
+    )
