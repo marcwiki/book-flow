@@ -9,10 +9,12 @@ import re
 import shutil
 import socket
 import sys
+import os
 
 from source.core.config import Settings, get_settings
 from source.core.fulfillment import WatermarkInfo
 from source.core.container.models import Actor
+from source.core.container.storage import ContainerStorage
 from source.core.container.transports import HttpPeerTransport, SharedFolderPeerTransport
 from source.core.book.container import BookContainer
 from source.core.book.living_book import LivingBook
@@ -109,7 +111,7 @@ def _cmd_unpack(args: argparse.Namespace, _settings: Settings) -> int:
     if book_path is None:
         return 1
 
-    actor_id = _resolve_actor_id(book_path, args.actor)
+    actor_id = resolve_actor_id(book_path, args.actor)
     with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:
         lb.startup(online=False)
         members = lb.get_actors()
@@ -150,13 +152,27 @@ def _cmd_unpack(args: argparse.Namespace, _settings: Settings) -> int:
     print(f"[unpack] Unpacked '{book_path.name}' -> '{out_dir}' (by {actor_id}).")
     return 0
 
+def resolve_actor_id(
+       book_path: Path | None = None, explicit_actor: str | None = None
+   ) -> str:
+     """Resolves the active `actor_id` from CLI flag, `BOOKFLOW_ACTOR`, or container metadata."""
+     if explicit_actor:
+       return explicit_actor
+     env_actor = os.environ.get("BOOKFLOW_ACTOR", "").strip()
+     if env_actor:
+       return env_actor
+     if book_path and book_path.is_file():
+       return ContainerStorage(book_path).resolve_default_actor_id(
+           fallback="originator@bookflow.local"
+       )
+     return "originator@bookflow.local"
 
 def _cmd_status(args: argparse.Namespace, _settings: Settings) -> int:
     book_path = _require_book_file(args.book_file)
     if book_path is None:
         return 1
 
-    actor_id = _resolve_actor_id(book_path, args.actor)
+    actor_id = resolve_actor_id(book_path, args.actor)
     with LivingBook(book_path, node_id=_default_node_id(), actor_id=actor_id) as lb:
         lb.startup(online=False)
         print(f"Book ID:     {lb.book_id}")
@@ -178,7 +194,7 @@ def _cmd_sync(args: argparse.Namespace, _settings: Settings) -> int:
         return 1
 
     with LivingBook(book_path, node_id=args.node_id, actor_id=args.actor) as lb:
-        lb._load_zip_into_workspace()
+        lb._load_archive_into_workspace()
         _attach_peers(lb, args)
         applied = lb.consume_inbox() if args.offline else lb.sync_now()
 
@@ -196,7 +212,7 @@ def _cmd_render(args: argparse.Namespace, _settings: Settings) -> int:
         return 1
 
     wm = WatermarkInfo.from_raw(args.watermark)
-    actor_id = _resolve_actor_id(book_path, args.actor)
+    actor_id = resolve_actor_id(book_path, args.actor)
     with LivingBook(book_path, node_id=_default_node_id(), actor_id=actor_id) as lb:
         lb.startup(online=False)
         try:
@@ -265,7 +281,7 @@ def _cmd_review(args: argparse.Namespace, _settings: Settings) -> int:
     from source.interfaces.tui.review_app import BookFlowReviewTuiApp
     from source.services.review_session import ReviewSession
 
-    actor_id = _resolve_actor_id(book_path, args.actor)
+    actor_id = resolve_actor_id(book_path, args.actor)
     with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:
         session = ReviewSession(lb, target_lang=args.target_lang)
         BookFlowReviewTuiApp(session).run()
@@ -298,7 +314,7 @@ def _cmd_gui(args: argparse.Namespace, _settings: Settings) -> int:
         if args.tm_db
         else book_path.parent / f"{book_path.stem}.tm.sqlite3"
     )
-    actor_id = _resolve_actor_id(book_path, args.actor)
+    actor_id = resolve_actor_id(book_path, args.actor)
     launch_nicegui_studio(
         book_path=book_path,
         tm_db_path=tm_db_path,
@@ -318,7 +334,7 @@ def _cmd_invite(args: argparse.Namespace, _settings: Settings) -> int:
 
     from source.core.container.governance_session import GovernanceSession
 
-    actor_id = _resolve_actor_id(book_path, args.actor)
+    actor_id = resolve_actor_id(book_path, args.actor)
     with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:
         lb.startup(online=False)
         gov = GovernanceSession(lb)
@@ -343,7 +359,7 @@ def _cmd_revoke(args: argparse.Namespace, _settings: Settings) -> int:
 
     from source.core.container.governance_session import GovernanceSession
 
-    actor_id = _resolve_actor_id(book_path, args.actor)
+    actor_id = resolve_actor_id(book_path, args.actor)
     with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:
         gov = GovernanceSession(lb)
         gov.open_book(online=True)
@@ -360,7 +376,7 @@ def _cmd_xliff(args: argparse.Namespace, _settings: Settings) -> int:
     if book_path is None:
         return 1
 
-    actor_id = _resolve_actor_id(book_path, args.actor)
+    actor_id = resolve_actor_id(book_path, args.actor)
     tm_db = book_path.parent / f"{book_path.stem}.tm.sqlite3"
     with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:
         ts = TranslatorSession(lb, tm_db, target_lang=args.target_lang)
@@ -467,7 +483,7 @@ def _build_parser() -> argparse.ArgumentParser:
     pack_p.add_argument("book_dir", help="Path to the source book directory (e.g. books/manual)")
     pack_p.add_argument("--out", default=None, help="Output `.book` file path (default: <book_id>.book)")
     pack_p.add_argument("--series", default="", help="Optional series_id shared across multiple volumes")
-    pack_p.add_argument("--originator", default=_resolve_actor_id(), help="Actor email/ID of the book originator")
+    pack_p.add_argument("--originator", default=resolve_actor_id(), help="Actor email/ID of the book originator")
 
     # 3. unpack
     unp = sub.add_parser("unpack",
