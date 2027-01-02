@@ -7,6 +7,15 @@ from source.core.container.models import Actor
 class BookPermissionPolicy:
     """Enforces `.book` path ACLs (`typst/`, `i18n/`, `governance/`, `config.yaml`) and revocation rules."""
 
+    valid_roles: tuple[str, ...] = (
+        "originator",
+        "author",
+        "source_editor",
+        "translator",
+        "translation_editor",
+        "publisher",
+    )
+
     def can_modify(self, actors: list[Actor], actor_id: str, rel_path: str) -> bool:
         member = next((m for m in actors if m.actor_id == actor_id), None)
         if not member:

@@ -7,7 +7,7 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Checkbox, DataTable, Footer, Header, Input, Label, Static, TextArea
 
-from source.services.governance_session import GovernanceSession
+from source.core.container.governance_session import GovernanceSession
 from source.interfaces.ui_i18n import t
 
 

@@ -7,7 +7,7 @@ from nicegui import ui
 
 from source.interfaces.gui.panels import StudioPanelHandle
 from source.interfaces.ui_i18n import t
-from source.services.governance_session import GovernanceSession, VALID_ROLES
+from source.core.container.governance_session import GovernanceSession
 
 
 def build_governance_panel(
@@ -31,11 +31,12 @@ def build_governance_panel(
                 g_name = ui.input(t("display_name"), placeholder="Publisher X").mark("gov-name-input").classes("w-full")
                 g_roles = (
                     ui.select(
-                        options=list(VALID_ROLES),
+                        options=list(governance_session.state.valid_roles),
                         value=["translator"],
                         multiple=True,
                         label=t("roles"),
                     )
+
                     .mark("gov-roles-select")
                     .classes("w-full")
                 )

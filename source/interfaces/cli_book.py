@@ -278,7 +278,7 @@ def _cmd_governance(args: argparse.Namespace, _settings: Settings) -> int:
         return 1
 
     from source.interfaces.tui.governance_app import BookFlowGovernanceTuiApp
-    from source.services.governance_session import GovernanceSession
+    from source.core.container.governance_session import GovernanceSession
 
     with LivingBook(book_path, node_id=args.node_id, actor_id=args.actor) as lb:
         session = GovernanceSession(lb)
@@ -316,7 +316,7 @@ def _cmd_invite(args: argparse.Namespace, _settings: Settings) -> int:
     if book_path is None:
         return 1
 
-    from source.services.governance_session import GovernanceSession
+    from source.core.container.governance_session import GovernanceSession
 
     actor_id = _resolve_actor_id(book_path, args.actor)
     with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:
@@ -341,7 +341,7 @@ def _cmd_revoke(args: argparse.Namespace, _settings: Settings) -> int:
     if book_path is None:
         return 1
 
-    from source.services.governance_session import GovernanceSession
+    from source.core.container.governance_session import GovernanceSession
 
     actor_id = _resolve_actor_id(book_path, args.actor)
     with LivingBook(book_path, node_id=actor_id, actor_id=actor_id) as lb:

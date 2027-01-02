@@ -18,9 +18,12 @@ class RevocationRecord:
     previous_roles: list[str] = field(default_factory=list)
     reason: str = ""
 
-
 class PermissionPolicy(Protocol):
     """Pluggable authorization policy injected into a generic ContainerRuntime."""
+    @property
+    def valid_roles(self) -> tuple[str, ...]:
+        """Allowed role names (empty tuple means any non-empty role string is accepted)."""
+        ...
 
     def can_modify(self, actors: list[Actor], actor_id: str, rel_path: str) -> bool:
         """Returns True if `actor_id` is allowed to write or delete `rel_path`."""

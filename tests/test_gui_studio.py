@@ -167,7 +167,7 @@ async def test_review_panel_posts_and_resolves_comment(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_governance_panel_adds_member_and_peer(tmp_path: Path) -> None:
     from source.interfaces.gui.panels.governance_panel import build_governance_panel
-    from source.services.governance_session import GovernanceSession
+    from source.core.container.governance_session import GovernanceSession
 
     book_path = tmp_path / "gui_gov.book"
     BookContainer.create_new_book(

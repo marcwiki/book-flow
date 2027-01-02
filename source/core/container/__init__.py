@@ -27,18 +27,26 @@ from source.core.container.transports import (
     HttpPeerTransport,
 )
 from source.core.container.runtime import ContainerRuntime
-
 from source.core.container.packer import ContainerPacker
+from source.core.container.session import BaseContainerSession
+
+from source.core.container.governance_session import (
+    GovernanceSession,
+    GovernanceState,
+)
 
 __all__ = [
     "Actor",
     "ArchiveCodec",
+    "BaseContainerSession",
     "ContainerPacker",
     "ContainerStorage",
     "ContainerRuntime",
     "DeltaChange",
     "DeltaManifest",
     "EnvelopeProtocol",
+    "GovernanceSession",
+    "GovernanceState",
     "HttpPeerTransport",
     "OpenPermissionPolicy",
     "PeerSubscription",

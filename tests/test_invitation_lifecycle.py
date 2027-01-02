@@ -9,7 +9,7 @@ from source.core.book.container import BookContainer
 from source.core.container.storage import resolve_default_actor_id
 from source.core.container.transports import SharedFolderPeerTransport
 from source.core.book.living_book import LivingBook
-from source.services.governance_session import GovernanceSession
+from source.core.container.governance_session import GovernanceSession
 
 def test_full_creation_invitation_delegation_and_sync_lifecycle(tmp_path: Path) -> None:
     # Shared network drive / sync directory for delta exchange

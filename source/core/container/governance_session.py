@@ -8,21 +8,18 @@ import json
 import shutil
 import tempfile
 from pathlib import Path
+from typing import Any
+from collections.abc import Callable
 
-from source.core.book.book_config import BookConfig
-from source.core.container.policy import RevocationRecord
-from source.core.container.storage import ContainerStorage
-from source.core.container.transports import HttpPeerTransport, SharedFolderPeerTransport, PeerSubscription
-from source.core.container.models import Actor
-from source.core.book.living_book import LivingBook
-
-VALID_ROLES = (
-    "originator",
-    "author",
-    "source_editor",
-    "translator",
-    "translation_editor",
-    "publisher",
+from source.core.container import (
+    Actor,
+    BaseContainerSession,
+    ContainerRuntime,
+    ContainerStorage,
+    HttpPeerTransport,
+    PeerSubscription,
+    RevocationRecord,
+    SharedFolderPeerTransport,
 )
 
 @dataclass
@@ -38,29 +35,44 @@ class GovernanceState:
     needs_sync_setup: bool = False
     selected_index: int = 0
     status_message: str = "Ready"
+    valid_roles: tuple[str, ...] = ()
 
-class GovernanceSession:
+class GovernanceSession(BaseContainerSession[GovernanceState]):
     """
-    Framework-agnostic presenter for `.book` team permissions & symmetric peer sync.
+    Framework-agnostic presenter for container actor permissions & symmetric peer sync.
     """
 
-    def __init__(self, book: LivingBook) -> None:
-        self.book = book
+    def __init__(
+            self,
+            runtime: ContainerRuntime,
+            *,
+            config_validator: Callable[[str], Any] | None = None,
+    ) -> None:
+        super().__init__(runtime)
+        self._config_validator = config_validator
+        self._last_online = True
         self.state = GovernanceState(
-            book_id=self.book.book_id,
-            actor_id=self.book.actor_id,
-            node_id=self.book.node_id,
+            book_id=self.runtime.container_id,
+            actor_id=self.runtime.actor_id,
+            node_id=self.runtime.node_id,
+            valid_roles=self.runtime.policy.valid_roles
         )
+
+    @property
+    def book(self) -> ContainerRuntime:
+        """Backwards-compatible alias for `runtime`."""
+        return self.runtime
 
     def open_book(self, *, online: bool = True) -> GovernanceState:
-        if not self.book.manifest:
-            self.book.startup(online=online)
-        self.attach_saved_peers(auto_register=online)
+        self._last_online = online
+        return self.open(online=online)
+
+    def _on_opened(self, applied_deltas: list[str]) -> None:
+        self.attach_saved_peers(auto_register=self._last_online)
         self.refresh()
         self.state.status_message = (
-            f"Governance '{self.book.book_id}' ({len(self.state.members)} Members, {len(self.state.peers)} Peers)"
+            f"Governance '{self.runtime.container_id}' ({len(self.state.members)} Members, {len(self.state.peers)} Peers)"
         )
-        return self.state
 
     def attach_saved_peers(self, *, auto_register: bool = False) -> None:
         """Connects all peers stored in `manifest.json['subscribers']` to the endpoint."""
@@ -82,6 +94,7 @@ class GovernanceSession:
 
     def refresh(self) -> GovernanceState:
         self.state.members = self.book.get_actors()
+        self.state.valid_roles = self.runtime.policy.valid_roles
         self.state.can_manage_team = self.book.can_actor_modify(
             self.book.actor_id, "governance/team.json"
         )
@@ -173,9 +186,11 @@ class GovernanceSession:
         clean_actor = actor_id.strip()
         if not clean_actor:
             raise ValueError("The Actor ID cannot be empty.")
-        clean_roles = [r.strip() for r in roles if r.strip() in VALID_ROLES]
+        allowed = self.runtime.policy.valid_roles
+        clean_roles = [r.strip() for r in roles if r.strip() and (not allowed or r.strip() in allowed)]
         if not clean_roles:
-            raise ValueError(f"At least one valid role is required: {VALID_ROLES}")
+            raise ValueError(f"At least one valid role is required: {allowed or 'non-empty role name'}")
+
         clean_langs = [l.strip() for l in allowed_langs if l.strip()] or ["*"]
 
         member = Actor(
@@ -275,16 +290,6 @@ class GovernanceSession:
         self.book.save_local()
         self.refresh()
         self.state.status_message = f"Peer '{peer_node_id}' removed."
-        return self.state
-
-    def commit_and_sync(self, message: str = "Update governance permissions") -> GovernanceState:
-        delta = self.book.commit(message=message)
-        applied = self.book.sync_now()
-        self.refresh()
-        self.state.status_message = (
-            f"Committed ({'enqueued' if delta else 'No changes'}), "
-            f"synced {len(applied)} Delta(s)."
-        )
         return self.state
 
     def invite_member_and_export(
@@ -421,24 +426,5 @@ class GovernanceSession:
         self.state.status_message = f"Revoked access for '{rec.actor_id}'."
         return self.state
 
-    def can_edit_config(self) -> bool:
-        return self.book.can_actor_modify(self.book.actor_id, "config.yaml")
-
-    def load_config_yaml(self) -> str:
-        cfg_path = self.book.workspace_dir / "config.yaml"
-        if not cfg_path.is_file():
-            return ""
-        return self.book.read_text("config.yaml")
-
     def save_config_yaml(self, content: str) -> GovernanceState:
-      if not self.can_edit_config():
-        raise PermissionError(
-            f"Actor '{self.book.actor_id}' is not permitted to modify"
-            " 'config.yaml'."
-        )
-      # Validiert Syntax UND BookConfig-Pflichtstruktur (project.source_lang etc.)
-      BookConfig.from_yaml_text(content)
-      self.book.write_text("config.yaml", content, actor_id=self.book.actor_id)
-      self.book.save_local()
-      self.state.status_message = "Saved config.yaml"
-      return self.refresh()
+        return super().save_config_yaml(content, validator=self._config_validator)

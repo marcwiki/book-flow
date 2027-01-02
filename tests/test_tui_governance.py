@@ -9,7 +9,7 @@ from textual.widgets import Checkbox, DataTable, Input, Static, TextArea
 
 from source.core.book.living_book import LivingBook
 from source.interfaces.tui.governance_app import BookFlowGovernanceTuiApp
-from source.services.governance_session import GovernanceSession
+from source.core.container.governance_session import GovernanceSession
 from source.core.book.container import BookContainer
 from source.core.container.models import Actor
 
