@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 
 from source.core.book.book_config import BookConfig
+from source.services.book_session import BookDomainSession
 from source.core.book.living_book import LivingBook
 from source.core.parser import parse_document
 from source.core.publishing import HeadingBlock, TypstSubsetError
@@ -37,7 +38,7 @@ class AuthorFileItem:
     display_name: str  # e.g., "01_first_page.typ" or "lib/theme.typ"
     category: str      # "chapter" | "lib"
 
-class AuthorSession:
+class AuthorSession(BookDomainSession[AuthorState]):
     """
     Dedicated authoring presenter for Textual TUI (Phase 1) and NiceGUI (Phase 2).
     Handles chapter management, live Tree-sitter AST subset linting, asset discovery,
@@ -51,7 +52,7 @@ class AuthorSession:
         lang: str | None = None,
         preview_dir: Path | None = None,
     ) -> None:
-        self.book = book
+        super().__init__(book)
         self._requested_lang = lang
         self.lang = lang or "de"
         self.preview_dir = (
@@ -72,10 +73,9 @@ class AuthorSession:
     def _src_rel_dir(self) -> str:
         return f"typst/src_{self.lang}"
 
-    def open_book(self, *, online: bool = True) -> AuthorState:
-        """Loads `.book` into workspace, detects source language, and indexes Typst files & images."""
-        applied = self.book.startup(online=online)
-        self._detect_source_lang()
+    def _on_opened(self, applied_deltas: list[str]) -> None:
+        self.lang = self.detect_source_lang(self._requested_lang, fallback=self.lang)
+        self.state.lang = self.lang
         self._refresh_tree()
 
         if self.state.files:
@@ -87,10 +87,9 @@ class AuthorSession:
 
         self._sync_workspace_flags()
         msg = f"Authoring '{self.book.book_id}' [{self.lang}]"
-        if applied:
-            msg += f" | applied {len(applied)} delta(s)"
+        if applied_deltas:
+            msg += f" | applied {len(applied_deltas)} delta(s)"
         self.state.status_message = msg
-        return self.state
 
     def commit_and_sync(self, message: str = "Author update") -> AuthorState:
         delta_path = self.book.commit(message=message)
@@ -101,6 +100,11 @@ class AuthorSession:
             f"Committed ({'enqueued' if delta_path else 'no local changes'}), "
             f"synced {len(applied)} incoming delta(s)."
         )
+        return self.state
+
+    def refresh(self) -> AuthorState:
+        self._refresh_tree()
+        self._sync_workspace_flags()
         return self.state
 
     def _refresh_tree(self) -> None:

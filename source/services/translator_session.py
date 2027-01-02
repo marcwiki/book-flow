@@ -12,6 +12,7 @@ from source.core.parser import extract_translatable_segments, parse_document
 from source.core.segmentation import SegmentationRule
 from source.core.gen_typst import render_typst_file
 from source.services.db import sqlite_connection, sqlite_transaction
+from source.services.book_session import BookDomainSession
 from source.services.preview_viewer import open_or_refresh_pdf
 from source.services.tm_repository import (
     TmMatch,
@@ -50,22 +51,22 @@ class TranslatorState:
     status_message: str = "Ready"
 
 
-class TranslatorSession:
+class TranslatorSession(BookDomainSession[TranslatorState]):
     """
     Framework-agnostic presenter wrapping LivingBook, SQLite TM, AST parser,
     Typst preview compilation, and SumatraPDF auto-refresh.
     """
 
     def __init__(
-        self,
-        book: LivingBook,
-        tm_db_path: Path,
-        *,
-        source_lang: str | None = None,
-        target_lang: str | None = None,
-        preview_dir: Path | None = None,
+            self,
+            book: LivingBook,
+            tm_db_path: Path,
+            *,
+            source_lang: str | None = None,
+            target_lang: str | None = None,
+            preview_dir: Path | None = None,
     ) -> None:
-        self.book = book
+        super().__init__(book)
         self.tm_db_path = Path(tm_db_path).resolve()
         self._requested_source_lang = source_lang
         self._requested_target_lang = target_lang
@@ -87,41 +88,30 @@ class TranslatorSession:
             target_lang=self.target_lang,
         )
 
-    def _load_book_config(self) -> BookConfig | None:
-      return BookConfig.from_book(self.book)
-
     def _detect_languages(self) -> None:
-      """Auto-detects source_lang and target_lang via BookConfig (`project` & `targets`) and `.book` folders."""
-      cfg = self._load_book_config()
-
-      # 1. Resolve source_lang
-      if self._requested_source_lang:
-        self.source_lang = self._requested_source_lang
-      elif cfg is not None:
-        self.source_lang = cfg.source_lang
-      else:
-        src_dirs = sorted((self.book.workspace_dir / "typst").glob("src_*"))
-        if src_dirs:
-          self.source_lang = src_dirs[0].name.removeprefix("src_")
-
-      # 2. Resolve target_lang
-      if self._requested_target_lang:
-        self.target_lang = self._requested_target_lang
-      elif cfg is not None and cfg.target_langs:
-        self.target_lang = cfg.target_langs[0]
-      else:
-        xlf_dirs = sorted(
-            d.name.removeprefix("target_")
-            for d in (self.book.workspace_dir / "i18n").glob("target_*")
-            if d.is_dir() and d.name.removeprefix("target_") != self.source_lang
+        """Auto-detects source_lang and target_lang via BookConfig and `.book` folders."""
+        self.source_lang = self.detect_source_lang(
+            self._requested_source_lang, fallback=self.source_lang
         )
-        if xlf_dirs:
-          self.target_lang = xlf_dirs[0]
-        else:
-          self.target_lang = "en" if self.source_lang == "de" else "de"
+        cfg = self.load_book_config()
 
-      self.state.source_lang = self.source_lang
-      self.state.target_lang = self.target_lang
+        if self._requested_target_lang:
+            self.target_lang = self._requested_target_lang
+        elif cfg is not None and cfg.target_langs:
+            self.target_lang = cfg.target_langs[0]
+        else:
+            xlf_dirs = sorted(
+                d.name.removeprefix("target_")
+                for d in (self.book.workspace_dir / "i18n").glob("target_*")
+                if d.is_dir() and d.name.removeprefix("target_") != self.source_lang
+            )
+            if xlf_dirs:
+                self.target_lang = xlf_dirs[0]
+            else:
+                self.target_lang = "en" if self.source_lang == "de" else "de"
+
+        self.state.source_lang = self.source_lang
+        self.state.target_lang = self.target_lang
 
     def _seed_bundled_xliffs(self) -> int:
         """Imports bundled `i18n/target_<target_lang>/*.xlf` units into SQLite TM on startup."""
@@ -146,9 +136,8 @@ class TranslatorSession:
             )
         return imported_total
 
-    def open_book(self, *, online: bool = True) -> TranslatorState:
-        """Loads `.book` into workspace, detects languages, seeds bundled XLIFFs, and indexes chapters."""
-        applied = self.book.startup(online=online)
+    def _on_opened(self, applied_deltas: list[str]) -> None:
+        """Detects languages, seeds bundled XLIFFs, and indexes chapters after startup."""
         self._detect_languages()
         self._refresh_chapters()
 
@@ -173,11 +162,20 @@ class TranslatorSession:
         self._sync_workspace_flags()
 
         notes = [f"Loaded '{self.book.book_id}' ({self.source_lang}->{self.target_lang})"]
-        if applied:
-            notes.append(f"applied {len(applied)} delta(s)")
+        if applied_deltas:
+            notes.append(f"applied {len(applied_deltas)} delta(s)")
         if imported:
             notes.append(f"seeded {imported} TM unit(s)")
         self.state.status_message = " | ".join(notes)
+
+    def refresh(self) -> TranslatorState:
+        self._refresh_chapters()
+        if self.state.active_stem:
+            prev_idx = self.state.selected_index
+            self.select_chapter(self.state.active_stem)
+            if self.state.segments:
+                self.select_segment(min(prev_idx, len(self.state.segments) - 1))
+        self._sync_workspace_flags()
         return self.state
 
     def _refresh_chapters(self) -> None:
@@ -196,7 +194,7 @@ class TranslatorSession:
         ]
 
     def _load_segmentation_rules(self) -> list[SegmentationRule] | None:
-      cfg = self._load_book_config()
+      cfg = self.load_book_config()
       return (
           cfg.core_segmentation_rules(self.source_lang)
           if cfg is not None
@@ -415,17 +413,6 @@ class TranslatorSession:
         )
         self.book.write_text(rel_target, rendered)
 
-    def commit_and_sync(self, message: str = "Studio update") -> TranslatorState:
-        """Commits local workspace deltas to peer outboxes and pulls/consumes peer inboxes."""
-        delta_path = self.book.commit(message=message)
-        applied = self.book.sync_now()
-        self._sync_workspace_flags()
-        self.state.status_message = (
-            f"Committed ({'enqueued' if delta_path else 'no local changes'}), "
-            f"synced {len(applied)} incoming delta(s)."
-        )
-        return self.state
-
     def build_and_preview_pdf(self, *, open_viewer: bool = True) -> Path:
         """Renders target PDF into `.build/` and triggers SumatraPDF reload on Windows."""
         self._materialize_all_target_typst()
@@ -509,7 +496,7 @@ class TranslatorSession:
     def available_target_langs(self) -> list[str]:
       """Returns all configured target languages from BookConfig (`targets`) and `i18n/target_*`."""
       langs: list[str] = []
-      cfg = self._load_book_config()
+      cfg = self.load_book_config()
       if cfg is not None:
         for lang in cfg.target_langs:
           if lang != self.source_lang and lang not in langs:
