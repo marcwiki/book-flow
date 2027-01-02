@@ -105,3 +105,55 @@ def test_composite_policy_and_feature_plugin_isolation() -> None:
 
   plugin = FeaturePlugin(plugin_id="demo.notes", policy=NotesPolicy())
   assert plugin.plugin_id == "demo.notes"
+
+
+import pytest
+from source.core.container import ActorKeyBundle, CryptoEnvelope
+
+
+def test_crypto_envelope_sign_and_encrypt_roundtrip() -> None:
+    pytest.importorskip("cryptography")
+
+    alice_bundle, alice_pub = ActorKeyBundle.generate("alice@node")
+    bob_bundle, bob_pub = ActorKeyBundle.generate("bob@node")
+    eve_bundle, _ = ActorKeyBundle.generate("eve@node")
+
+    # Alice knows Bob's public keys; Bob knows Alice's public keys
+    alice_keys = ActorKeyBundle(
+        actor_id=alice_bundle.actor_id,
+        signing_private_key_b64=alice_bundle.signing_private_key_b64,
+        encryption_private_key_b64=alice_bundle.encryption_private_key_b64,
+        peer_verify_keys_b64={**alice_bundle.peer_verify_keys_b64, "bob@node": bob_pub["ed25519_pub"]},
+        peer_encrypt_keys_b64={**alice_bundle.peer_encrypt_keys_b64, "bob@node": bob_pub["x25519_pub"]},
+    )
+    bob_keys = ActorKeyBundle(
+        actor_id=bob_bundle.actor_id,
+        signing_private_key_b64=bob_bundle.signing_private_key_b64,
+        encryption_private_key_b64=bob_bundle.encryption_private_key_b64,
+        peer_verify_keys_b64={**bob_bundle.peer_verify_keys_b64, "alice@node": alice_pub["ed25519_pub"]},
+        peer_encrypt_keys_b64={**bob_bundle.peer_encrypt_keys_b64, "alice@node": alice_pub["x25519_pub"]},
+    )
+    eve_keys = ActorKeyBundle(
+        actor_id=eve_bundle.actor_id,
+        signing_private_key_b64=eve_bundle.signing_private_key_b64,
+        encryption_private_key_b64=eve_bundle.encryption_private_key_b64,
+        peer_verify_keys_b64={**eve_bundle.peer_verify_keys_b64, "alice@node": alice_pub["ed25519_pub"]},
+        peer_encrypt_keys_b64=eve_bundle.peer_encrypt_keys_b64,
+    )
+
+    sealed = CryptoEnvelope(alice_keys).seal(
+        b"secret delta payload",
+        context={"container_id": "widget", "recipient_node_id": "bob@node"},
+    )
+
+    # 1. Authorized recipient Bob verifies signature & decrypts
+    assert CryptoEnvelope(bob_keys).open(sealed) == b"secret delta payload"
+
+    # 2. Unauthorized actor Eve is rejected
+    with pytest.raises(PermissionError):
+        CryptoEnvelope(eve_keys).open(sealed)
+
+    # 3. Tampered ciphertext fails Ed25519 verification
+    tampered = sealed[:-1] + bytes([sealed[-1] ^ 0xFF])
+    with pytest.raises(Exception):
+        CryptoEnvelope(bob_keys).open(tampered)

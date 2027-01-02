@@ -42,15 +42,22 @@ from source.core.container.plugin import (
     PanelContribution,
 )
 
+from source.core.container.crypto_envelope import (
+    ActorKeyBundle,
+    CryptoEnvelope,
+)
+
 __all__ = [
     "Actor",
     "ArchiveCodec",
+    "ActorKeyBundle",
     "BaseContainerSession",
     "CompositePermissionPolicy",
     "ContainerFactoryProtocol",
     "ContainerPacker",
     "ContainerStorage",
     "ContainerRuntime",
+    "CryptoEnvelope",
     "DeltaChange",
     "DeltaManifest",
     "EnvelopeProtocol",
